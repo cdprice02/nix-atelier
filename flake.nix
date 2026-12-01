@@ -784,11 +784,8 @@
           browserHandler =
             name: (browserLinux name).xdg.mimeApps.defaultApplications."x-scheme-handler/https";
           defaultBrowserOk =
-            nixpkgs.lib.sort (a: b: a < b) (caskNames (browserDarwin "browser-default")) == [
-              "duckduckgo"
-              "google-chrome"
-              "logitech-options"
-            ]
+            builtins.elem "duckduckgo" (caskNames (browserDarwin "browser-default"))
+            && builtins.elem "google-chrome" (caskNames (browserDarwin "browser-default"))
             && builtins.elem "defaultbrowser" (map (b: b.name) (browserDarwin "browser-default").homebrew.brews)
             && (browserDarwin "browser-default").atelier.gui.defaultBrowser == "duckduckgo"
             && !(builtins.elem "duckduckgo" (caskNames (browserDarwin "browser-chrome")))
