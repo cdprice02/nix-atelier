@@ -335,6 +335,7 @@ let
           specialArgs = specialArgsFor entry;
           modules = [
             ../system/darwin.nix
+            ../system/darwin-browser.nix
             entry.systemConfig
           ]
           ++ featureSystemModulesFor "darwin" entry

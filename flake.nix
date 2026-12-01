@@ -757,6 +757,48 @@
             && systemConfigWithout.system.defaults.trackpad.Clicking
             && systemConfigWithout.system.defaults.dock.tilesize == null;
 
+          # atelier.gui.defaultBrowser: darwin installs the default's cask
+          # plus Chrome and sets `defaultbrowser`'s guard from the option;
+          # Linux GUI falls back per arch (google-chrome is x86_64-linux only).
+          defaultBrowserConfigs = mkConfigsLib.mkConfigs {
+            identity = mkConfigsTestIdentity;
+            configs.darwin.browser-default.system = "aarch64-darwin";
+            configs.darwin.browser-chrome = {
+              system = "aarch64-darwin";
+              systemConfig.atelier.gui.defaultBrowser = "chrome";
+            };
+            configs.home.browser-x86 = {
+              system = "x86_64-linux";
+              withGui = true;
+              tier = "minimal";
+            };
+            configs.home.browser-arm = {
+              system = "aarch64-linux";
+              withGui = true;
+              tier = "minimal";
+            };
+          };
+          browserDarwin = name: defaultBrowserConfigs.darwinConfigurations.${name}.config;
+          browserLinux = name: defaultBrowserConfigs.homeConfigurations.${name}.config;
+          browserPkgNames = name: map (p: p.pname or p.name) (browserLinux name).home.packages;
+          browserHandler =
+            name: (browserLinux name).xdg.mimeApps.defaultApplications."x-scheme-handler/https";
+          defaultBrowserOk =
+            nixpkgs.lib.sort (a: b: a < b) (caskNames (browserDarwin "browser-default")) == [
+              "duckduckgo"
+              "google-chrome"
+              "logitech-options"
+            ]
+            && builtins.elem "defaultbrowser" (map (b: b.name) (browserDarwin "browser-default").homebrew.brews)
+            && (browserDarwin "browser-default").atelier.gui.defaultBrowser == "duckduckgo"
+            && !(builtins.elem "duckduckgo" (caskNames (browserDarwin "browser-chrome")))
+            && builtins.elem "google-chrome" (caskNames (browserDarwin "browser-chrome"))
+            && builtins.elem "google-chrome" (browserPkgNames "browser-x86")
+            && browserHandler "browser-x86" == [ "google-chrome.desktop" ]
+            && builtins.elem "chromium" (browserPkgNames "browser-arm")
+            && !(builtins.elem "google-chrome" (browserPkgNames "browser-arm"))
+            && browserHandler "browser-arm" == [ "chromium-browser.desktop" ];
+
           # extraSystemModulePaths extends system/darwin.nix or
           # system/nixos.nix, so only systemModulesFor (darwin/nixos) reads
           # it: a configs.home entry setting it must be a real schema error,
@@ -1117,6 +1159,15 @@
               throw ''
                 mkconfigs-darwin-system-config: configs.darwin.<name>.systemConfig
                 isn't reaching the nix-darwin config as designed.
+              '';
+
+          default-browser =
+            if defaultBrowserOk then
+              pkgs.runCommand "check-default-browser" { } "touch $out"
+            else
+              throw ''
+                default-browser: atelier.gui.defaultBrowser isn't selecting
+                casks, packages and the Linux per-arch fallback as designed.
               '';
 
           template-default =

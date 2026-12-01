@@ -9,6 +9,8 @@
 }:
 let
   isDarwin = builtins.match ".*-darwin" system != null;
+  expectedDesktop =
+    if system == "x86_64-linux" then "google-chrome.desktop" else "chromium-browser.desktop";
   keybindingsAssertions = [
     "chars = \"\\u0001\""
     "chars = \"\\u0005\""
@@ -26,6 +28,19 @@ in
     '';
     nmt.script = ''
       assertFileExists home-files/.config/alacritty/alacritty.toml
+    '';
+  };
+}
+// lib.optionalAttrs (!isDarwin) {
+  linux-gui-default-browser-follows-arch = {
+    nmt.description = ''
+      google-chrome is x86_64-linux only in nixpkgs, so the default browser
+      falls back to chromium (whose launcher is chromium-browser.desktop)
+      on any other Linux arch.
+    '';
+    nmt.script = ''
+      assertFileContains home-config/.config/mimeapps.list \
+        'x-scheme-handler/https=${expectedDesktop}'
     '';
   };
 }

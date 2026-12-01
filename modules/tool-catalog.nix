@@ -735,6 +735,16 @@
       description = "Markdown knowledge base. Notes repo is a separate clone.";
       link = "[obsidian.md](https://obsidian.md)";
     }
+    {
+      key = "google-chrome";
+      matches = [
+        "google-chrome"
+        "chromium"
+      ];
+      category = "GUI (gui-linux / gui-darwin profiles only)";
+      description = "Chrome (chromium on aarch64-linux, where Chrome has no nixpkgs build). Installed on every Linux GUI config and the default browser there; darwin installs the cask instead.";
+      link = "[google.com/chrome](https://www.google.com/chrome/)";
+    }
   ];
 
   # Documented but not visible via home.packages at all: no realized

@@ -37,6 +37,13 @@ with instructions for the age key and for registering the generated SSH key.
 `docs/bootstrap.md` is reorganized by OS, script first with the manual steps
 as a fallback, and the bootstrap smoke test now runs the script (#254).
 
+`atelier.gui.defaultBrowser` picks the default browser on GUI configs and
+every GUI config now installs Chrome. darwin defaults to DuckDuckGo (cask),
+set during activation with `defaultbrowser`, which asks macOS only when the
+handler differs, so the confirmation dialog appears once. Linux GUI defaults
+to `google-chrome` on x86_64-linux and `chromium` on aarch64-linux, through
+`xdg.mimeApps`.
+
 `system/darwin.nix` now ships functional defaults only. New: tap to click
 and right click on the trackpad, and `nix.optimise.automatic` alongside the
 weekly gc.
@@ -66,9 +73,10 @@ it into `systemConfig` (the Homebrew entries are `homebrew.brews` and
 - Homebrew brew `screenresolution`
 - Homebrew cask `logitech-options`
 
-Minor: a new optional `systemConfig` field, a new feature in `full` and a
-new root-level script; existing consumers evaluate unchanged apart from the
-removed settings above.
+Minor: new optional `systemConfig` and `atelier.gui.defaultBrowser` fields, a
+new feature in `full` and a new root-level script. Existing consumers evaluate
+unchanged apart from the removed settings above and the browsers GUI configs
+now install.
 
 ## [v4.4.1](https://github.com/cdprice02/nix-atelier/releases/tag/v4.4.1) -- tether
 
