@@ -3,9 +3,9 @@
 # nixosConfigurations; }, no getEnv, no --impure.
 #
 # Four dependencies, each a genuinely distinct concern: `lib` (the standard
-# library), `systems` (lib/systems.nix -- which of the two release pairs a
-# system uses, and the resolved pkgs/home-manager/nix-darwin for it), and
-# `sopsNixModuleFor`/`caretModule` (flake inputs' own outputs, needed by
+# library), `systems` (lib/systems.nix -- the resolved
+# pkgs/home-manager/nix-darwin), and
+# `sopsNixModule`/`caretModule` (flake inputs' own outputs, needed by
 # mkProfile.nix below, which this file imports directly rather than
 # receiving as an injected function -- the entry point owns its own
 # compositor). Identity handling (mkUser) is self-contained here: it has no
@@ -21,7 +21,7 @@
 {
   lib,
   systems,
-  sopsNixModuleFor,
+  sopsNixModule,
   caretModule,
   featureInputModules ? { },
 }:
@@ -32,11 +32,10 @@ let
     darwinSystems
     pkgsConfig
     pkgsFor
-    pairOkFor
-    hmLibFor
-    hmDarwinModuleFor
-    darwinLibFor
-    darwinNixModuleFor
+    pairOk
+    hmLib
+    hmDarwinModule
+    darwinLib
     nixosHmModule
     isLinux
     ;
@@ -55,7 +54,7 @@ let
     inherit
       lib
       isLinux
-      sopsNixModuleFor
+      sopsNixModule
       caretModule
       featureInputModules
       ;
@@ -171,7 +170,7 @@ let
             options = {
               home = lib.mkOption {
                 default = { };
-                description = "Standalone Home Manager configs (any of the four systems, darwin included).";
+                description = "Standalone Home Manager configs (any supported system, darwin included).";
                 type = lib.types.attrsOf (
                   lib.types.submodule {
                     options = usernameOption // {
@@ -310,8 +309,8 @@ let
 
       mkHomeConfigFor =
         _name: entry:
-        assert pairOkFor entry.system;
-        (hmLibFor entry.system).homeManagerConfiguration {
+        assert pairOk;
+        hmLib.homeManagerConfiguration {
           pkgs = pkgsFor entry.system;
           extraSpecialArgs = specialArgsFor entry;
           modules =
@@ -329,8 +328,8 @@ let
 
       mkDarwinConfigFor =
         _name: entry:
-        assert pairOkFor entry.system;
-        (darwinLibFor entry.system).lib.darwinSystem {
+        assert pairOk;
+        darwinLib.lib.darwinSystem {
           inherit (entry) system;
           specialArgs = specialArgsFor entry;
           modules = [
@@ -341,8 +340,7 @@ let
           ++ featureSystemModulesFor "darwin" entry
           ++ systemModulesFor entry
           ++ [
-            (darwinNixModuleFor entry.system)
-            (hmDarwinModuleFor entry.system)
+            hmDarwinModule
             {
               nixpkgs.pkgs = pkgsFor entry.system;
               home-manager = {

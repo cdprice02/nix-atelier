@@ -309,7 +309,7 @@ Encrypts/decrypts secrets in files using age or PGP recipients, keeping cipherte
 Simple, modern file encryption tool; the recipient/key mechanism sops uses here. [age-encryption.org](https://age-encryption.org)
 
 ### bitwarden-cli
-Official Bitwarden CLI (`bw`); on macOS the prebuilt release binary, since the nixpkgs source build fails on x86_64-darwin. No agent: `export BW_SESSION="$(bw unlock --raw)"` per shell. [bitwarden.com/help/cli](https://bitwarden.com/help/cli/)
+Official Bitwarden CLI (`bw`); on macOS the prebuilt release binary. No agent: `export BW_SESSION="$(bw unlock --raw)"` per shell. [bitwarden.com/help/cli](https://bitwarden.com/help/cli/)
 
 ---
 

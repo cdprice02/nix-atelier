@@ -645,7 +645,7 @@
       key = "bitwarden-cli";
       matches = [ "bitwarden-cli" ];
       category = "Secrets";
-      description = "Official Bitwarden CLI (`bw`); on macOS the prebuilt release binary, since the nixpkgs source build fails on x86_64-darwin. No agent: `export BW_SESSION=\"$(bw unlock --raw)\"` per shell.";
+      description = "Official Bitwarden CLI (`bw`); on macOS the prebuilt release binary. No agent: `export BW_SESSION=\"$(bw unlock --raw)\"` per shell.";
       link = "[bitwarden.com/help/cli](https://bitwarden.com/help/cli/)";
     }
 

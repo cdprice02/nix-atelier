@@ -4,8 +4,8 @@
 # add any option here the way you would in home.nix.
 #
 # The outer function takes nix-atelier's hm-compat.nix from the flake input
-# (flake.nix passes it), because the git identity options are named
-# differently on the frozen x86_64-darwin release.
+# (flake.nix passes it), so the git identity options keep their name when
+# Home Manager renames them.
 { hmCompatPath }:
 {
   config,
