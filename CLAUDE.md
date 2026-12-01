@@ -51,6 +51,7 @@ Claude Code and Neovim configs are submodules under `config/`, provisioned autom
       nix-tools.nix               # nixd, nixfmt-rfc-style
       data.nix                    # duckdb
       qmk.nix                     # qmk (builds fine on x86_64-darwin; verified directly)
+      tailscale.nix               # no-op on Home Manager; real install is the system half in system/features/
     gui-linux.nix               # Linux GUI: obsidian, alacritty, vscode
     gui-darwin.nix               # macOS GUI: obsidian, alacritty, vscode, osxkeychain
   system/

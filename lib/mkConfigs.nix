@@ -60,7 +60,7 @@ let
       featureInputModules
       ;
   };
-  inherit (mkProfileLib) mkProfile tiers;
+  inherit (mkProfileLib) mkProfile mkSystemModules tiers;
 
   # The feature-selection options, shared by the call-level `features`
   # option and each configs.<kind>.<name> entry's own `features` option, so
@@ -296,6 +296,18 @@ let
       systemModulesFor =
         entry: map import (cfg.features.extraSystemModulePaths ++ entry.features.extraSystemModulePaths);
 
+      # The system-level half of the selected features (modules/features.nix's
+      # `system`), resolved with the same tier/exclude/extra as the Home
+      # Manager half so a feature dropped by features.exclude drops both.
+      featureSystemModulesFor =
+        kind: entry:
+        mkSystemModules {
+          inherit kind;
+          inherit (entry) system;
+          tier = "full";
+          userData = userDataFor entry;
+        };
+
       mkHomeConfigFor =
         _name: entry:
         assert pairOkFor entry.system;
@@ -325,6 +337,7 @@ let
             ../system/darwin.nix
             entry.systemConfig
           ]
+          ++ featureSystemModulesFor "darwin" entry
           ++ systemModulesFor entry
           ++ [
             (darwinNixModuleFor entry.system)
@@ -358,6 +371,7 @@ let
             ../system/nixos.nix
             (import entry.hardwareModule)
           ]
+          ++ featureSystemModulesFor "nixos" entry
           ++ systemModulesFor entry
           ++ [
             nixosHmModule
@@ -400,7 +414,7 @@ in
   # need the compositor and the tier registry directly, not just the
   # finished mkConfigs entry point. One import (this file) is now the whole
   # surface; neither has to reach into lib/mkProfile.nix separately.
-  inherit (mkProfileLib) mkProfile tiers;
+  inherit (mkProfileLib) mkProfile mkSystemModules tiers;
 
   # Schema validation only, no kind-building: exposed for flake.nix's own
   # checks to prove a misspelled or cross-kind field is rejected, via
