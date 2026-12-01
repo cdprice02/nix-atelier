@@ -772,6 +772,10 @@
               withGui = true;
               tier = "minimal";
             };
+            configs.home.browser-headless = {
+              system = "x86_64-linux";
+              tier = "minimal";
+            };
             configs.home.browser-arm = {
               system = "aarch64-linux";
               withGui = true;
@@ -784,7 +788,11 @@
           browserHandler =
             name: (browserLinux name).xdg.mimeApps.defaultApplications."x-scheme-handler/https";
           defaultBrowserOk =
-            builtins.elem "duckduckgo" (caskNames (browserDarwin "browser-default"))
+            builtins.elem "bitwarden" (caskNames (browserDarwin "browser-default"))
+            && builtins.elem "bitwarden-desktop" (browserPkgNames "browser-x86")
+            && builtins.elem "bitwarden-desktop" (browserPkgNames "browser-arm")
+            && !(builtins.elem "bitwarden-desktop" (browserPkgNames "browser-headless"))
+            && builtins.elem "duckduckgo" (caskNames (browserDarwin "browser-default"))
             && builtins.elem "google-chrome" (caskNames (browserDarwin "browser-default"))
             && builtins.elem "defaultbrowser" (map (b: b.name) (browserDarwin "browser-default").homebrew.brews)
             && (browserDarwin "browser-default").atelier.gui.defaultBrowser == "duckduckgo"
