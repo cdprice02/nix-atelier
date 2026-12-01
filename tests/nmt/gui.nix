@@ -39,7 +39,7 @@ in
       on any other Linux arch.
     '';
     nmt.script = ''
-      assertFileContains home-config/.config/mimeapps.list \
+      assertFileContains home-files/.config/mimeapps.list \
         'x-scheme-handler/https=${expectedDesktop}'
     '';
   };
