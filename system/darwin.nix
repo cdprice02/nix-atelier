@@ -34,7 +34,7 @@
   # Homebrew coreutils formula installs it only as `gtimeout` (the unprefixed
   # names live in libexec/gnubin, which would shadow every BSD tool if put on
   # PATH), so expose just this one command. The aisk/tap `timeout` formula was
-  # rejected: it is a source-built Haskell binary with no x86_64-darwin bottle.
+  # rejected: it is a source-built Haskell binary.
   environment.systemPackages = [
     (pkgs.writeShellScriptBin "timeout" ''exec gtimeout "$@"'')
   ];
@@ -56,10 +56,9 @@
       # the new generation while /run/current-system still pointed at the
       # old one and Home Manager's user activation never ran at all.
       #
-      # Not fixable by moving the nix-darwin pin: x86_64-darwin is held at
-      # 25.05 on purpose (see the input-pairing table in CLAUDE.md), and
-      # Homebrew is an unpinned external that updates itself during
-      # activation regardless of which nix-darwin generates the command.
+      # Not fixable by moving the nix-darwin pin: Homebrew is an unpinned
+      # external that updates itself during activation regardless of which
+      # nix-darwin generates the command.
       #
       # The cost is that Homebrew is no longer declarative here: a formula
       # or cask removed from the lists below stays installed instead of

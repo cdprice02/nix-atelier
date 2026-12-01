@@ -38,23 +38,14 @@ just check       # confirm all profiles still build
 just switch
 ```
 
-This does not disturb the x86_64-darwin pin: `just update` re-resolves each
-input against the ref declared in `flake.nix`, and the pinned darwin refs are
-release branches (`nixpkgs-25.05-darwin` / `release-25.05` / `nix-darwin-25.05`),
-so they can only land on another 25.05 commit. Only the rolling inputs
-(Linux/WSL2 + aarch64-darwin) advance.
-
 `just update` deliberately accepts no input name: see the pairing invariant in
-`CLAUDE.md`. If you must update by hand, move a whole release group together
+`CLAUDE.md`. If you must update by hand, move the whole group together
 (each nix-darwin / home-manager is coupled to its nixpkgs release; nix-darwin
 hard-fails eval on a mismatch, and `checkReleasePair` guards the home-manager
 side):
 
 ```sh
-# Rolling group: Linux/WSL2 + aarch64-darwin
 nix flake update nixpkgs home-manager nix-darwin
-# Pinned group: x86_64-darwin
-nix flake update nixpkgs-darwin home-manager-darwin nix-darwin-x86
 ```
 
 ______________________________________________________________________
@@ -279,7 +270,7 @@ just switch             # defaults to "full"
 ```
 
 Pass the bare profile name (`just switch full`) on any machine and the right
-suffix is appended for you: `-darwin` / `-darwin-aarch64` on macOS, `-aarch64`
+suffix is appended for you: `-darwin` on macOS, `-aarch64`
 on ARM Linux, nothing on x86_64 Linux. Passing an explicit name still works and
 is honoured: it is just checked against the machine first, so an
 architecture mismatch warns instead of silently building for the wrong platform,

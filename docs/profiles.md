@@ -16,9 +16,8 @@ Claude Code, and everything else in `modules/features.nix`.
 
 **Desktop Linux?** Add `-gui`: adds Obsidian, Alacritty, and VS Code.
 
-**macOS?** Use `full-darwin` (Intel) or `full-darwin-aarch64` (Apple
-Silicon): GUI is always included on Darwin, and there is no `minimal`
-Mac config.
+**macOS?** Use `full-darwin` (Apple Silicon): GUI is always included on
+Darwin, and there is no `minimal` Mac config.
 
 ---
 
@@ -28,7 +27,7 @@ never manually list modules.
 ```text
 tier    : minimal | full
 withGui : false | true  (auto-selects gui-linux or gui-darwin)
-system  : x86_64-linux | aarch64-linux | x86_64-darwin | aarch64-darwin
+system  : x86_64-linux | aarch64-linux | aarch64-darwin
 ```
 
 `tier` expands into a set of named features: `minimal` is `[]`, `full` is
@@ -89,14 +88,10 @@ Darwin always includes GUI (`gui-darwin.nix`) and is always the `full` tier.
 
 | Profile | Use for |
 |---------|---------|
-| `full-darwin` | macOS (Intel) |
-| `full-darwin-aarch64` | macOS (Apple Silicon) |
+| `full-darwin` | macOS (Apple Silicon) |
 
-**Pick by CPU, not preference.** `uname -m` prints `arm64` for Apple
-Silicon, `x86_64` for Intel. The two are not interchangeable: the Intel
-config builds against a pinned nixpkgs 25.05 (nixpkgs-unstable has dropped
-x86_64-darwin), while the Apple Silicon config rides the same rolling inputs
-as Linux.
+Apple Silicon only: Intel Macs are not supported from v5, and stay on
+v4.6.0.
 
 These are this repo's own configs (placeholder identity, not meant to
 be switched to directly, same as the home ones above). `darwin-rebuild`
@@ -135,7 +130,7 @@ The framework makes most decisions for you; three escape hatches in a
   top of a config's tier, e.g. `minimal` plus just `tmux`. It is the
   only way to get an opt-in feature: `nix-index` adds comma
   (`, cowsay` runs a tool without installing it) and names the
-  package behind an unknown command. Not available on x86_64-darwin.
+  package behind an unknown command.
 - `features.exclude`: drop features regardless of tier, e.g. `full`
   without `lang-rust`.
 - `features.extraModulePaths`: absolute paths to private,

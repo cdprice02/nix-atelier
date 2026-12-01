@@ -22,8 +22,8 @@ let
   # from whichever toolchain the project uses. Exec'd by path, not via
   # `rustup run`: that exports RUSTUP_TOOLCHAIN, which would override the
   # project's pin for every cargo and rustc the analyzer spawns. nixpkgs'
-  # rust-analyzer is not used: x86_64-darwin's pinned release carries a build
-  # too old for current toolchains.
+  # rust-analyzer is not used: it is versioned with nixpkgs, not with the
+  # project's toolchain.
   rustAnalyzer = pkgs.writeShellScriptBin "rust-analyzer" ''
     exec "$(${rustupBin} which --toolchain "${defaultToolchain}" rust-analyzer)" "$@"
   '';
@@ -38,8 +38,8 @@ let
         "x86_64-unknown-linux-gnu"
         "aarch64-unknown-linux-gnu"
       ];
-  # Quoted by hand rather than with lib.escapeShellArgs, whose output for
-  # safe words differs between the two nixpkgs pins.
+  # Quoted by hand rather than with lib.escapeShellArgs, which leaves safe
+  # words unquoted.
   shellWords = lib.concatMapStringsSep " " (w: "\"${w}\"");
   warn = what: "echo \"WARNING: rustup ${what} failed; rerun 'just switch' to retry.\"";
 in

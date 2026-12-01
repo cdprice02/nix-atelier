@@ -7,10 +7,8 @@
   ...
 }:
 let
-  # Emits whichever option spelling the evaluating home-manager has: the
-  # rolling input (Linux/WSL2 + aarch64-darwin) tracks HM master, which has
-  # renamed several of the options set below; x86_64-darwin is pinned to HM
-  # 25.05, which predates those renames. See modules/lib/hm-compat.nix.
+  # Names the Home Manager options that master renamed in one place. See
+  # modules/lib/hm-compat.nix.
   compat = import ./lib/hm-compat.nix { inherit lib options; };
 
   # The vendor scripts can't be relied on to put Nix on PATH: nix-daemon.sh
@@ -72,12 +70,11 @@ let
     '';
   };
 
-  # The official Bitwarden CLI. nixpkgs builds it from source, and on
-  # x86_64-darwin that build fails (the native lmdb module won't configure
-  # under the 25.05 toolchain), so on macOS this wraps Bitwarden's own
-  # prebuilt release binary instead; Linux keeps nixpkgs' build. The `oss`
-  # build is the GPL-only one nixpkgs also packages. Bump on darwin: version
-  # plus both hashes (set one to "" and build; Nix prints the right one).
+  # The official Bitwarden CLI. nixpkgs builds it from source; on macOS this
+  # wraps Bitwarden's own prebuilt release binary instead, and Linux keeps
+  # nixpkgs' build. The `oss` build is the GPL-only one nixpkgs also
+  # packages. Bump on darwin: version plus the hash (set it to "" and build;
+  # Nix prints the right one).
   # Held at 2026.8.0: 2026.9.x runs a user-key-id backfill on unlock that
   # dies on any API error, including bitwarden.com's 400 "User key id is
   # already set" when another client recorded it first. Retest on bump.
@@ -85,17 +82,10 @@ let
     if pkgs.stdenv.isDarwin then
       let
         version = "2026.8.0";
-        asset =
-          if pkgs.stdenv.hostPlatform.isAarch64 then
-            {
-              name = "bw-oss-macos-arm64";
-              hash = "sha256-QVkZqT+St5Bms5MPtywPbK4nn1QT7RRf3IPYCch+q2I=";
-            }
-          else
-            {
-              name = "bw-oss-macos";
-              hash = "sha256-Rrw5/gKOsbOmfMnGDB3E/zpM7s1gkdMvM1oVdR995rA=";
-            };
+        asset = {
+          name = "bw-oss-macos-arm64";
+          hash = "sha256-QVkZqT+St5Bms5MPtywPbK4nn1QT7RRf3IPYCch+q2I=";
+        };
       in
       pkgs.stdenvNoCC.mkDerivation {
         pname = "bitwarden-cli";
@@ -114,12 +104,7 @@ let
           homepage = "https://github.com/bitwarden/clients";
           license = lib.licenses.gpl3Only;
           sourceProvenance = [ lib.sourceTypes.binaryNativeCode ];
-          # Spelled out: the rolling input's lib.platforms.darwin no longer
-          # lists x86_64-darwin, which would refuse this package on Intel.
-          platforms = [
-            "x86_64-darwin"
-            "aarch64-darwin"
-          ];
+          platforms = [ "aarch64-darwin" ];
           mainProgram = "bw";
         };
       }
@@ -374,9 +359,7 @@ in
       # credential.helper is NOT set here: gui-darwin/gui-linux own that
 
       # Blocks are written in upstream ssh_config(5) directive names, which is
-      # what HM master's `programs.ssh.settings` takes; hm-compat converts them
-      # back to 25.05's typed `matchBlocks` shape on the pinned darwin pair.
-      # Booleans render as yes/no under both.
+      # what HM's `programs.ssh.settings` takes.
       ssh = {
         enable = true;
         includes = [ "~/.ssh/config.d/*" ]; # unmanaged: machine-specific stubs live here, hand-written or dropped by an extraModulePaths module

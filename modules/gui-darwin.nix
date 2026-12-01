@@ -20,13 +20,6 @@ in
     # though `ls` shows them fine and the paths look correct.
     #
     # mkalias writes real macOS alias files, which Spotlight does follow.
-    # Evaluated mac-app-util (a purpose-built flake for exactly this
-    # problem, also handling Dock-pinning) as the alternative and rejected
-    # it: its package fails to *build* on x86_64-darwin (sbcl, its Common
-    # Lisp dependency, is marked broken there in nixpkgs) even though it
-    # evaluates cleanly. That pair is a real, actively used target here,
-    # not a stub -- see the x86_64-darwin pin in this repo's own
-    # input-pairing invariant.
     #
     # Wipes and regenerates the alias directory every switch rather than
     # diffing individual files: cheap (a handful of tiny alias files), and

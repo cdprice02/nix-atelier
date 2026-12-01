@@ -3,8 +3,7 @@
 # was previously four independently-invoked tools (alejandra, statix,
 # deadnix, markdownlint) across `nix fmt`, .pre-commit-config.yaml, and
 # CI's now-removed lint-* jobs.
-{ pkgs, ... }:
-{
+_: {
   # Default tree-root detection searches upward for .git/config, which
   # doesn't exist as a directory in a git worktree (.git is a file there
   # pointing at the real gitdir), and this repo's own PR workflow is one
@@ -12,16 +11,7 @@
   # flake.nix is a plain file, unaffected by that, and every checkout of
   # this repo has exactly one.
   projectRootFile = "flake.nix";
-  # treefmt-nix's own `programs.nixfmt` formatter defaults its package to
-  # bare `pkgs.nixfmt`, which is a real trap here: on the pinned nixpkgs-darwin
-  # input this flake sources every formatter from, bare `nixfmt` resolves to
-  # the OLD classic 0.6.0 formatter, a genuinely different tool from
-  # `nixfmt-rfc-style` (1.1.0 on this same pin). The override below is
-  # load-bearing, not decorative.
-  programs.nixfmt = {
-    enable = true;
-    package = pkgs.nixfmt-rfc-style;
-  };
+  programs.nixfmt.enable = true;
   programs.statix.enable = true;
   programs.deadnix.enable = true;
   # Scoped to .github/workflows/*.yml by the module's own default includes
@@ -59,10 +49,10 @@
   # eats .claude/skills/*/SKILL.md's YAML frontmatter without them (turns the
   # `---`-delimited block into a horizontal rule plus a heading, which breaks
   # skill discovery: name/description are parsed as real frontmatter, not
-  # prose). mdformat-frontmatter fixes that; mdformat-gfm and mdformat-tables
-  # are the same kind of correctness fix for GitHub-flavored tables (this
-  # repo's docs use them extensively) rather than relying on mdformat's
-  # plain-CommonMark defaults getting them right by accident.
+  # prose). mdformat-frontmatter fixes that; mdformat-gfm is the same
+  # kind of correctness fix for GitHub-flavored tables (this repo's docs use
+  # them extensively) rather than relying on mdformat's plain-CommonMark
+  # defaults getting them right by accident.
   #
   # `plugins`, not a manual `package = pkgs.mdformat.withPlugins (...)`
   # override: treefmt-nix's own mdformat module computes `finalPackage`
@@ -75,7 +65,6 @@
     plugins = ps: [
       ps.mdformat-frontmatter
       ps.mdformat-gfm
-      ps.mdformat-tables
     ];
     # number = true (mdformat's own --number): its default flattens every
     # ordered list to "1." "1." "1." (valid CommonMark, browsers/GitHub
@@ -88,7 +77,7 @@
     # docs/profiles.md and docs/tools.md are generated (modules/docs-gen.nix),
     # not hand-written -- their canonical formatting is whatever that
     # generator emits, checked byte-for-byte against the committed file by
-    # flake.nix's own docs-drift check. mdformat-tables pads GFM table
+    # flake.nix's own docs-drift check. mdformat-gfm pads GFM table
     # columns; docs-gen.nix's own templates render tight ones. Letting
     # mdformat touch these files would make every `just docs` regeneration
     # immediately drift from what was just committed and fail docs-drift.

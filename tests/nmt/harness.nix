@@ -7,9 +7,7 @@
 {
   nixpkgs,
   home-manager,
-  home-manager-darwin,
   nmt,
-  isX86Darwin,
   pkgsFor,
   mkUser,
   mkProfile,
@@ -22,8 +20,7 @@ let
   # configuration with every derivation's outPath replaced by a
   # "@package-name@" placeholder, then runs bash assertions against the
   # rendered home-files tree. It never builds a real package, so it runs on
-  # every system this flake targets, including x86_64-darwin, where `checks`
-  # otherwise has almost nothing to say (see docs-drift's own comment below).
+  # every system this flake targets.
   nmtSrc = nmt;
 
   # flake.nix's own placeholder identity, not a real one: tests must be
@@ -50,7 +47,7 @@ let
   # exceptions, and it is deliberate, not merely simpler: recursively
   # scrubbing the *whole* pkgs tree (the more obvious approach, tried
   # first) reaches into pkgs.stdenv's own internal bootstrap-stage
-  # cross-references on x86_64-darwin and breaks an internal consistency
+  # cross-references on darwin and breaks an internal consistency
   # assertion there (isBuiltByBootstrapFilesCompiler). home-manager's own
   # test suite hits the identical problem and solves it the same way
   # (tests/darwinScrublist.nix): start from real pkgs, scrub only a named
@@ -140,18 +137,14 @@ let
       final: super: overlay final super // { buildPackages = super.buildPackages.extend overlay; }
     );
 
-  # Same home-manager-input selection as mkDarwinConfig: x86_64-darwin rides
-  # the pinned 25.05 home-manager-darwin input, everything else rides the
-  # rolling home-manager input.
-  hmInputFor = system: if isX86Darwin system then home-manager-darwin else home-manager;
-  hmModulesFor = system: hmInputFor system + "/modules/modules.nix";
+  hmModules = home-manager + "/modules/modules.nix";
   # Home Manager's own modules use an `lib.hm.*` namespace (deprecations,
   # string-casing helpers, etc.) added by their own stdlib-extended.nix, not
   # present in plain nixpkgs.lib. Every one of HM's modules assumes it is
   # there; without it, evaluation dies on the first module that reaches for
   # `lib.hm.deprecations` or similar. Mirrors home-manager's own test suite
   # (tests/default.nix), which does the same thing for the same reason.
-  hmLibFor = system: import (hmInputFor system + "/modules/lib/stdlib-extended.nix") nixpkgs.lib;
+  hmLib = import (home-manager + "/modules/lib/stdlib-extended.nix") nixpkgs.lib;
 
   # The module list nmt evaluates: home-manager's own modules (scrubbed
   # pkgs, check = false so HM's own option-type-mismatch warnings don't fire
@@ -182,8 +175,8 @@ let
       scrubbedPkgs = mkScrubbedPkgs realPkgs;
       effectiveUser = testUser // userDataOverrides;
     in
-    import (hmModulesFor system) {
-      lib = hmLibFor system;
+    import hmModules {
+      lib = hmLib;
       pkgs = scrubbedPkgs;
       check = false;
     }
@@ -255,7 +248,7 @@ let
       tests,
     }:
     import nmtSrc {
-      lib = hmLibFor system;
+      lib = hmLib;
       pkgs = pkgsFor system;
       modules = mkNmtModules {
         inherit

@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What This Repo Is
 
-A Nix framework, consumed rather than forked. `lib.mkConfigs` (`lib/mkConfigs.nix`) is the entry point: a consumer's own flake.nix pins this repo as a flake input and calls it with their identity and the configs they want. Nix is the only path; there are no fallback scripts. Supports macOS (nix-darwin, both Intel and Apple Silicon), any Linux/WSL2 via standalone Home Manager, and NixOS (build-verified only: no real hardware in this loop, see `system/nixos.nix` and `tests/fixtures/nixos-hardware-stub.nix`).
+A Nix framework, consumed rather than forked. `lib.mkConfigs` (`lib/mkConfigs.nix`) is the entry point: a consumer's own flake.nix pins this repo as a flake input and calls it with their identity and the configs they want. Nix is the only path; there are no fallback scripts. Supports macOS (nix-darwin, Apple Silicon), any Linux/WSL2 via standalone Home Manager, and NixOS (build-verified only: no real hardware in this loop, see `system/nixos.nix` and `tests/fixtures/nixos-hardware-stub.nix`).
 
 This repo's own `flake.nix` is the first real caller of `lib.mkConfigs`, using a placeholder identity (not meant to be switched to on a real machine) to prove the entry point works standalone rather than as a special-cased internal path.
 
@@ -22,7 +22,7 @@ Claude Code and Neovim configs are submodules under `config/`, provisioned autom
   treefmt.nix                  # nix fmt / CI formatting config: nixfmt-rfc-style, statix, deadnix, mdformat
   lib/
     mkConfigs.nix               # The consumable entry point: typed schema (lib.evalModules), per-kind builders
-    systems.nix                 # Which release pair a system uses, and the resolved pkgs/home-manager/nix-darwin for it
+    systems.nix                 # The resolved pkgs/home-manager/nix-darwin
   templates/
     default/                    # `nix flake init -t github:cdprice02/nix-atelier` scaffold: consumer flake.nix, a machine module, sops examples
   modules/
@@ -34,7 +34,7 @@ Claude Code and Neovim configs are submodules under `config/`, provisioned autom
     docs-gen.nix                # Generates docs/profiles.md + docs/tools.md
     secrets-sops.nix            # Always imported, inert unless atelier.sops.file is set
     lib/
-      hm-compat.nix              # Option-name shims across the two home-manager pins
+      hm-compat.nix              # Option-name helpers for renamed home-manager options
       native-installer.nix       # Shared curl-piped-installer runner, used by claude.nix and machine.nix
       gui-base.nix                # Shared GUI package/theme data for gui-linux.nix/gui-darwin.nix
     features/
@@ -50,7 +50,7 @@ Claude Code and Neovim configs are submodules under `config/`, provisioned autom
       git-tools.nix               # gh, glab, difftastic, git-filter-repo, pre-commit
       nix-tools.nix               # nixd, nixfmt-rfc-style
       data.nix                    # duckdb
-      qmk.nix                     # qmk (builds fine on x86_64-darwin; verified directly)
+      qmk.nix                     # qmk
       tailscale.nix               # no-op on Home Manager; real install is the system half in system/features/
     gui-linux.nix               # Linux GUI: obsidian, alacritty, vscode
     gui-darwin.nix               # macOS GUI: obsidian, alacritty, vscode, osxkeychain
@@ -130,32 +130,19 @@ Declares `nixpkgs`, `nix-darwin`, `home-manager`, `caret`, `sops-nix`, `treefmt-
 
 Home Manager's modules (and nix-darwin) are coupled to their nixpkgs release,
 so every home-manager / nix-darwin input must be release-matched to its
-nixpkgs input. Two independent pairs:
+nixpkgs input. One pair serves every system:
 
-| Target         | nixpkgs          | home-manager          | nix-darwin       | Tracks                                       |
-| -------------- | ---------------- | --------------------- | ---------------- | -------------------------------------------- |
-| Linux/WSL2     | `nixpkgs`        | `home-manager`        | none             | rolling (`nixpkgs-unstable` + HM master)     |
-| aarch64-darwin | `nixpkgs`        | `home-manager`        | `nix-darwin`     | rolling (same as Linux, + nix-darwin master) |
-| x86_64-darwin  | `nixpkgs-darwin` | `home-manager-darwin` | `nix-darwin-x86` | pinned (`25.05` across all three)            |
+| Target                      | nixpkgs   | home-manager   | nix-darwin   | Tracks                                   |
+| --------------------------- | --------- | -------------- | ------------ | ---------------------------------------- |
+| Linux/WSL2 + aarch64-darwin | `nixpkgs` | `home-manager` | `nix-darwin` | rolling (`nixpkgs-unstable` + HM master) |
 
-Only x86_64-darwin is pinned: an Intel 2018 MacBook Pro capped at macOS 13,
-and 25.05 is the last release supporting both. `checkReleasePair` in
-`lib/systems.nix` fails evaluation on a mismatch (HM's own
-`enableNixpkgsReleaseCheck` only warns, which is easy to miss). Always update
-both inputs of a pair together via `just update`, which takes no input
-argument by design; never `nix flake update <single-input>`. Retargeting the
-pin means editing the `nixpkgs-darwin`, `nix-darwin-x86`, and
-`home-manager-darwin` refs in `flake.nix` by hand.
+`checkReleasePair` in `lib/systems.nix` fails evaluation on a mismatch (HM's
+own `enableNixpkgsReleaseCheck` only warns, which is easy to miss). Always
+update both inputs together via `just update`, which takes no input argument
+by design; never `nix flake update <single-input>`.
 
-x86_64-darwin is frozen best-effort: no nixpkgs security fixes, dropped in
-v5, with only its Nix daemon pinned to a patched release (`nix-x86-darwin`);
-see [ADR 0002](docs/adr/0002-x86_64-darwin-is-frozen-best-effort.md).
-
-Because Linux tracks rolling releases, some options must be spelled the way
-both HM versions accept. Where the newer HM has renamed or added an option,
-`base.nix` guards on `options.<path> ? <name>` (see `programs.ssh.enableDefaultConfig`
-and `programs.delta.enableGitIntegration`) rather than picking one version's
-spelling and breaking the other.
+Intel Macs are not supported from v5; see
+[ADR 0003](docs/adr/0003-intel-macs-are-dropped.md).
 
 Outputs:
 

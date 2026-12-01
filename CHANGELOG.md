@@ -11,6 +11,27 @@ actually constitutes a release here, and
 [docs/migrating-to-v3.md](docs/migrating-to-v3.md) if you're on v2 and
 upgrading.
 
+## v5.0.0 (unreleased)
+
+x86_64-darwin is dropped, as [ADR 0002](docs/adr/0002-x86_64-darwin-is-frozen-best-effort.md)
+announced; see [ADR 0003](docs/adr/0003-intel-macs-are-dropped.md). Every
+system now rides one rolling release pair, so the `nixpkgs-darwin`,
+`home-manager-darwin`, `nix-darwin-x86`, `nix-x86-darwin` and
+`sops-nix-darwin` inputs are gone.
+
+Major, with a migration note:
+
+- **Intel Macs:** stay on v4.6.0, the last release that supports
+  x86_64-darwin. A `configs.darwin.<name>.system = "x86_64-darwin"` entry
+  fails evaluation on v5.
+- **Config name:** this repo's own Apple Silicon darwin config is now
+  `full-darwin` (it was `full-darwin-aarch64`; the Intel `full-darwin` is
+  gone). `just switch` appends `-darwin` on macOS.
+- **Formatters:** `nix fmt` now takes its tools from rolling `nixpkgs`
+  rather than the 25.05 pin, so formatter versions advance with `just update`.
+- **`hm-compat.nix`:** the helpers keep their names and signatures but emit
+  only the current Home Manager spellings.
+
 ## [v4.6.0](https://github.com/cdprice02/nix-atelier/releases/tag/v4.6.0) -- keyring
 
 2026-12-01

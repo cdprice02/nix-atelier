@@ -1,11 +1,6 @@
-# Generated ~/.ssh/config content. The most fragile compatibility
-# shim in the repo sits behind this file: hm-compat.nix's sshBlocks converts
-# this repo's own upstream-directive-named blocks into whichever shape the
-# evaluating home-manager pin wants (typed matchBlocks on 25.05, freeform
-# settings on master), with a hand-maintained directive table and a
-# throw-on-unmapped fallback -- but the two shapes render to the identical
-# final ssh_config(5) text either way, which is what actually matters and
-# what this asserts on, rather than which internal option path produced it.
+# Generated ~/.ssh/config content. This asserts on the final ssh_config(5)
+# text, which is what actually matters, rather than on which internal option
+# path (hm-compat.nix's sshBlocks) produced it.
 #
 # UseKeychain is darwin-only (base.nix gates it on pkgs.stdenv.isDarwin), so
 # `system` decides which assertions apply, the same pattern symlinks.nix

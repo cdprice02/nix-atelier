@@ -3,57 +3,12 @@
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixpkgs-unstable";
-    # darwinConfigurations pin a nixpkgs release branch instead of tracking
-    # nixpkgs-unstable, for two independent reasons:
-    #   1. nixpkgs-unstable dropped x86_64-darwin support (release notes:
-    #      nixos.org/manual/nixpkgs/unstable/release-notes#x86_64-darwin-26.11).
-    #   2. This is an Intel 2018 MacBook Pro capped at macOS 13 (Ventura,
-    #      Darwin 22). nixpkgs 25.11-darwin and later bumped darwinMinVersion
-    #      to 14.0: their binaries link against macOS 14's libc++ (e.g.
-    #      std::pmr symbols) and abort under dyld on macOS 13. 25.05-darwin is
-    #      the newest release still targeting macOS <=13 (darwinMinVersion
-    #      11.3) AND still supporting x86_64-darwin, so it is the ceiling for
-    #      this machine.
-    # Tradeoff: 25.05 is past its upstream security-support window. The
-    # binding constraint is the OS (can't upgrade a 2018 Intel Mac past
-    # Ventura), not security recency: revisit only if the machine is replaced
-    # or moved to NixOS. Crucially, BOTH reasons above are specific to
-    # x86_64-darwin: aarch64-darwin (Apple Silicon) is a first-class platform
-    # on nixpkgs-unstable AND runs current macOS, so it has neither problem.
-    # This pin therefore applies to x86_64-darwin ONLY; aarch64-darwin tracks
-    # the rolling nixpkgs/home-manager/nix-darwin inputs, same as Linux (the
-    # arch split lives in lib/systems.nix). Every Linux/WSL2 profile also
-    # stays on rolling nixpkgs-unstable above.
-    nixpkgs-darwin.url = "github:NixOS/nixpkgs/nixpkgs-25.05-darwin";
-    # nix-darwin enforces that its release branch and its nixpkgs input's
-    # release branch correspond (master pairs with nixpkgs-unstable;
-    # nix-darwin-YY.MM pairs with nixpkgs-YY.MM-darwin). We carry two, one per
-    # darwin pair: nix-darwin (master) for aarch64-darwin, nix-darwin-x86
-    # (25.05) for x86_64-darwin.
     nix-darwin.url = "github:nix-darwin/nix-darwin";
     nix-darwin.inputs.nixpkgs.follows = "nixpkgs";
-    nix-darwin-x86.url = "github:nix-darwin/nix-darwin/nix-darwin-25.05";
-    nix-darwin-x86.inputs.nixpkgs.follows = "nixpkgs-darwin";
     home-manager = {
       url = "github:nix-community/home-manager";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-    # x86_64-darwin builds against pinned nixpkgs-25.05-darwin, so it needs the
-    # matching home-manager release branch. Home Manager's module code is
-    # coupled to its nixpkgs release: the master branch's
-    # `home-manager-applications` passes a bare "/Applications" string to
-    # buildEnv, which the pinned nixpkgs release's stricter builder rejects
-    # (it expects a list). Mirrors the nix-darwin release-correspondence
-    # pairing above. Also lines up with home.stateVersion = "25.05".
-    # (aarch64-darwin uses the rolling `home-manager` input above.)
-    home-manager-darwin = {
-      url = "github:nix-community/home-manager/release-25.05";
-      inputs.nixpkgs.follows = "nixpkgs-darwin";
-    };
-    # follows nixpkgs-darwin (not nixpkgs) so caret's trivial file-copy
-    # derivation still builds on x86_64-darwin, which rolling nixpkgs-unstable
-    # has dropped; this pins caret's nixpkgs for every system, but caret has
-    # no real version dependency so that's harmless.
     # Backs the opt-in nix-index feature. Its Home Manager module builds from
     # Home Manager's own pkgs, so following nixpkgs costs nothing and keeps a
     # second nixpkgs out of the lock.
@@ -63,46 +18,17 @@
     };
     caret = {
       url = "github:cdprice02/caret";
-      inputs.nixpkgs.follows = "nixpkgs-darwin";
+      inputs.nixpkgs.follows = "nixpkgs";
     };
     # Always imported, inert unless atelier.sops.file is set: see
-    # modules/secrets-sops.nix. Two inputs, picked per system like the other
-    # release pairs: current sops-nix needs go 1.26, which x86_64-darwin's
-    # 25.05 pin (go 1.24) lacks, while rolling nixpkgs has removed the
-    # buildGo125Module that the last compatible commit uses. Drop
-    # sops-nix-darwin when x86_64-darwin moves off 25.05.
+    # modules/secrets-sops.nix.
     sops-nix = {
       url = "github:Mic92/sops-nix";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-    sops-nix-darwin = {
-      url = "github:Mic92/sops-nix/13616fff713a9f94055c66f15687ebdc17a335df";
-      inputs.nixpkgs.follows = "nixpkgs-darwin";
-    };
-    # x86_64-darwin's Nix daemon, outside its frozen 25.05 pair: 25.05 ships a
-    # Nix series upstream no longer patches, and the daemon is the one root,
-    # network-facing part of the system (docs/adr/0002). 2.31.x is the newest
-    # series built on nixos-25.05, so it still runs on macOS 13. Its nixpkgs
-    # is deliberately not followed, which keeps cache.nixos.org hits.
-    nix-x86-darwin.url = "github:NixOS/nix/2.31.6";
-    # Follows nixpkgs-darwin (not rolling nixpkgs), deliberately, on every
-    # system including the three that aren't x86_64-darwin. The instinct is
-    # "use rolling everywhere for the freshest formatter" -- checked
-    # directly and that's not actually available: rolling nixpkgs-unstable
-    # has dropped x86_64-darwin support entirely (`nixpkgs.legacyPackages.
-    # x86_64-darwin` throws, matching the same platform-support cliff this
-    # flake's own nixpkgs-darwin input comment already documents for every
-    # other package). nixpkgs-darwin is a real, ordinary nixpkgs branch that
-    # happens to also support x86_64-darwin -- its legacyPackages resolves
-    # for every system this flake targets (confirmed directly), all
-    # reporting the identical nixfmt-rfc-style 1.1.0, vs. rolling's 1.4.0
-    # which differs materially in output. One pin, every system, genuinely
-    # uniform formatting -- not the newest release, but consistency is the
-    # actual goal here, and "newest" was never achievable for all four
-    # systems at once regardless of which input is chosen.
     treefmt-nix = {
       url = "github:numtide/treefmt-nix";
-      inputs.nixpkgs.follows = "nixpkgs-darwin";
+      inputs.nixpkgs.follows = "nixpkgs";
     };
     # home-manager's own module test framework (see tests/nmt/harness.nix).
     # Test-only, no runtime footprint in any real config, but a real flake
@@ -121,16 +47,11 @@
     {
       self,
       nixpkgs,
-      nixpkgs-darwin,
       nix-darwin,
-      nix-darwin-x86,
-      nix-x86-darwin,
       home-manager,
-      home-manager-darwin,
       caret,
       nix-index-database,
       sops-nix,
-      sops-nix-darwin,
       treefmt-nix,
       nmt,
       ...
@@ -154,28 +75,18 @@
         github.user = "yourgithubname";
       };
       # ── Systems ────────────────────────────────────────────────────────────
-      # Which of the two release pairs a system uses, and the resolved
-      # pkgs/home-manager/nix-darwin for it: one cohesive unit (lib/systems.nix)
-      # instead of half a dozen separate bindings, shared between this file's
-      # own config construction below and lib/mkConfigs.nix. Fails
-      # evaluation on a release-pair mismatch rather than
-      # warning (HM's own home.enableNixpkgsReleaseCheck only warns, which is
-      # easy to miss); update both inputs of the offending pair together
-      # (`just update`, which never updates a single input).
+      # The resolved pkgs/home-manager/nix-darwin: one cohesive unit
+      # (lib/systems.nix), shared between this file's own config
+      # construction below and lib/mkConfigs.nix. Fails evaluation on a
+      # release-pair mismatch rather than warning (HM's own
+      # home.enableNixpkgsReleaseCheck only warns, which is easy to miss);
+      # update both inputs of the pair together (`just update`, which never
+      # updates a single input).
       systemsLib = import ./lib/systems.nix {
-        inherit
-          nixpkgs
-          nixpkgs-darwin
-          home-manager
-          home-manager-darwin
-          nix-darwin
-          nix-darwin-x86
-          nix-x86-darwin
-          ;
+        inherit nixpkgs home-manager nix-darwin;
       };
       inherit (systemsLib)
         allSystems
-        isX86Darwin
         pkgsFor
         ;
 
@@ -185,15 +96,8 @@
       # goes through the same derivation.
       user = mkConfigsLib.mkUser userBase;
 
-      # Deliberately nixpkgs-darwin.legacyPackages on every system, not
-      # pkgsFor (which would only route x86_64-darwin there and everything
-      # else to rolling nixpkgs, reintroducing the version skew) and not
-      # rolling nixpkgs.legacyPackages either (unavailable for x86_64-darwin
-      # at all -- see the treefmt-nix flake input's own comment). One pin,
-      # every system, so `nix fmt`'s output doesn't depend on which machine
-      # ran it.
       treefmtEval = nixpkgs.lib.genAttrs allSystems (
-        system: treefmt-nix.lib.evalModule nixpkgs-darwin.legacyPackages.${system} ./treefmt.nix
+        system: treefmt-nix.lib.evalModule nixpkgs.legacyPackages.${system} ./treefmt.nix
       );
 
       # features.nix's raw registry: mkProfile and tiers both come from
@@ -265,12 +169,7 @@
       mkConfigsLib = import ./lib/mkConfigs.nix {
         inherit (nixpkgs) lib;
         systems = systemsLib;
-        sopsNixModuleFor =
-          system:
-          if systemsLib.isX86Darwin system then
-            sops-nix-darwin.homeManagerModules.sops
-          else
-            sops-nix.homeManagerModules.sops;
+        sopsNixModule = sops-nix.homeManagerModules.sops;
         caretModule = caret.homeManagerModules.default;
         featureInputModules.nix-index = [ nix-index-database.homeModules.nix-index ];
       };
@@ -287,9 +186,7 @@
         inherit
           nixpkgs
           home-manager
-          home-manager-darwin
           nmt
-          isX86Darwin
           pkgsFor
           mkProfile
           installedPackageNames
@@ -336,9 +233,6 @@
       # kind already defaults to this; the entries below only need `system`.
       darwinConfigsAttrs = {
         "full-darwin" = {
-          system = "x86_64-darwin";
-        };
-        "full-darwin-aarch64" = {
           system = "aarch64-darwin";
         };
       };
@@ -486,11 +380,6 @@
       checks = nixpkgs.lib.genAttrs allSystems (
         system:
         let
-          # pkgsFor, not mkPkgs: mkPkgs always imports the rolling nixpkgs, which
-          # has dropped x86_64-darwin, so any darwin check evaluated through it
-          # dies with "Nixpkgs 26.11 has dropped support for x86_64-darwin"
-          # before it can run. pkgsFor routes that one system to the pinned
-          # nixpkgs-darwin input. Latent while `checks` was Linux-only.
           pkgs = pkgsFor system;
           # nmt's own `build` attrset already includes an `all` aggregate
           # (build.all), which surfaces here as nmt-all: a single check that
@@ -593,8 +482,7 @@
           # An optIn feature stays out of `full`, and features.extra brings in
           # both its own module and its input module (nix-index-database's,
           # which enables programs.nix-index on import, so it must never ride
-          # along unselected). Evaluated on x86_64-linux whatever `system` is:
-          # x86_64-darwin is the one system the feature is unsupported on.
+          # along unselected). Evaluated on x86_64-linux whatever `system` is.
           optInIndexModule = nix-index-database.homeModules.nix-index;
           optInModsFor =
             tier: extraFeatures:
@@ -857,10 +745,9 @@
             };
             configs.home.on.system = "x86_64-linux";
           };
-          # Newer nix-darwin normalizes each cask to a submodule with a
-          # `name`; the pinned 25.05 keeps plain strings.
+          # nix-darwin normalizes each cask to a submodule with a `name`.
           tailscaleCaskNames =
-            name: map (c: c.name or c) tailscaleConfigs.darwinConfigurations.${name}.config.homebrew.casks;
+            name: map (c: c.name) tailscaleConfigs.darwinConfigurations.${name}.config.homebrew.casks;
           tailscaleDarwinOn = builtins.elem "tailscale-app" (tailscaleCaskNames "on");
           tailscaleDarwinExcluded = !(builtins.elem "tailscale-app" (tailscaleCaskNames "off"));
           tailscaleNixosOn = tailscaleConfigs.nixosConfigurations.on.config.services.tailscale.enable;
@@ -906,8 +793,6 @@
           templateWorkConfig = templateOutputs.homeConfigurations.work.config;
           templateWorkHasPackage =
             name: builtins.any (p: (p.pname or p.name or "") == name) templateWorkConfig.home.packages;
-          # The template's configs are x86_64-linux, so always the rolling
-          # release pair's option names, never 25.05's userName/userEmail.
           templateWorkGit = templateWorkConfig.programs.git.settings.user;
           templateWorkOk =
             (templateWorkHasPackage "hello")
@@ -1023,10 +908,8 @@
           # The checks above only read option values, which never force the
           # sops-install-secrets derivation. Forcing its drvPath catches a
           # sops-nix input whose Go builder this system's nixpkgs lacks (an
-          # eval error). Only x86_64-darwin also builds it: a go.mod that
-          # outruns its go (a build error) needs sops-nix pinned against an
-          # older nixpkgs, which only sops-nix-darwin is, and a Go build
-          # under aarch64-linux's emulation overruns the CI job timeout.
+          # eval error). It is not built: a Go build under aarch64-linux's
+          # emulation overruns the CI job timeout.
           sopsInstallSecrets =
             (mkConfigsLib.mkConfigs {
               identity = mkConfigsTestIdentity;
@@ -1210,14 +1093,10 @@
                 noSystemd=${builtins.toJSON secretsSopsNoSystemdOk}).
               '';
 
-          sops-install-secrets =
-            if systemsLib.isX86Darwin system then
-              sopsInstallSecrets
-            else
-              pkgs.runCommand "check-sops-install-secrets-eval" { } ''
-                # ${builtins.unsafeDiscardStringContext sopsInstallSecrets.drvPath}
-                touch $out
-              '';
+          sops-install-secrets = pkgs.runCommand "check-sops-install-secrets-eval" { } ''
+            # ${builtins.unsafeDiscardStringContext sopsInstallSecrets.drvPath}
+            touch $out
+          '';
 
           formatting = treefmtEval.${system}.config.build.check self;
         }

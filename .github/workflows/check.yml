@@ -87,23 +87,15 @@ jobs:
   # profiles under a better name) -- it's nmt (assertion-level content checks
   # + a handful of small real builds like fzf/zoxide/direnv) plus two trivial
   # pure-eval/diff checks. That makes `nix flake check --system
-  # <system>` cheap and safe on every system, including the ones this job
-  # didn't cover before: darwin (where modules/lib/hm-compat.nix's
-  # x86_64-darwin/25.05-pin option shim had *no* CI coverage at all until
-  # this) and aarch64-linux (no arch-conditional logic in this repo's modules
-  # today, but that's exactly the kind of gap that reopens silently later --
-  # cheap enough to just always check).
+  # <system>` cheap and safe on every system, including darwin and
+  # aarch64-linux (no arch-conditional logic in this repo's modules today,
+  # but that's exactly the kind of gap that reopens silently later -- cheap
+  # enough to just always check).
   #
-  # `just flake-check` defaults to `--system builtins.currentSystem`, which is
-  # right for local use but wrong here: the x86_64-darwin entry runs on an
-  # aarch64 runner (Rosetta only adds *build* capability, it doesn't change
-  # what `currentSystem` reports), so it needs `--system` passed explicitly
-  # rather than silently re-checking the runner's native system. Passed for
-  # every entry, for uniformity.
+  # `--system` is passed explicitly for every entry, for uniformity with
+  # `just flake-check`, which otherwise defaults to the runner's own system.
   #
-  # aarch64-linux runs on a native arm64 runner (see build-linux-aarch64);
-  # x86_64-darwin stays on Rosetta, which measured faster than GitHub's
-  # macos-15-intel runner. Rosetta setup mirrors build-darwin below.
+  # aarch64-linux runs on a native arm64 runner (see build-linux-aarch64).
   flake-check:
     name: flake-check (${{ matrix.system }})
     runs-on: ${{ matrix.os }}
@@ -114,27 +106,15 @@ jobs:
         include:
           - system: x86_64-linux
             os: ubuntu-latest
-            extraPlatforms: ""
           - system: aarch64-linux
             os: ubuntu-24.04-arm
-            extraPlatforms: ""
           - system: aarch64-darwin
             os: macos-15
-            extraPlatforms: ""
-          - system: x86_64-darwin
-            os: macos-15
-            extraPlatforms: "x86_64-darwin"
     steps:
       - uses: actions/checkout@v7.0.1
         with:
           submodules: recursive
-      - if: matrix.extraPlatforms != ''
-        uses: cachix/install-nix-action@v32.1.0
-        with:
-          extra_nix_config: |
-            extra-platforms = ${{ matrix.extraPlatforms }}
-      - if: matrix.extraPlatforms == ''
-        uses: cachix/install-nix-action@v32.1.0
+      - uses: cachix/install-nix-action@v32.1.0
       - uses: nix-community/cache-nix-action@v7.0.2
         with:
           primary-key: nix-checks-${{ matrix.system }}-${{ hashFiles('flake.lock', '**/*.nix') }}
@@ -147,14 +127,14 @@ jobs:
           purge-prefixes: nix-checks-${{ matrix.system }}-
           purge-created: 0
           purge-primary-key: never
-      # `flake-check` runs `checks.formatting` (treefmt.nix: nixfmt-rfc-style +
+      # `flake-check` runs `checks.formatting` (treefmt.nix: nixfmt +
       # statix + deadnix + mdformat) as part of `nix flake check`, once per
       # matrix entry, even though the check's own output doesn't vary by
       # system -- the same redundancy `docs-drift` already accepts. Pulling it
       # into a dedicated single-system job would need `checks` restructured to
       # separate the system-invariant entries from the ones that genuinely
       # need a per-system derivation (the nmt builds), which is a bigger
-      # change than this job's own cost justifies at four cheap systems.
+      # change than this job's own cost justifies at three cheap systems.
       # Accepted, not fixed.
       - run: nix shell nixpkgs#just -c just flake-check ${{ matrix.system }}
 
@@ -166,9 +146,9 @@ jobs:
   # wrappers (home-manager-lib.homeManagerConfiguration / darwinSystem, the
   # release-pairing assert, extraSpecialArgs), and only ever builds the `full`
   # tier (+ variants) -- `minimal` is never evaluated through nmt at all. This
-  # is the only check that evaluates all 10 *actual* named flake outputs
+  # is the only check that evaluates every *actual* named flake outputs
   # exactly as a user would reference them. No matrix: `just eval-all` loops
-  # over all profiles internally. No QEMU/Rosetta: evaluating a foreign-arch
+  # over all profiles internally. No QEMU: evaluating a foreign-arch
   # derivation needs no emulation, only building one does.
   #
   # Deliberately doesn't consume get-profiles' outputs even though both list
@@ -383,14 +363,10 @@ jobs:
       - run: nix shell nixpkgs#just -c just _build-nixos ${{ matrix.profile }}
 
   # ── Full system build for every Darwin profile ────────────────────────────────
-  # All builds run on macos-15 (Apple Silicon). x86_64-darwin configs are built
-  # via Rosetta 2 using extra-platforms = x86_64-darwin, same pattern as QEMU
-  # for aarch64-linux. macos-13 (Intel) runners are deprecated and unavailable.
-  # Gated to push-to-main + manual dispatch, same reasoning as
+  # Builds run on macos-15 (Apple Silicon). Gated to push-to-main + manual dispatch, same reasoning as
   # build-linux-aarch64 above: real build coverage stays at the merge gate,
-  # while flake-check's darwin nmt entries (both arches) give every PR
-  # assertion-level coverage of the two darwin systems, including
-  # modules/lib/hm-compat.nix's x86_64-darwin/25.05-pin shim.
+  # while flake-check's darwin nmt entry gives every PR
+  # assertion-level coverage of the darwin system.
   build-darwin:
     if: github.event_name != 'pull_request' || github.head_ref == 'update-flake-lock'
     needs: get-profiles
@@ -425,9 +401,6 @@ jobs:
         with:
           submodules: recursive
       - uses: cachix/install-nix-action@v32.1.0
-        with:
-          extra_nix_config: |
-            extra-platforms = x86_64-darwin
       - uses: nix-community/cache-nix-action@v7.0.2
         with:
           primary-key: nix-macos-build-${{ hashFiles('flake.lock', '**/*.nix') }}

@@ -3,7 +3,7 @@
 [![CI](https://github.com/cdprice02/nix-atelier/actions/workflows/check.yml/badge.svg)](https://github.com/cdprice02/nix-atelier/actions/workflows/check.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-A Nix framework for reproducible dev environments, built on [Home Manager](https://github.com/nix-community/home-manager) and [nix-darwin](https://github.com/nix-darwin/nix-darwin): macOS (Apple Silicon; Intel best-effort), any Linux/WSL2, and NixOS (build-verified), same modules, one command. Consumed, not forked: pin it as a flake input, call `lib.mkConfigs` with your identity, get a full dev environment on any machine.
+A Nix framework for reproducible dev environments, built on [Home Manager](https://github.com/nix-community/home-manager) and [nix-darwin](https://github.com/nix-darwin/nix-darwin): macOS (Apple Silicon), any Linux/WSL2, and NixOS (build-verified), same modules, one command. Consumed, not forked: pin it as a flake input, call `lib.mkConfigs` with your identity, get a full dev environment on any machine.
 
 Machine-specific and private data (work identity, real secrets, anything that shouldn't be public) never has to live in this repo, or in a fork of it: it lives in your own flake.nix instead. See [docs/profiles.md](docs/profiles.md) for the profile system, [templates/default/](templates/default/) for the private-data pattern, and [CONTRIBUTING.md](CONTRIBUTING.md) for how to adapt the framework itself.
 
@@ -52,16 +52,14 @@ Every profile is `tier` (`minimal` or `full`) crossed with GUI (on/off) and CPU
 architecture. See [docs/profiles.md](docs/profiles.md) for the full table.
 Common ones:
 
-| Profile               | Use for                                       |
-| --------------------- | --------------------------------------------- |
-| `full`                | Linux/WSL2, full dev toolchain                |
-| `minimal`             | New machine bootstrap or low-resource machine |
-| `full-gui`            | Desktop Linux, full dev toolchain + GUI apps  |
-| `full-darwin-aarch64` | macOS, Apple Silicon                          |
+| Profile       | Use for                                       |
+| ------------- | --------------------------------------------- |
+| `full`        | Linux/WSL2, full dev toolchain                |
+| `minimal`     | New machine bootstrap or low-resource machine |
+| `full-gui`    | Desktop Linux, full dev toolchain + GUI apps  |
+| `full-darwin` | macOS, Apple Silicon                          |
 
-On macOS, pick the config matching your CPU: `-aarch64` for Apple Silicon, the
-bare name for Intel. They are not interchangeable; see
-[docs/profiles.md](docs/profiles.md).
+macOS configs are Apple Silicon only; see [docs/profiles.md](docs/profiles.md).
 
 ## FAQ
 
@@ -72,7 +70,7 @@ Some comfort with the language helps for extending the framework (adding a featu
 Genuinely considered and declined: see [Discussion #74](https://github.com/cdprice02/nix-atelier/discussions/74). Short version: a plain, typed function (`lib.mkConfigs`) is simpler to understand and debug than a module-system layer on top of one, for the kind of composition this framework needs.
 
 **Does it work on an Intel Mac?**
-Yes, best-effort: Intel Macs stay on nixpkgs 25.05 (the last release that runs on macOS 13) and get no nixpkgs security fixes, except a patched Nix daemon. Support ends in v5. See [ADR 0002](docs/adr/0002-x86_64-darwin-is-frozen-best-effort.md).
+No, not from v5. Stay on the v4.6.0 tag, the last release that supports it (best-effort, on nixpkgs 25.05, with no nixpkgs security fixes). See [ADR 0003](docs/adr/0003-intel-macs-are-dropped.md).
 
 **Is NixOS supported?**
 Yes, as a third config kind alongside Home Manager and nix-darwin, but build-verified only: there's no real NixOS hardware in this project's own CI loop, so a NixOS config is proven to evaluate and build, not to boot.

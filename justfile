@@ -47,27 +47,20 @@ switch PROFILE=default_profile *NH_ARGS:
     esac
 
     if [ "$(uname)" = "Darwin" ]; then
-        # darwinConfigurations: <name>-darwin on Intel,
-        # <name>-darwin-aarch64 on Apple Silicon.
+        if [ "$arch" != aarch64 ]; then
+            echo "error: Intel Macs are not supported; v4.6.0 is the last release that supports them." >&2
+            exit 1
+        fi
+        # darwinConfigurations: <name>-darwin, Apple Silicon only.
         case "$profile" in
-            *-darwin-aarch64)
-                [ "$arch" = aarch64 ] \
-                    || echo "WARNING: $profile is the Apple Silicon config, but this Mac is Intel." >&2 ;;
-            *-darwin)
-                [ "$arch" = x86_64 ] \
-                    || echo "WARNING: $profile is the Intel config, but this Mac is Apple Silicon (did you mean ${profile}-aarch64?)." >&2 ;;
-            # A Linux-style name. Appending a darwin suffix would produce
-            # nonsense like full-aarch64-darwin-aarch64, so refuse.
+            *-darwin) ;;
+            # A Linux-style name. Appending the darwin suffix would produce
+            # nonsense like full-aarch64-darwin, so refuse.
             *-aarch64)
                 echo "error: '$profile' is a Linux config name; this is macOS." >&2
-                echo "  Use '${profile%-aarch64}-darwin-aarch64' (Apple Silicon) or '${profile%-aarch64}-darwin' (Intel)." >&2
+                echo "  Use '${profile%-aarch64}-darwin'." >&2
                 exit 1 ;;
-            *)
-                if [ "$arch" = aarch64 ]; then
-                    profile="${profile}-darwin-aarch64"
-                else
-                    profile="${profile}-darwin"
-                fi ;;
+            *) profile="${profile}-darwin" ;;
         esac
         # No leading `sudo`: nh self-elevates internally when activation needs
         # root (respects $SUDO_ASKPASS), rather than requiring the whole build
@@ -79,9 +72,9 @@ switch PROFILE=default_profile *NH_ARGS:
         # on an ARM machine `just switch full` resolved to the *x86_64*
         # config and built for the wrong architecture.
         case "$profile" in
-            *-darwin | *-darwin-aarch64)
+            *-darwin)
                 echo "error: '$profile' is a macOS config; this is $(uname)." >&2
-                echo "  Use '${profile%-darwin*}' (x86_64) or '${profile%-darwin*}-aarch64' (aarch64)." >&2
+                echo "  Use '${profile%-darwin}' (x86_64) or '${profile%-darwin}-aarch64' (aarch64)." >&2
                 exit 1 ;;
             *-aarch64)
                 [ "$arch" = aarch64 ] \
@@ -102,11 +95,8 @@ switch PROFILE=default_profile *NH_ARGS:
 # was misleading; it now documents `switch` alone.
 alias rebuild := switch
 
-# Safe to run on any machine: this does NOT advance any release pin. The darwin
-# pin lives in flake.nix's input refs (nixpkgs-25.05-darwin / release-25.05),
-# not in flake.lock, so re-resolving can only ever land on another 25.05 commit;
-# moving that pin means editing flake.nix by hand. Only the rolling
-# Linux/WSL2 inputs (nixpkgs-unstable / home-manager master) actually advance.
+# Safe to run on any machine: every input moves together, so the
+# nixpkgs/home-manager pair stays release-matched.
 [group('machine')]
 [doc('Re-resolve all flake inputs together, never a single input')]
 update:
@@ -120,8 +110,7 @@ update:
 # derivation graph too and reports compilers that never ship. vulnix matches
 # CVEs on package name and version, so one nixpkgs patched without a version
 # bump still reports: the output is a list to triage, which is why this is a
-# manual recipe and not a CI gate. On x86_64-darwin, docs/adr/0002 explains
-# why the list is long. Extra args pass through to vulnix (e.g. `--json`).
+# manual recipe and not a CI gate. Extra args pass through to vulnix (e.g. `--json`).
 [group('machine')]
 [doc('List known CVEs in what this machine runs (vulnix)')]
 audit *VULNIX_ARGS:
@@ -137,14 +126,9 @@ audit *VULNIX_ARGS:
         echo "error: no active system or Home Manager generation; run 'just switch' first." >&2
         exit 1
     fi
-    # Rolling nixpkgs no longer evaluates on x86_64-darwin.
-    pkgs=nixpkgs
-    if [ "$(uname)" = Darwin ] && [ "$(uname -m)" = x86_64 ]; then
-        pkgs=nixpkgs-darwin
-    fi
     echo "Scanning $(readlink "$target") (runtime closure)" >&2
     status=0
-    nix run --inputs-from . "$pkgs#vulnix" -- -C {{ VULNIX_ARGS }} "$target" || status=$?
+    nix run --inputs-from . "nixpkgs#vulnix" -- -C {{ VULNIX_ARGS }} "$target" || status=$?
     # vulnix exits 2 when it reports findings: that is this recipe's output.
     [ "$status" -eq 2 ] && status=0
     exit "$status"
@@ -235,10 +219,10 @@ link-skills:
 # on a Mac would try to build `checks.x86_64-linux.*`'s real packages and fail
 # for lack of a Linux builder. CI's flake-check job passes its own system
 # explicitly per matrix entry instead (see .github/workflows/check.yml),
-# using QEMU/Rosetta the same way build-linux/build-darwin do.
+# using QEMU for the aarch64-linux entry.
 #
 # The whole local validation story, formatting included: `checks` carries
-# `formatting` (treefmt: nixfmt-rfc-style + statix + deadnix + actionlint +
+# `formatting` (treefmt: nixfmt + statix + deadnix + actionlint +
 # yamllint + mdformat, see treefmt.nix), so a green `just check` already
 # covers it -- no separate lint recipe needed.
 [group('check')]
@@ -320,19 +304,14 @@ demo:
     #!/usr/bin/env bash
     set -euo pipefail
     repo="$PWD"
-    # Rolling nixpkgs no longer evaluates on x86_64-darwin.
-    pkgs=nixpkgs
-    if [ "$(uname)" = Darwin ] && [ "$(uname -m)" = x86_64 ]; then
-        pkgs=nixpkgs-darwin
-    fi
     system="$(nix eval --impure --raw --expr 'builtins.currentSystem')"
     work="$(mktemp -d)"
     trap 'chmod -R u+w "$work"; rm -rf "$work"' EXIT
     mkdir -p "$work/config" "$work/home/.cache/tmp" "$work/home/.local/state/nix/profiles" "$work/fonts"
     tools="$(nix build --no-link --print-out-paths --inputs-from . \
-        "$pkgs#nh" "$pkgs#asciinema" "$pkgs#asciinema-agg" "$pkgs#python3")"
+        "nixpkgs#nh" "nixpkgs#asciinema" "nixpkgs#asciinema-agg" "nixpkgs#python3")"
     for t in $tools; do PATH="$t/bin:$PATH"; done
-    for f in "$pkgs#nerd-fonts.fira-code" "$pkgs#noto-fonts-monochrome-emoji"; do
+    for f in "nixpkgs#nerd-fonts.fira-code" "nixpkgs#noto-fonts-monochrome-emoji"; do
         find "$(nix build --no-link --print-out-paths --inputs-from . "$f")" \
             \( -name 'FiraCodeNerdFontMono-*.ttf' -o -name 'NotoEmoji*.ttf' \) -exec cp {} "$work/fonts/" \;
     done

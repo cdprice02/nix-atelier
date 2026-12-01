@@ -8,9 +8,7 @@
 #
 # Imported universally alongside base.nix (see mkProfile in flake.nix): the
 # variables and bin dirs are harmless on tiers that don't install the tool, and
-# PATH policy is inherently profile-wide. Uses HM options (sessionVariables,
-# sessionPath, home.file) that are identical across the home-manager versions
-# this repo pins, so it is valid on both the rolling and 25.05 darwin pairs.
+# PATH policy is inherently profile-wide.
 {
   config,
   pkgs,

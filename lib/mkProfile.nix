@@ -4,14 +4,14 @@
 # imports both mkProfile and tiers from here instead of each keeping its own
 # copy of the tier derivation.
 #
-# isLinux/sopsNixModuleFor/caretModule are dependencies, not owned here: isLinux
+# isLinux/sopsNixModule/caretModule are dependencies, not owned here: isLinux
 # is lib/systems.nix's concern (which systems count as Linux), and the sops-
 # nix/caret modules are flake inputs' own outputs, threaded in by whichever
 # caller actually has them (flake.nix, via lib/mkConfigs.nix).
 {
   lib,
   isLinux,
-  sopsNixModuleFor,
+  sopsNixModule,
   caretModule,
   # Feature name -> modules from flake inputs, imported only when that
   # feature is selected: such a module can set config just by being imported
@@ -177,7 +177,7 @@ in
           ../modules/base.nix
           ../modules/env.nix
           ../modules/machine.nix
-          (sopsNixModuleFor system)
+          sopsNixModule
           ../modules/secrets-sops.nix
           caretModule
         ]

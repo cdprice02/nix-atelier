@@ -22,7 +22,7 @@
       configs = {
         home.full = {
           tier = "full"; # or "minimal"
-          system = "x86_64-linux"; # or aarch64-linux / x86_64-darwin / aarch64-darwin
+          system = "x86_64-linux"; # or aarch64-linux / aarch64-darwin
           # withGui = true;
         };
 
@@ -54,7 +54,7 @@
         # };
 
         # darwin.laptop = {
-        #   system = "aarch64-darwin"; # or x86_64-darwin
+        #   system = "aarch64-darwin";
         #   # nix-darwin system module, merged after the framework's own
         #   # system/darwin.nix; extraConfig reaches Home Manager only.
         #   systemConfig = {

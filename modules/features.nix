@@ -24,10 +24,6 @@
   git-tools = ./features/git-tools.nix;
   nix-tools = ./features/nix-tools.nix;
   data = ./features/data.nix;
-  # qmk builds fine on x86_64-darwin under the pinned nixpkgs-25.05-darwin
-  # input (verified directly: `nix build .#darwinConfigurations.full-darwin.pkgs.qmk`
-  # succeeds on this repo's own x86_64-darwin machine) -- no `unsupported`
-  # entry here.
   qmk = ./features/qmk.nix;
   # The daemon needs root, so the real work is the system half: the
   # `tailscale-app` cask on darwin, services.tailscale on NixOS. A
@@ -41,10 +37,9 @@
     };
   };
   # Opt-in: a weekly-moving input and a 64 to 103 MB index download per
-  # update. No prebuilt index exists for x86_64-darwin (docs/adr/0002).
+  # update.
   nix-index = {
     module = ./features/nix-index.nix;
-    unsupported = [ "x86_64-darwin" ];
     optIn = true;
   };
 }
