@@ -52,12 +52,12 @@ Every profile is `tier` (`minimal` or `full`) crossed with GUI (on/off) and CPU
 architecture. See [docs/profiles.md](docs/profiles.md) for the full table.
 Common ones:
 
-| Profile               | Use for                                       |
-| --------------------- | --------------------------------------------- |
-| `full`                | Linux/WSL2, full dev toolchain                |
-| `minimal`             | New machine bootstrap or low-resource machine |
-| `full-gui`            | Desktop Linux, full dev toolchain + GUI apps  |
-| `full-darwin`         | macOS, Apple Silicon                          |
+| Profile       | Use for                                       |
+| ------------- | --------------------------------------------- |
+| `full`        | Linux/WSL2, full dev toolchain                |
+| `minimal`     | New machine bootstrap or low-resource machine |
+| `full-gui`    | Desktop Linux, full dev toolchain + GUI apps  |
+| `full-darwin` | macOS, Apple Silicon                          |
 
 macOS configs are Apple Silicon only; see [docs/profiles.md](docs/profiles.md).
 
