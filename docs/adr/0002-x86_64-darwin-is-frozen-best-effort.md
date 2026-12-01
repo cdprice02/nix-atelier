@@ -1,3 +1,7 @@
+---
+status: superseded by ADR-0003
+---
+
 # x86_64-darwin is frozen best-effort on nixpkgs 25.05
 
 x86_64-darwin builds against `nixpkgs-25.05-darwin`, `home-manager`

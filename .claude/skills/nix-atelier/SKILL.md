@@ -5,7 +5,7 @@ description: Work on the nix-atelier Nix framework (nix-darwin on macOS, standal
 
 # nix-atelier
 
-A Nix framework, consumed via `lib.mkConfigs` from a consumer's own flake.nix (see "Consuming this framework" below), not forked and edited. macOS via nix-darwin (Intel and Apple Silicon), any Linux/WSL2/HPC via standalone Home Manager, NixOS build-verified only (no real hardware in this loop). **Nix is the only path: there are no fallback scripts.**
+A Nix framework, consumed via `lib.mkConfigs` from a consumer's own flake.nix (see "Consuming this framework" below), not forked and edited. macOS via nix-darwin (Apple Silicon), any Linux/WSL2/HPC via standalone Home Manager, NixOS build-verified only (no real hardware in this loop). **Nix is the only path: there are no fallback scripts.**
 
 This repo's own `flake.nix` is the first real caller of `lib.mkConfigs`, using a placeholder identity to prove the entry point works standalone.
 
@@ -37,22 +37,19 @@ the one you touched. Recognise them from the error text.
 
 ### 1. Input pairing
 
-Home Manager and nix-darwin are coupled to their nixpkgs release. There are two
-independent pairs, and darwin is split by architecture:
+Home Manager and nix-darwin are coupled to their nixpkgs release. One rolling
+pair serves every system:
 
-| Target                      | nixpkgs          | home-manager          | nix-darwin                      |
-| --------------------------- | ---------------- | --------------------- | ------------------------------- |
-| Linux/WSL2 + aarch64-darwin | `nixpkgs`        | `home-manager`        | `nix-darwin` (rolling)          |
-| x86_64-darwin               | `nixpkgs-darwin` | `home-manager-darwin` | `nix-darwin-x86` (pinned 25.05) |
+| Target             | nixpkgs   | home-manager   | nix-darwin             |
+| ------------------ | --------- | -------------- | ---------------------- |
+| Linux/WSL2, darwin | `nixpkgs` | `home-manager` | `nix-darwin` (rolling) |
 
 `checkReleasePair` (`lib/systems.nix`) compares release strings and throws on
-mismatch. Only x86_64-darwin is pinned: it is an Intel 2018 MacBook Pro capped
-at macOS 13, and 25.05 is the last release supporting both.
+mismatch.
 
-**Always update a pair together via `just update`.** Never
+**Always update the pair together via `just update`.** Never
 `nix flake update <single-input>`. `just update` deliberately takes no input
-argument, and it cannot advance the x86_64-darwin pin: those refs are frozen
-branches, so re-resolving lands on the same release.
+argument.
 
 ### 2. Tool catalog drift
 
@@ -90,7 +87,7 @@ exist" error, not a silently-ignored no-op.
 flake.nix              inputs, this repo's own placeholder-identity configs, lib.mkConfigs export
 lib/
   mkConfigs.nix         the consumable entry point: schema + per-kind builders (home/darwin/nixos)
-  systems.nix           checkReleasePair, pkgsFor, and the other per-system dispatch, one definition
+  systems.nix           checkReleasePair, pkgsFor, and the resolved home-manager/nix-darwin, one definition
 templates/default/      `nix flake init -t` scaffold: a minimal consumer flake.nix
 modules/
   base.nix             always on: shell, git, ssh, submodule overrides, noreply git email

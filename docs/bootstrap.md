@@ -53,12 +53,9 @@ branch in that submodule on first `switch`, once this repo's own checkout
 exists locally too, at `atelier.checkoutPath` (default `~/.nix-atelier`; set
 it via `extraConfig` if your local clone lives elsewhere).
 
-`configs.darwin.<name>.system` is `aarch64-darwin` for Apple Silicon and
-`x86_64-darwin` for Intel (`uname -m`: `arm64` or `x86_64`). They're not
-interchangeable: this repo's own Intel config is pinned to nixpkgs 25.05,
-because nixpkgs-unstable has dropped x86_64-darwin; Apple Silicon rides the
-same rolling inputs as Linux. Intel is frozen best-effort and ends in v5
-(see [ADR 0002](adr/0002-x86_64-darwin-is-frozen-best-effort.md)).
+`configs.darwin.<name>.system` is `aarch64-darwin`: Intel Macs are not
+supported from v5 and stay on v4.6.0 (see
+[ADR 0003](adr/0003-intel-macs-are-dropped.md)).
 
 ## The script
 

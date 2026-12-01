@@ -103,15 +103,13 @@ Four checks fail evaluation outright (`throw`, not a warning) rather than
 letting the codebase quietly drift out of sync with itself:
 
 **Input pairing.** Home Manager and nix-darwin are each coupled to a
-specific nixpkgs release. This repo carries two independent pairs (a rolling
-one for Linux/WSL2 and Apple Silicon, a pinned one for the Intel Mac this
-framework is still dogfooded on -- see `flake.nix`'s own comments for why
-that pin exists). `checkReleasePair` (`lib/systems.nix`) compares release
+specific nixpkgs release. This repo carries one pair, rolling, for every
+system. `checkReleasePair` (`lib/systems.nix`) compares release
 strings and fails the whole flake on a mismatch, rather than the silent
 warning Home Manager's own `enableNixpkgsReleaseCheck` gives by default,
-which is easy to miss. Update both inputs of a pair together (`just update`
+which is easy to miss. Update both inputs of the pair together (`just update`
 inside this repo takes no input argument, by design, so it can't update
-only half a pair).
+only half the pair).
 
 **Tool catalog drift.** `modules/tool-catalog.nix` maps every installed
 package to a description, checked both directions: installed but

@@ -22,7 +22,7 @@ body:
     id: profile
     attributes:
       label: Profile
-      description: Which profile were you applying? (e.g. `full`, `full-darwin-aarch64`)
+      description: Which profile were you applying? (e.g. `full`, `full-darwin`)
       placeholder: full
     validations:
       required: true
