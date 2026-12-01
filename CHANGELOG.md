@@ -37,8 +37,38 @@ with instructions for the age key and for registering the generated SSH key.
 `docs/bootstrap.md` is reorganized by OS, script first with the manual steps
 as a fallback, and the bootstrap smoke test now runs the script (#254).
 
+`system/darwin.nix` now ships functional defaults only. New: tap to click
+and right click on the trackpad, and `nix.optimise.automatic` alongside the
+weekly gc.
+
+### Moved to consumers
+
+These settings were removed from the framework as taste. To keep one, copy
+it into `systemConfig` (the Homebrew entries are `homebrew.brews` and
+`homebrew.casks`):
+
+- `system.defaults.NSGlobalDomain.AppleInterfaceStyle = "Dark"`
+- `system.defaults.NSGlobalDomain.ApplePressAndHoldEnabled = false`
+- `system.defaults.NSGlobalDomain.KeyRepeat = 6`
+- `system.defaults.NSGlobalDomain.InitialKeyRepeat = 15`
+- `system.defaults.NSGlobalDomain."com.apple.mouse.tapBehavior" = 1`
+  (superseded by the trackpad default)
+- `system.defaults.dock`: `autohide = false`, `show-recents = false`,
+  `launchanim = true`, `mru-spaces = false`, `orientation = "bottom"`,
+  `tilesize = 48`
+- `system.defaults.finder.AppleShowAllFiles = true`
+- `system.defaults.finder.CreateDesktop = false`
+- `system.defaults.finder.FXPreferredViewStyle = "clmv"`
+- `system.defaults.finder.NewWindowTarget = "Home"`
+- `system.defaults.loginwindow.LoginwindowText = "May the odds be ever in your favor."`
+- `system.defaults.menuExtraClock.ShowSeconds = true`
+- `system.defaults.screensaver.askForPasswordDelay = 10`
+- Homebrew brew `screenresolution`
+- Homebrew cask `logitech-options`
+
 Minor: a new optional `systemConfig` field, a new feature in `full` and a
-new root-level script; existing consumers evaluate unchanged.
+new root-level script; existing consumers evaluate unchanged apart from the
+removed settings above.
 
 ## [v4.4.1](https://github.com/cdprice02/nix-atelier/releases/tag/v4.4.1) -- tether
 
