@@ -728,7 +728,8 @@
             && perConfigUsernameDarwin.system.primaryUser == "keeper";
 
           # systemConfig is a nix-darwin module merged after system/darwin.nix:
-          # its cask must extend the framework's list rather than replace it,
+          # its cask must sit alongside the framework's brews rather than
+          # replace them,
           # its system.defaults value must reach the evaluated system, and an
           # entry that leaves it unset must keep the framework defaults.
           systemConfigConfigs = mkConfigsLib.mkConfigs {
@@ -737,7 +738,7 @@
               system = "aarch64-darwin";
               systemConfig = {
                 homebrew.casks = [ "firefox" ];
-                system.defaults.dock.tilesize = nixpkgs.lib.mkForce 64;
+                system.defaults.dock.tilesize = 64;
                 networking.hostName = "consumer-host";
               };
             };
@@ -748,11 +749,13 @@
           caskNames = cfg: map (c: c.name) cfg.homebrew.casks;
           systemConfigOk =
             builtins.elem "firefox" (caskNames systemConfigWith)
-            && builtins.elem "logitech-options" (caskNames systemConfigWith)
+            && builtins.elem "coreutils" (map (b: b.name) systemConfigWith.homebrew.brews)
+            && systemConfigWith.system.defaults.trackpad.Clicking
             && systemConfigWith.system.defaults.dock.tilesize == 64
             && systemConfigWith.networking.hostName == "consumer-host"
             && !(builtins.elem "firefox" (caskNames systemConfigWithout))
-            && systemConfigWithout.system.defaults.dock.tilesize == 48;
+            && systemConfigWithout.system.defaults.trackpad.Clicking
+            && systemConfigWithout.system.defaults.dock.tilesize == null;
 
           # extraSystemModulePaths extends system/darwin.nix or
           # system/nixos.nix, so only systemModulesFor (darwin/nixos) reads

@@ -18,6 +18,9 @@
     options = "--delete-older-than 14d";
   };
 
+  # Hard-links identical store files; most useful on small SSDs.
+  nix.optimise.automatic = true;
+
   # Define user for Home Manager compatibility
   users.users.${user.username} = {
     name = user.username;
@@ -67,10 +70,6 @@
     };
     brews = [
       "coreutils"
-      "screenresolution"
-    ];
-    casks = [
-      "logitech-options"
     ];
   };
 
@@ -78,33 +77,15 @@
     primaryUser = user.username;
 
     defaults = {
-      NSGlobalDomain = {
-        AppleInterfaceStyle = "Dark";
-        AppleShowAllExtensions = true;
-        ApplePressAndHoldEnabled = false;
-        KeyRepeat = 6;
-        InitialKeyRepeat = 15;
-        "com.apple.mouse.tapBehavior" = 1;
-      };
-      dock = {
-        autohide = false;
-        show-recents = false;
-        launchanim = true;
-        mru-spaces = false;
-        orientation = "bottom";
-        tilesize = 48;
-      };
+      NSGlobalDomain.AppleShowAllExtensions = true;
       finder = {
         AppleShowAllExtensions = true;
-        AppleShowAllFiles = true;
-        CreateDesktop = false;
-        FXPreferredViewStyle = "clmv";
-        NewWindowTarget = "Home";
         ShowPathbar = true;
       };
-      loginwindow.LoginwindowText = "May the odds be ever in your favor.";
-      menuExtraClock.ShowSeconds = true;
-      screensaver.askForPasswordDelay = 10;
+      trackpad = {
+        Clicking = true;
+        TrackpadRightClick = true;
+      };
     };
 
     stateVersion = 6;

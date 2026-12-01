@@ -60,7 +60,10 @@
         #   systemConfig = {
         #     networking.hostName = "laptop";
         #     homebrew.casks = [ "firefox" ];
+        #     # Taste, not framework defaults: dock, key repeat, dark mode.
         #     system.defaults.dock.autohide = true;
+        #     system.defaults.NSGlobalDomain.AppleInterfaceStyle = "Dark";
+        #     system.defaults.NSGlobalDomain.KeyRepeat = 6;
         #   };
         # };
       };
