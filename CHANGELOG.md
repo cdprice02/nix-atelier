@@ -28,8 +28,17 @@ excluded together with the Home Manager half.
 Joining a personal tailnet is on by default in `full`; a machine that must not
 do so sets `features.exclude = [ "tailscale" ]`.
 
-Minor: a new optional `systemConfig` field and a new feature in `full`;
-existing consumers evaluate unchanged.
+`bootstrap.sh` takes a fresh machine to its first switch: it installs Nix
+with the upstream installer (multi-user on macOS and on Linux with root and
+systemd, single-user without systemd, under nix-user-chroot without root),
+fetches your config flake with `--repo` or `--from`, clones nix-atelier over
+HTTPS at the tag your flake pins, and runs the right `nh` switch. It stops
+with instructions for the age key and for registering the generated SSH key.
+`docs/bootstrap.md` is reorganized by OS, script first with the manual steps
+as a fallback, and the bootstrap smoke test now runs the script (#254).
+
+Minor: a new optional `systemConfig` field, a new feature in `full` and a
+new root-level script; existing consumers evaluate unchanged.
 
 ## [v4.4.1](https://github.com/cdprice02/nix-atelier/releases/tag/v4.4.1) -- tether
 

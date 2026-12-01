@@ -36,31 +36,21 @@ permissions:
   actions: write
 
 jobs:
-  # Proves the literal command sequence docs/bootstrap.md's WSL2/Linux
-  # section tells a new user to type still works, starting from nothing:
-  # a template scaffold, not a clone of this repo. Different from
-  # check.yml's build-linux, which already proves every profile builds, but
-  # does so via cachix/install-nix-action (not the curl-piped installer the
-  # docs use) on a fully-provisioned ubuntu-latest runner (not a bare
-  # container) and jumps straight to `nix build
-  # .#homeConfigurations.X.activationPackage` (not the docs' own `nix run
-  # home-manager -- switch`, which actually *runs* each activation script
-  # rather than merely building the package that contains them).
+  # Runs bootstrap.sh, the way docs/bootstrap.md tells a new user to, from
+  # nothing: a bare ubuntu:24.04 container with sudo but no systemd, so the
+  # script takes its single-user install path. The consumer flake is a
+  # template scaffold already on disk (`--from`), the case for hosts that
+  # hold no GitHub credential. Different from check.yml's build-linux, which
+  # proves every profile builds via cachix/install-nix-action on a
+  # fully-provisioned runner and never runs an activation script.
   #
-  # `checks` builds every activation package but never runs one, so this job
-  # is the only thing that does. `full` (tiers.full = builtins.attrNames
-  # features) reaches every feature-owned activation script (sshKey,
-  # submoduleOverrides, awsConfigSkeleton, claudeCode) with no extra fixture
-  # data; there's no `minimal`-then-`full` upgrade-in-place run anymore
-  # (the old rationale for it, exercising sshKey/submoduleOverrides twice)
-  # since a fresh scaffold only ever starts from one config.
+  # `full` (tiers.full = builtins.attrNames features) reaches every
+  # feature-owned activation script (sshKey, submoduleOverrides,
+  # awsConfigSkeleton, claudeCode) with no extra fixture data.
   #
-  # macOS gets its own sibling job below (darwin-switch-smoke-test)
-  # rather than a variant of this one: GitHub Actions has no bare/ephemeral
-  # macOS container the way ubuntu:24.04 is for Linux (macos-15 is a
-  # persistent pre-provisioned VM), so it can't reuse the useradd/container
-  # scaffolding here, and it needs sudo for a real system-level
-  # darwin-rebuild switch rather than a plain home-manager generation.
+  # macOS gets its own sibling job below (darwin-switch-smoke-test): GitHub
+  # Actions has no bare/ephemeral macOS container, and it needs sudo for a
+  # real system-level darwin-rebuild switch.
   bootstrap-smoke-test:
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -110,65 +100,51 @@ jobs:
           purge-created: 0
           purge-primary-key: never
 
-      # Nix's single-user installer (the one docs/bootstrap.md's WSL2
-      # section uses, `--no-daemon`) refuses to run as root; GH Actions
-      # containers run as root by default.
+      # The Nix installer refuses to run as root; GH Actions containers run
+      # as root by default.
       - name: Create a non-root user
         run: |
           useradd -m -s /bin/bash ciuser
           echo 'ciuser ALL=(ALL) NOPASSWD:ALL' >> /etc/sudoers
           chown -R ciuser:ciuser "$GITHUB_WORKSPACE"
 
-      # Mirrors docs/bootstrap.md's WSL2 steps 1-3 and 6: scaffold via
-      # templates.default, fill in identity, apply. `--override-input
-      # nix-atelier "path:$GITHUB_WORKSPACE"` points the scaffolded flake at
-      # this PR's own checkout rather than the published github: URL, so the
-      # job tests the code under review, not the last release. Steps 4-5
-      # (secrets, corporate CA) aren't exercised: not relevant to whether the
-      # bootstrap sequence itself still works.
-      - name: Run the documented bootstrap sequence
+      # ATELIER_URL/ATELIER_REF point bootstrap.sh's nix-atelier clone at this
+      # PR's own commit, which has no tag; `--override-input` does the same
+      # for the scaffolded flake's input, so the job tests the code under
+      # review, not the last release. The script is piped into `sh -s`
+      # exactly as the docs' curl one-liner does it. useradd -m seeds
+      # /home/ciuser with /etc/skel's .bashrc and .profile, so the script's
+      # `-b bk` first-switch path is covered too. Real network calls:
+      # claudeCode's installer (claude.ai/install.sh) runs here, not a stub.
+      - name: Run bootstrap.sh
         env:
-          # nix run nixpkgs#nh resolves the nixpkgs flakeref against the
-          # GitHub API. Unauthenticated, that's a per-IP rate limit shared
-          # by every runner on the range, and it trips intermittently with
-          # no code change involved. GITHUB_TOKEN authenticates the same
-          # lookups under this job's own quota instead.
+          # Authenticates Nix's GitHub API lookups under this job's quota
+          # instead of the shared per-IP one, which trips intermittently.
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           cat > /tmp/bootstrap-test.sh <<'SCRIPT'
-          set -euo pipefail
-          sh <(curl -L https://nixos.org/nix/install) --no-daemon
-          . ~/.nix-profile/etc/profile.d/nix.sh
-          mkdir -p ~/.config/nix
-          echo "experimental-features = nix-command flakes" >> ~/.config/nix/nix.conf
-          echo "access-tokens = github.com=$GITHUB_TOKEN" >> ~/.config/nix/nix.conf
+          set -eu
           mkdir -p ~/my-config && cd ~/my-config
-          nix flake init -t "$GITHUB_WORKSPACE#default"
-          # docs/bootstrap.md's step is "fill in identity, including
-          # username": the template ships a placeholder, and home-manager
-          # refuses to activate when home.username doesn't match $USER
-          # ("USER is ciuser, expected yourusername"). Substituting the real
-          # account name performs the documented edit, so the sequence under
-          # test stays the one the docs actually describe.
+          # No Nix yet, so the scaffold is copied from the template by hand.
+          cp -r "$GITHUB_WORKSPACE/templates/default/." .
+          # The template ships a placeholder username and home-manager
+          # refuses to activate when it differs from $USER.
           sed -i "s/username = \"yourusername\";/username = \"$(id -un)\";/" flake.nix
           grep -q "username = \"$(id -un)\";" flake.nix \
             || { echo "flake.nix username substitution failed:"; cat flake.nix; exit 1; }
-          nix flake check --override-input nix-atelier "path:$GITHUB_WORKSPACE"
-          # -b bk mirrors the documented command; arguments after `--` go
-          # to nh's nix build. useradd -m seeds
-          # /home/ciuser with /etc/skel's .bashrc and .profile, exactly like a
-          # real distro or WSL2 install, and Home Manager aborts rather than
-          # clobber them. This is the single most likely first-run failure for
-          # a new user, so the sequence under test has to cover it. Real
-          # network calls: claudeCode's installer (claude.ai/install.sh)
-          # actually runs here, same as the Nix installer curl above -- not
-          # stubbed, since the point is proving the real script, not a mock
-          # of it.
-          nix run nixpkgs#nh -- home switch -c full -b bk . -- --override-input nix-atelier "path:$GITHUB_WORKSPACE"
+          export NIX_CONFIG="access-tokens = github.com=$GITHUB_TOKEN"
+          export ATELIER_URL="$GITHUB_WORKSPACE" ATELIER_REF="$GITHUB_SHA"
+          sh -s -- --config full --from ~/my-config \
+            -- --override-input nix-atelier "path:$GITHUB_WORKSPACE" \
+            < "$GITHUB_WORKSPACE/bootstrap.sh"
+          # A rerun must continue cleanly, not fail on what it already did.
+          sh -s -- --config full --from ~/my-config \
+            -- --override-input nix-atelier "path:$GITHUB_WORKSPACE" \
+            < "$GITHUB_WORKSPACE/bootstrap.sh"
           SCRIPT
           chmod +x /tmp/bootstrap-test.sh
           chown ciuser:ciuser /tmp/bootstrap-test.sh
-          su - ciuser -c "GITHUB_WORKSPACE='$GITHUB_WORKSPACE' GITHUB_TOKEN='$GITHUB_TOKEN' /tmp/bootstrap-test.sh"
+          su - ciuser -c "GITHUB_WORKSPACE='$GITHUB_WORKSPACE' GITHUB_SHA='$GITHUB_SHA' GITHUB_TOKEN='$GITHUB_TOKEN' /tmp/bootstrap-test.sh"
 
   # Real activation, not just a closure build: check.yml's
   # build-darwin only proves darwinConfigurations.<name>.system builds,
@@ -223,21 +199,25 @@ jobs:
           purge-created: 0
           purge-primary-key: never
 
-      # Mirrors docs/bootstrap.md's macOS section: scaffold via
-      # templates.default, then a real edit of flake.nix (the CI equivalent
-      # of the documented `$EDITOR flake.nix` step) filling in a real
-      # identity and a darwin config, then the documented first-apply
-      # command -- nix-darwin has no separate installer, so the very first
-      # apply runs it straight from the flake, exactly as a brand-new
-      # machine would. `--override-input nix-atelier "path:$GITHUB_WORKSPACE"`
-      # points the scaffold at this PR's own checkout rather than the
-      # published github: URL, so this tests the code under review.
-      - name: Scaffold and switch a real darwin config
+      # Runs bootstrap.sh with a real identity and a darwin config, the CI
+      # equivalent of the documented `$EDITOR flake.nix` step. Nix is already
+      # installed by the action above, so the script's install step takes its
+      # skip path; the first-apply path (moving aside the /etc files
+      # nix-darwin refuses to overwrite, then running nix-darwin from the
+      # flake) is what this job proves on a real macOS system.
+      # ATELIER_URL/ATELIER_REF and `--override-input` point the script's
+      # clone and the scaffolded flake at this PR's own commit, so this tests
+      # the code under review. NIX_CONFIG authenticates Nix's GitHub lookups
+      # (the registry's unpinned nixpkgs/nix-darwin refs hit the API on every
+      # run, and the per-IP limit unauthenticated 403s); the script passes it
+      # through sudo, since the /etc/nix/nix.conf that carried it is moved
+      # aside.
+      - name: Run bootstrap.sh
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           mkdir -p ~/my-config && cd ~/my-config
-          nix flake init -t "$GITHUB_WORKSPACE#default"
+          cp -R "$GITHUB_WORKSPACE/templates/default/." .
           cat > flake.nix <<'EOF'
           {
             description = "darwin-switch-smoke-test config";
@@ -258,59 +238,8 @@ jobs:
           sed -i '' "s/CI_USERNAME_PLACEHOLDER/$(id -un)/" flake.nix
           grep -q "username = \"$(id -un)\";" flake.nix \
             || { echo "flake.nix username substitution failed:"; cat flake.nix; exit 1; }
-
-          # --override-input forces Nix to re-resolve nix-atelier's entire
-          # transitive input graph from scratch rather than reusing its
-          # committed flake.lock, so this makes real GitHub API calls even
-          # though it runs authenticated (access-tokens is still in
-          # /etc/nix/nix.conf at this point). Retried purely as cheap
-          # insurance against a transient failure on those calls, the same
-          # way build-darwin's own submodule fetch is retried. Safe to retry
-          # because it is read-only: it is the activation below, not this,
-          # that must not run twice.
-          for attempt in 1 2 3; do
-            if nix flake check --override-input nix-atelier "path:$GITHUB_WORKSPACE"; then
-              break
-            elif [ "$attempt" = 3 ]; then
-              echo "nix flake check failed after 3 attempts"
-              exit 1
-            else
-              echo "nix flake check failed (attempt $attempt/3), retrying in 30s..."
-              sleep 30
-            fi
-          done
-
-          # First-activation-only (docs/troubleshooting.md documents this for
-          # real users too): the persistent macos-15 runner already has its
-          # own /etc/nix/nix.conf (written by cachix/install-nix-action) and
-          # macOS's own default /etc/bashrc/.zshrc, none of which nix-darwin
-          # recognizes as its own on a first switch. It refuses to overwrite
-          # them silently; renaming is nix-darwin's own documented remedy.
-          for f in /etc/nix/nix.conf /etc/bashrc /etc/zshrc; do
-            [ -e "$f" ] && sudo mv "$f" "$f.before-nix-darwin"
-          done
-
-          # Re-supplies access-tokens, which the loop above just moved out
-          # of reach: install-nix-action wrote it to /etc/nix/nix.conf, and
-          # that is the file nix-darwin needs renamed, so without this the
-          # switch runs unauthenticated. It needs a token at all because
-          # `nix run nix-darwin` resolves nix-darwin from the flake
-          # registry, whose entry is an unpinned github: ref -- a live
-          # api.github.com/.../commits/HEAD lookup on every run, which
-          # unauthenticated 403s under the per-IP limit shared by every
-          # runner on the range. (That per-IP 403, not a secondary
-          # abuse-detection limit, is what the response body actually
-          # reported.)
-          #
-          # Via the environment rather than a file, so there is nothing to
-          # clean up before nix-darwin takes ownership of /etc/nix/nix.conf.
-          # `sudo env VAR=...` rather than `sudo VAR=...`: the latter asks
-          # sudo itself to set the variable, which sudoers can refuse
-          # without a SETENV tag, while the former makes it an argument to
-          # env and bypasses sudo's environment handling entirely. Only
-          # access-tokens goes in NIX_CONFIG -- experimental-features stays
-          # a CLI flag, because a multi-line NIX_CONFIG would carry this
-          # block's YAML indentation into the setting values.
-          sudo env NIX_CONFIG="access-tokens = github.com=$GITHUB_TOKEN" \
-            nix --extra-experimental-features "nix-command flakes" \
-            run nix-darwin -- switch --flake .#full --override-input nix-atelier "path:$GITHUB_WORKSPACE"
+          export NIX_CONFIG="access-tokens = github.com=$GITHUB_TOKEN"
+          export ATELIER_URL="$GITHUB_WORKSPACE" ATELIER_REF="$GITHUB_SHA"
+          sh -s -- --config full --from ~/my-config \
+            -- --override-input nix-atelier "path:$GITHUB_WORKSPACE" \
+            < "$GITHUB_WORKSPACE/bootstrap.sh"

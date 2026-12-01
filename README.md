@@ -15,7 +15,7 @@ Machine-specific and private data (work identity, real secrets, anything that sh
 
 ## Quick start
 
-See [docs/bootstrap.md](docs/bootstrap.md) for the full setup checklist. The short version:
+See [docs/bootstrap.md](docs/bootstrap.md) for the full setup checklist, including `bootstrap.sh`, which does the steps below for you on every supported OS. The manual short version:
 
 ```sh
 # 1. Install Nix

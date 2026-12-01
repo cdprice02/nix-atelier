@@ -1,7 +1,8 @@
 # Bootstrap Guide
 
-First-time setup checklist per target machine. Upgrading an existing v1/v2
-fork instead of starting fresh? See
+First-time setup per target machine, by OS. Each section gives the
+`bootstrap.sh` invocation first and the equivalent manual steps as a
+fallback. Upgrading an existing v1/v2 fork instead of starting fresh? See
 [docs/migrating-to-v3.md](migrating-to-v3.md).
 
 **Before you start:** the `full` tier runs a first-party-vendor-hosted
@@ -17,18 +18,11 @@ reporting purposes. Use `minimal` instead of `full` to opt out entirely.
 
 ______________________________________________________________________
 
-## WSL2 (Linux, single-user Nix)
+## What you need first: your config flake
 
-### 1. Install Nix (single-user)
-
-```sh
-sh <(curl -L https://nixos.org/nix/install) --no-daemon
-mkdir -p ~/.config/nix
-echo "experimental-features = nix-command flakes" >> ~/.config/nix/nix.conf
-. ~/.nix-profile/etc/profile.d/nix.sh
-```
-
-### 2. Scaffold your config
+Every target below switches to a config in **your own flake**, not this
+repo's placeholder one. Scaffold it once, on any machine, and push it to a
+private repo of your own:
 
 ```sh
 mkdir ~/my-config && cd ~/my-config
@@ -37,10 +31,12 @@ $EDITOR flake.nix
 ```
 
 Fill in `identity` (`username`, `name`, `email`, `github.user`) and at least
-one entry under `configs`. **`username` must match your actual `$USER`**:
-home-manager refuses to activate otherwise. See
+one entry under `configs`. **`username` must match your actual `$USER`** on
+the target machine: home-manager refuses to activate otherwise. See
 `templates/default/README.md` (in [nix-atelier itself](https://github.com/cdprice02/nix-atelier/blob/main/templates/default/README.md))
-for what every field accepts.
+for what every field accepts. Pin nix-atelier to a release tag in
+`inputs.nix-atelier.url` (`github:cdprice02/nix-atelier/v4.5.0`): the script
+checks out this repo at the tag your flake pins.
 
 If you want a private overlay for a submodule this framework provisions
 (e.g. a private Claude config), set `atelier.submodules` via your config's
@@ -52,15 +48,310 @@ configs.home.full.extraConfig.atelier.submodules = {
 };
 ```
 
-Home Manager activation will automatically add the `private` remote and check out a tracking branch in that submodule on first `switch`, once this repo's own checkout exists locally too, at `atelier.checkoutPath` (default `~/.nix-atelier`; set it via `extraConfig` if your local clone lives elsewhere).
+Home Manager activation adds the `private` remote and checks out a tracking
+branch in that submodule on first `switch`, once this repo's own checkout
+exists locally too, at `atelier.checkoutPath` (default `~/.nix-atelier`; set
+it via `extraConfig` if your local clone lives elsewhere).
 
-**HTTPS vs SSH:** you don't need to clone this repo at all to consume it (it's a flake input, fetched into the Nix store), but if you also want a local checkout (for `claude`/`git-tools`' submodule symlinks, or to contribute to the framework), clone over HTTPS first: a `git@github.com:` remote needs an SSH key already registered with GitHub, and on a new machine you don't have one yet. This config *generates* that key for you, at step 7 below, during the first activation. If your checkout doesn't live at the default `~/.nix-atelier`, set `atelier.checkoutPath` to match.
+`configs.darwin.<name>.system` is `aarch64-darwin` for Apple Silicon and
+`x86_64-darwin` for Intel (`uname -m`: `arm64` or `x86_64`). They're not
+interchangeable: this repo's own Intel config is pinned to nixpkgs 25.05,
+because nixpkgs-unstable has dropped x86_64-darwin; Apple Silicon rides the
+same rolling inputs as Linux. Intel is frozen best-effort and ends in v5
+(see [ADR 0002](adr/0002-x86_64-darwin-is-frozen-best-effort.md)).
+
+## The script
+
+`bootstrap.sh` takes a machine from nothing to a first switch. Start it from
+a pinned tag, never `main`:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/cdprice02/nix-atelier/v4.5.0/bootstrap.sh \
+  | sh -s -- --config <name> --repo <owner/name>
+```
+
+| Flag                  | Meaning                                                                                                                                 |
+| --------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `--config <name>`     | The config to switch to. Always required; the script never guesses one from the hostname.                                               |
+| `--repo <owner/name>` | Fetch your config flake: `gh auth login` over HTTPS (device flow, no SSH key needed yet), then `gh repo clone` to `~/<name>`.           |
+| `--from <path>`       | Use a flake already on this machine, for hosts that should hold no GitHub credential. Exactly one of `--repo` and `--from` is required. |
+| `-- <args>`           | Everything after a bare `--` is appended to the build, e.g. `--override-input`.                                                         |
+
+It detects the target and acts:
+
+1. Installs Nix with the upstream official installer, if `nix` is missing
+   (not Determinate Nix, so nix-darwin keeps managing `nix.*` on macOS).
+   Flakes are enabled through `NIX_CONFIG` for the run only.
+2. Gets your flake (`--repo` or `--from`).
+3. Clones nix-atelier over HTTPS to `~/.nix-atelier` at the tag your flake
+   pins (its locked revision if the pin is not a tag), with submodules. The
+   submodules' SSH URLs are rewritten to HTTPS for that run only, since this
+   machine has no GitHub key yet.
+4. Switches: `nh darwin switch` (macOS), `nh home switch -b bk` (Linux),
+   `nh os switch` (NixOS).
+5. Prints the generated SSH public key and stops.
+
+Every step checks before acting, so rerunning after a failure or after a
+manual step continues where it left off. Two steps need you, and the script
+stops with instructions (exit code 2) rather than guessing:
+
+- **The age key.** If your config uses sops-nix and
+  `~/.config/sops/age/keys.txt` is missing, the script stops before the
+  switch. Copy the key over from a machine that has it, or see
+  [Secrets](#secrets) below.
+- **Registering the SSH key.** The first switch generates
+  `~/.ssh/<sshKey>`; add its public key at
+  <https://github.com/settings/keys>, then rerun so private submodule
+  overlays can check out over SSH.
+
+______________________________________________________________________
+
+## macOS (nix-darwin)
+
+### Script
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/cdprice02/nix-atelier/v4.5.0/bootstrap.sh \
+  | sh -s -- --config <name> --repo <owner/name>
+```
+
+Installs Nix with the multi-user installer (it asks for your password via
+`sudo`), then does the first apply. nix-darwin has no separate installer, so
+the first apply runs it straight from the flake; the script first moves
+`/etc/nix/nix.conf`, `/etc/bashrc` and `/etc/zshrc` aside (to
+`<file>.before-nix-darwin`), which nix-darwin refuses to overwrite. Once
+`darwin-rebuild` exists, reruns go through `nh darwin switch`.
+
+### Manual fallback
+
+1. Install Nix (multi-user):
+
+   ```sh
+   sh <(curl -L https://nixos.org/nix/install) --daemon
+   ```
+
+   There is no separate "enable experimental features" step: the apply
+   below passes `--extra-experimental-features` itself, because the flake
+   features have to be enabled *for root* (the apply runs under `sudo`), and
+   `~/.config/nix/nix.conf` would only affect your own user. Once nix-darwin
+   has run it manages `/etc/nix/nix.conf` (`system/darwin.nix` sets
+   `nix.settings.experimental-features`).
+
+2. Scaffold your flake (above), then clone this repo over HTTPS so the
+   submodule symlinks resolve (a `git@github.com:` remote needs an SSH key
+   you don't have yet):
+
+   ```sh
+   git clone --recurse-submodules https://github.com/cdprice02/nix-atelier.git ~/.nix-atelier
+   ```
+
+3. First apply:
+
+   ```sh
+   sudo mv /etc/nix/nix.conf /etc/nix/nix.conf.before-nix-darwin   # likewise /etc/bashrc, /etc/zshrc, if present
+   cd ~/my-config
+   sudo nix --extra-experimental-features "nix-command flakes" \
+     run nix-darwin -- switch --flake .#<name>
+   ```
+
+   nh can't do this first apply: it runs its profile step under `sudo` with a
+   reset environment, and root's nix has no flakes until nix-darwin manages
+   `/etc/nix/nix.conf`. Every later apply goes through nh, which prints the
+   package and closure-size diff and elevates on its own:
+
+   ```sh
+   nh darwin switch -H <name> .
+   ```
+
+nix-darwin's `system/darwin.nix` sets `programs.zsh.enable = true`, which
+registers zsh as an available login shell, so there is no default-shell step
+here. macOS trusts certificates in the system keychain, so the CA step below
+does not apply. Continue with [Secrets](#secrets), then
+[SSH key](#ssh-key).
+
+______________________________________________________________________
+
+## Linux with root and systemd (including WSL2)
+
+The common case: a distro or a WSL2 instance with systemd enabled, and a
+user with `sudo`.
+
+WSL2 needs systemd turned on first. In `/etc/wsl.conf`:
+
+```ini
+[boot]
+systemd=true
+```
+
+then `wsl --shutdown` from Windows and reopen the distro.
+
+### Script
+
+Run as your own user, not root:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/cdprice02/nix-atelier/v4.5.0/bootstrap.sh \
+  | sh -s -- --config <name> --repo <owner/name>
+```
+
+Installs the multi-user daemon Nix, then runs
+`nh home switch -c <name> -b bk`. `-b bk` is required on the first switch of
+any machine that already has shell dotfiles: Home Manager refuses to
+overwrite an existing `~/.bashrc`, `~/.profile` or `~/.zshrc` and aborts with
+`Existing file '...' would be clobbered`. Nearly every distro (and WSL2) ships
+those from `/etc/skel`, so this is the normal case. `-b bk` renames each
+conflicting file to `<name>.bk` instead.
+
+With `sudo` but no systemd (a container, WSL2 without systemd), the script
+installs single-user Nix (`--no-daemon`) instead.
+
+### Manual fallback
+
+1. Install Nix and enable flakes:
+
+   ```sh
+   sh <(curl -L https://nixos.org/nix/install) --daemon   # --no-daemon without systemd
+   mkdir -p ~/.config/nix
+   echo "experimental-features = nix-command flakes" >> ~/.config/nix/nix.conf
+   ```
+
+   Open a new shell (or source the profile script the installer names).
+
+2. Scaffold your flake (above) and clone this repo:
+
+   ```sh
+   git clone --recurse-submodules https://github.com/cdprice02/nix-atelier.git ~/.nix-atelier
+   ```
+
+   Clone over HTTPS: a `git@github.com:` remote needs an SSH key registered
+   with GitHub, and the first switch is what generates yours. If the checkout
+   doesn't live at `~/.nix-atelier`, set `atelier.checkoutPath` to match.
+
+3. Apply, using the config name from your `flake.nix`:
+
+   ```sh
+   cd ~/my-config
+   nix flake check                                         # validate first
+   nix run nixpkgs#nh -- home switch -c <name> -b bk .
+   ```
+
+[nh](https://github.com/nix-community/nh) builds the config, prints the
+package and closure-size diff, then activates. After the first apply
+nix-atelier's own `nh` is on PATH:
+
+```sh
+nh home switch -c <name> .   # subsequent applies
+```
+
+`-n` shows the diff without activating; `-a` asks before activating. Inside
+a clone of this repo itself, `just switch <name>` does the same and detects
+the platform for you.
+
+Continue with [Secrets](#secrets), [Corporate CA](#corporate-or-self-signed-ca-certificate-linux),
+[Default shell](#default-shell-linux-optional), then [SSH key](#ssh-key).
+
+______________________________________________________________________
+
+## Linux without root (nix-user-chroot)
+
+For hosts where you have no `sudo`, such as an HPC login node. Needs
+unprivileged user namespaces; if the host disables them this path cannot
+work. `git` and `curl` must already be installed.
+
+### Script
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/cdprice02/nix-atelier/v4.5.0/bootstrap.sh \
+  | sh -s -- --config <name> --from <path>
+```
+
+With no `sudo` on PATH, the script downloads the
+[nix-user-chroot](https://github.com/nix-community/nix-user-chroot) static
+binary to `~/.local/bin`, installs single-user Nix into `~/.nix` through it,
+and runs every Nix command inside the chroot. A host with no `sudo` usually
+also holds no GitHub credential you want, so `--from` (a flake copied onto
+the machine) is the usual choice; `--repo` works too if the host can reach
+GitHub.
+
+Set `atelier.sops.userSystemd = false` in your config here: there is no user
+systemd manager for sops-nix to drive (see [Secrets](#secrets)).
+
+What the script leaves to you, because it is site-specific: getting every
+login into the chroot. Home Manager's shell setup only runs inside it, so a
+site typically adds a line to `~/.bash_profile` that re-executes the login
+shell under `nix-user-chroot ~/.nix`, guarded so it runs once and not on
+non-interactive sessions. Test it from a second session before closing the
+first.
+
+### Manual fallback
+
+```sh
+mkdir -p ~/.local/bin ~/.nix
+curl -fsSL -o ~/.local/bin/nix-user-chroot \
+  https://github.com/nix-community/nix-user-chroot/releases/download/1.2.2/nix-user-chroot-bin-1.2.2-"$(uname -m)"-unknown-linux-musl
+chmod +x ~/.local/bin/nix-user-chroot
+curl -fsSL -o /tmp/nix-install https://nixos.org/nix/install
+~/.local/bin/nix-user-chroot ~/.nix sh /tmp/nix-install --no-daemon
+~/.local/bin/nix-user-chroot ~/.nix bash -l      # a shell inside the chroot
+```
+
+Inside that shell, follow the manual steps of the section above: enable
+flakes in `~/.config/nix/nix.conf`, clone this repo to `~/.nix-atelier` over
+HTTPS, and `nh home switch -c <name> -b bk .`.
+
+Continue with [Secrets](#secrets), then [SSH key](#ssh-key).
+
+______________________________________________________________________
+
+## NixOS
+
+Supported as a config kind, build-verified only: this repo's own
+`nixosConfigurations.full-nixos`/`full-nixos-aarch64` build against a
+synthetic hardware fixture (`tests/fixtures/nixos-hardware-stub.nix`), not
+real hardware -- there is none in this loop to test against, and these two
+were never meant to run `nixos-rebuild switch` anywhere. The script's NixOS
+path below has not been run on real hardware either.
+
+Scaffold your config as above, but set `configs.nixos.<name>` instead,
+pointing `hardwareModule` at your own machine's real
+`hardware-configuration.nix` (generate one with `nixos-generate-config`, the
+standard NixOS tool, on the target machine).
+
+### Script
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/cdprice02/nix-atelier/v4.5.0/bootstrap.sh \
+  | sh -s -- --config <name> --repo <owner/name>
+```
+
+Skips the Nix install and runs `nh os switch -H <name>`.
+
+### Manual fallback
+
+Nix is already present; enable flakes if your system config doesn't
+(`nix.settings.experimental-features = [ "nix-command" "flakes" ];` in
+`/etc/nixos/configuration.nix`, then `sudo nixos-rebuild switch` once). Then:
 
 ```sh
 git clone --recurse-submodules https://github.com/cdprice02/nix-atelier.git ~/.nix-atelier
+cd ~/my-config
+nix run nixpkgs#nh -- os switch -H <name> .
 ```
 
-### 3. Set up secrets
+______________________________________________________________________
+
+## Windows
+
+Not supported outside WSL2. Install WSL2 (`wsl --install` from an
+administrator PowerShell), open the Linux distro, and follow
+[Linux with root and systemd](#linux-with-root-and-systemd-including-wsl2).
+The script exits with this pointer if it detects a native Windows shell.
+
+______________________________________________________________________
+
+## After the first switch
+
+### Secrets
 
 Create `~/.config/secrets/env` and fill in your API keys (see
 `secrets.env.example` in [nix-atelier](https://github.com/cdprice02/nix-atelier/blob/main/secrets.env.example) for the exact format):
@@ -83,6 +374,10 @@ is not something you point `atelier.sops.file` at directly: it's encrypted
 for a placeholder recipient nobody holds the private half of, so it exists
 purely to show the shape. Your real file belongs in your own private config
 repo instead, never here.
+
+The age key is the one thing the bootstrap script cannot fetch: place the
+same `~/.config/sops/age/keys.txt` on every machine that decrypts the file
+(`chmod 600`), or generate a new one and re-encrypt:
 
 ```sh
 # 1. Generate your own age keypair
@@ -118,19 +413,20 @@ decrypts through a systemd user service; with this off, activation runs the
 same install script directly and secrets are kept under
 `~/.local/state/sops-nix/` instead of `$XDG_RUNTIME_DIR`.
 
-### 4. Corporate or self-signed CA certificate (if applicable)
+### Corporate or self-signed CA certificate (Linux)
 
-`env.nix` points Nix-managed tools (curl, AWS CLI, Python `requests`, npm) at
-the system CA bundle (`/etc/ssl/certs/ca-certificates.crt` on Linux/WSL2) via
-`SSL_CERT_FILE`, `NODE_EXTRA_CA_CERTS`, and `REQUESTS_CA_BUNDLE`: Nix-built
-binaries don't inherit the system trust store automatically the way
-distro-packaged ones do. If your network sits behind a TLS-inspecting proxy,
-install the corporate root CA into that system bundle the normal distro way
-(e.g. `update-ca-certificates` after copying it into
+Linux and WSL2 only; macOS trusts the system keychain. `env.nix` points
+Nix-managed tools (curl, AWS CLI, Python `requests`, npm) at the system CA
+bundle (`/etc/ssl/certs/ca-certificates.crt`) via `SSL_CERT_FILE`,
+`NODE_EXTRA_CA_CERTS`, and `REQUESTS_CA_BUNDLE`: Nix-built binaries don't
+inherit the system trust store automatically the way distro-packaged ones do.
+If your network sits behind a TLS-inspecting proxy, install the corporate
+root CA into that system bundle the normal distro way (e.g.
+`update-ca-certificates` after copying it into
 `/usr/local/share/ca-certificates/`), and nothing in this repo needs to know
 about it separately.
 
-### 5. Set default shell to zsh (optional, one-time)
+### Default shell (Linux, optional)
 
 Home Manager installs zsh but does not change the login shell: do this manually once:
 
@@ -142,35 +438,7 @@ sudo chsh -s "$_zsh" <username>
 
 After the next login the default shell will be zsh.
 
-### 6. Apply your config
-
-Use the config name you gave it in `flake.nix` (`full` in the example above).
-
-```sh
-nix flake check                                          # validate first
-nix run nixpkgs#nh -- home switch -c full -b bk .
-```
-
-> **`-b bk` is required on the first switch** of any machine that already has
-> shell dotfiles. Home Manager refuses to overwrite an existing `~/.bashrc`,
-> `~/.profile`, `~/.zshrc` etc. and aborts with `Existing file '...' would be clobbered`. Nearly every distro (and WSL2) ships those from `/etc/skel`, so
-> this is the normal case, not the exception. `-b bk` renames each conflicting
-> file to `<name>.bk` instead of failing.
-
-[nh](https://github.com/nix-community/nh) builds the config, prints the
-package and closure-size diff, then activates. After the first apply
-nix-atelier's own `nh` is on PATH:
-
-```sh
-# subsequent applies
-nh home switch -c full .
-```
-
-`-n` shows the diff without activating; `-a` asks before activating. Inside
-a clone of this repo itself, `just switch <name>` does the same and detects
-the platform for you.
-
-### 7. SSH key
+### SSH key
 
 The activation script generates `~/.ssh/<sshKey>` (ed25519, passphraseless) if it does not
 exist. After first apply, add the public key to GitHub:
@@ -181,13 +449,14 @@ cat ~/.ssh/<sshKey>.pub
 ```
 
 `<sshKey>` is the prefix of your identity's email (derived automatically from
-the `email` field in your `flake.nix`).
+the `email` field in your `flake.nix`). Then rerun the same switch (or the
+script) so private submodule overlays check out over SSH.
 
-### 8. Activate pre-commit hooks (contributors to this framework only)
+### Pre-commit hooks (contributors to this framework only)
 
 Not part of consuming this framework: `pre-commit`/`.pre-commit-config.yaml`
 are this repo's own dev tooling, not something a scaffolded config directory
-has. Skip this step unless you're also working inside a clone of nix-atelier
+has. Skip this unless you're also working inside a clone of nix-atelier
 itself, e.g. to submit a framework improvement (see CONTRIBUTING.md).
 
 `pre-commit` is installed by the `full` tier: no separate install needed.
@@ -207,145 +476,3 @@ just precommit
 (`just precommit` wraps `pre-commit run --all-files` in `nix develop`: the
 treefmt hook resolves against the devShell's PATH, so a bare
 `pre-commit run` outside it uses the wrong tool version or fails to find it.)
-
-______________________________________________________________________
-
-## macOS (nix-darwin)
-
-### 1. Install Nix (multi-user)
-
-```sh
-sh <(curl -L https://nixos.org/nix/install)
-```
-
-Unlike the WSL2 section above, there is no separate "enable experimental
-features" step here: the apply command in step 6 passes
-`--extra-experimental-features` itself. That is deliberate: the flake features
-have to be enabled *for root*, since the apply runs under `sudo`, and writing
-`~/.config/nix/nix.conf` would only affect your own user. Once nix-darwin has
-run once it manages `/etc/nix/nix.conf` for you (`system/darwin.nix` sets
-`nix.settings.experimental-features`), so the flag is only needed for the very
-first apply.
-
-### 2. Scaffold your config
-
-```sh
-mkdir ~/my-config && cd ~/my-config
-nix flake init -t github:cdprice02/nix-atelier
-$EDITOR flake.nix
-```
-
-Fill in `identity`, and `configs.darwin.<name>.system`: `aarch64-darwin` for
-Apple Silicon, `x86_64-darwin` for Intel (check with `uname -m`: `arm64` means
-Apple Silicon, `x86_64` means Intel). They're not interchangeable: this
-repo's own Intel config is pinned to nixpkgs 25.05, because
-nixpkgs-unstable has dropped x86_64-darwin; Apple Silicon rides the same
-rolling inputs as Linux. Intel is frozen best-effort and ends in v5 (see
-[ADR 0002](adr/0002-x86_64-darwin-is-frozen-best-effort.md)). Picking the wrong one gets you a build for the wrong
-platform, not a slower build of the right one. See the WSL2 section's step 2
-above for the `submodules`/private-overlay pattern, which works the same way
-here.
-
-### 3. Set up secrets
-
-```sh
-mkdir -p ~/.config/secrets
-cat > ~/.config/secrets/env <<'EOF'
-export GITHUB_PERSONAL_ACCESS_TOKEN=""
-EOF
-$EDITOR ~/.config/secrets/env
-```
-
-See the WSL2 section's step 3 above for the sops-nix alternative, which works the same way here.
-
-### 4. Corporate or self-signed CA certificate (if applicable)
-
-**Not needed on macOS**: it trusts certs added to the system keychain, not an
-env-var-pointed bundle the way Linux/WSL2's `env.nix` does (see the Linux
-section's step 4). Skip straight to Apply below.
-
-### 5. Pick your config name
-
-Whatever you named your darwin config in step 2 (`full-darwin-aarch64` in
-this repo's own convention, but any name works: it's just an attribute name
-in `configs.darwin`).
-
-### 6. Apply
-
-`darwin-rebuild` does not exist yet: nix-darwin has no separate installer, so
-the very first apply runs it straight from the flake:
-
-```sh
-sudo nix --extra-experimental-features "nix-command flakes" \
-  run nix-darwin -- switch --flake .#<name>
-```
-
-nh can't do this first apply: it runs its profile step under `sudo` with a
-reset environment, and root's nix has no flakes until nix-darwin manages
-`/etc/nix/nix.conf`. After that first apply, every later one goes through
-nh, which prints the package and closure-size diff before activating and
-elevates on its own (no leading `sudo`):
-
-```sh
-nh darwin switch -H <name> .
-```
-
-Inside a clone of this repo itself, `just switch` does the same and appends
-the right suffix for your architecture.
-
-There's no separate "set default shell" step here the way WSL2 has one: nix-darwin's `system/darwin.nix` sets `programs.zsh.enable = true` at the system level, which (unlike standalone home-manager) registers zsh as an available login shell automatically.
-
-### 7. SSH key
-
-The activation script generates `~/.ssh/<sshKey>` (ed25519, passphraseless) if it does not
-exist. After first apply, add the public key to GitHub:
-
-```sh
-cat ~/.ssh/<sshKey>.pub
-# Paste at: https://github.com/settings/keys
-```
-
-`<sshKey>` is the prefix of your identity's email (derived automatically from
-the `email` field in your `flake.nix`).
-
-### 8. Activate pre-commit hooks (contributors to this framework only)
-
-Not part of consuming this framework, same as the WSL2 section's equivalent
-step: skip unless you're also working inside a clone of nix-atelier itself.
-
-`pre-commit` is installed by the `full` tier: no separate install needed.
-After the first switch inside a clone of this repo, wire up the
-hooks for that clone:
-
-```sh
-pre-commit install
-```
-
-This runs automatically on every `git commit` from that point on. To run all checks manually:
-
-```sh
-just precommit
-```
-
-(`just precommit` wraps `pre-commit run --all-files` in `nix develop`: the
-treefmt hook resolves against the devShell's PATH, so a bare
-`pre-commit run` outside it uses the wrong tool version or fails to find it.)
-
-______________________________________________________________________
-
-## NixOS
-
-Supported as a config kind, build-verified only: this repo's own
-`nixosConfigurations.full-nixos`/`full-nixos-aarch64` build against a
-synthetic hardware fixture (`tests/fixtures/nixos-hardware-stub.nix`), not
-real hardware -- there is none in this loop to test against, and these two
-were never meant to run `nixos-rebuild switch` anywhere. `nix build .#nixosConfigurations.full-nixos.config.system.build.toplevel` proves the
-config evaluates and builds; it proves nothing about booting or activation.
-
-To actually deploy NixOS with this framework, scaffold a config the same way
-as WSL2/macOS above (`nix flake init -t github:cdprice02/nix-atelier`), but
-set `configs.nixos.<name>` instead, pointing `hardwareModule` at your own machine's real
-`hardware-configuration.nix` (generate one with `nixos-generate-config`, the
-standard NixOS tool, on the target machine). There is no bootstrap walkthrough
-here the way WSL2/macOS have one above, because nobody has run this against
-real NixOS hardware yet to write one accurately.
