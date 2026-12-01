@@ -209,7 +209,12 @@ let
                       extraConfig = lib.mkOption {
                         type = lib.types.attrs;
                         default = { };
-                        description = "Inline module literal merged into this config only.";
+                        description = "Inline Home Manager module literal merged into this config only.";
+                      };
+                      systemConfig = lib.mkOption {
+                        type = lib.types.attrs;
+                        default = { };
+                        description = "Inline nix-darwin module literal merged into this config's system modules, after system/darwin.nix, so it can extend lists (homebrew.casks) and override framework defaults with normal module priorities. extraConfig reaches Home Manager only.";
                       };
                       features = lib.mkOption {
                         default = { };
@@ -318,6 +323,7 @@ let
           specialArgs = specialArgsFor entry;
           modules = [
             ../system/darwin.nix
+            entry.systemConfig
           ]
           ++ systemModulesFor entry
           ++ [

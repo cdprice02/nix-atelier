@@ -55,6 +55,13 @@
 
         # darwin.laptop = {
         #   system = "aarch64-darwin"; # or x86_64-darwin
+        #   # nix-darwin system module, merged after the framework's own
+        #   # system/darwin.nix; extraConfig reaches Home Manager only.
+        #   systemConfig = {
+        #     networking.hostName = "laptop";
+        #     homebrew.casks = [ "firefox" ];
+        #     system.defaults.dock.autohide = true;
+        #   };
         # };
       };
 

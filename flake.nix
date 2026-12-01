@@ -727,6 +727,33 @@
             && perConfigUsernameDarwin.users.users.keeper.home == "/Users/keeper"
             && perConfigUsernameDarwin.system.primaryUser == "keeper";
 
+          # systemConfig is a nix-darwin module merged after system/darwin.nix:
+          # its cask must extend the framework's list rather than replace it,
+          # its system.defaults value must reach the evaluated system, and an
+          # entry that leaves it unset must keep the framework defaults.
+          systemConfigConfigs = mkConfigsLib.mkConfigs {
+            identity = mkConfigsTestIdentity;
+            configs.darwin.with-system = {
+              system = "aarch64-darwin";
+              systemConfig = {
+                homebrew.casks = [ "firefox" ];
+                system.defaults.dock.tilesize = nixpkgs.lib.mkForce 64;
+                networking.hostName = "consumer-host";
+              };
+            };
+            configs.darwin.without-system.system = "aarch64-darwin";
+          };
+          systemConfigWith = systemConfigConfigs.darwinConfigurations.with-system.config;
+          systemConfigWithout = systemConfigConfigs.darwinConfigurations.without-system.config;
+          caskNames = cfg: map (c: c.name) cfg.homebrew.casks;
+          systemConfigOk =
+            builtins.elem "firefox" (caskNames systemConfigWith)
+            && builtins.elem "logitech-options" (caskNames systemConfigWith)
+            && systemConfigWith.system.defaults.dock.tilesize == 64
+            && systemConfigWith.networking.hostName == "consumer-host"
+            && !(builtins.elem "firefox" (caskNames systemConfigWithout))
+            && systemConfigWithout.system.defaults.dock.tilesize == 48;
+
           # extraSystemModulePaths extends system/darwin.nix or
           # system/nixos.nix, so only systemModulesFor (darwin/nixos) reads
           # it: a configs.home entry setting it must be a real schema error,
@@ -1007,6 +1034,15 @@
                 isn't behaving as designed -- override=${builtins.toJSON perConfigUsernameOverrideOk}
                 default=${builtins.toJSON perConfigUsernameDefaultOk}
                 darwin=${builtins.toJSON perConfigUsernameDarwinOk}.
+              '';
+
+          mkconfigs-darwin-system-config =
+            if systemConfigOk then
+              pkgs.runCommand "check-mkconfigs-darwin-system-config" { } "touch $out"
+            else
+              throw ''
+                mkconfigs-darwin-system-config: configs.darwin.<name>.systemConfig
+                isn't reaching the nix-darwin config as designed.
               '';
 
           template-default =
