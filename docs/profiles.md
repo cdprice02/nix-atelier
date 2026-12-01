@@ -111,6 +111,12 @@ Every later apply goes through nh, `nh darwin switch -H <name> .`
 (or `just switch`, if working inside a clone of this repo itself
 rather than a consumer's own flake.nix).
 
+A consumer's own system-level settings (Homebrew casks, `system.defaults`,
+`networking.hostName`) go in `configs.darwin.<name>.systemConfig`, an
+inline nix-darwin module merged after `system/darwin.nix`, so it extends
+lists and overrides framework defaults with normal module priorities.
+`extraConfig` on a darwin entry reaches Home Manager only.
+
 ## Customizing your machine
 
 The framework makes most decisions for you; three escape hatches in a

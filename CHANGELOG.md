@@ -11,6 +11,15 @@ actually constitutes a release here, and
 [docs/migrating-to-v3.md](docs/migrating-to-v3.md) if you're on v2 and
 upgrading.
 
+## v4.5.0 (unreleased)
+
+`configs.darwin.<name>.systemConfig` takes an inline nix-darwin module,
+merged after `system/darwin.nix`, so a consumer adds Homebrew casks,
+`system.defaults` values or `networking.hostName` from its own flake.
+`extraConfig` still reaches Home Manager only.
+
+Minor: new optional field, existing consumers evaluate unchanged.
+
 ## [v4.4.1](https://github.com/cdprice02/nix-atelier/releases/tag/v4.4.1) -- tether
 
 2026-10-29
