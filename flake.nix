@@ -745,10 +745,9 @@
             };
             configs.home.on.system = "x86_64-linux";
           };
-          # Newer nix-darwin normalizes each cask to a submodule with a
-          # `name`; the pinned 25.05 keeps plain strings.
+          # nix-darwin normalizes each cask to a submodule with a `name`.
           tailscaleCaskNames =
-            name: map (c: c.name or c) tailscaleConfigs.darwinConfigurations.${name}.config.homebrew.casks;
+            name: map (c: c.name) tailscaleConfigs.darwinConfigurations.${name}.config.homebrew.casks;
           tailscaleDarwinOn = builtins.elem "tailscale-app" (tailscaleCaskNames "on");
           tailscaleDarwinExcluded = !(builtins.elem "tailscale-app" (tailscaleCaskNames "off"));
           tailscaleNixosOn = tailscaleConfigs.nixosConfigurations.on.config.services.tailscale.enable;

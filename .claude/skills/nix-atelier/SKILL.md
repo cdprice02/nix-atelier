@@ -190,9 +190,8 @@ of the public repo. Needs a real local checkout to work against, at
 
 ## Gotchas
 
-- **HM option spellings differ across the two pins.** Where the newer HM renamed
-  an option, `base.nix` guards on `options.<path> ? <name>` rather than picking
-  one spelling and breaking the other target. Follow that pattern.
+- **Renamed HM options go through `modules/lib/hm-compat.nix`.** Name a renamed
+  option there once, so a later rename is a one-file change.
 - **`config/` submodules are live paths**, not store copies, resolved
   against `atelier.checkoutPath` (default `~/.nix-atelier`). That is why
   `mkOutOfStoreSymlink` is used for `~/.claude` rather than a store copy.

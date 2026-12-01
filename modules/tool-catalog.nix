@@ -305,7 +305,7 @@
       key = "nixfmt-rfc-style";
       # Confirmed directly, not assumed: nixpkgs's `nixfmt-rfc-style`
       # attribute is a real package, but its own `pname` is always literally
-      # "nixfmt" on both pins this repo uses -- the attribute name and the
+      # "nixfmt" -- the attribute name and the
       # realized identity the drift-checker resolves via `p.pname or p.name`
       # are different things here. `nixfmt-rfc-style` itself never appears
       # as a realized name (first attempt used it and the drift check
