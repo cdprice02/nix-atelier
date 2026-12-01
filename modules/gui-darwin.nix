@@ -12,31 +12,6 @@ in
   home = {
     inherit (guiBase) packages;
 
-    # Home Manager installs GUI apps (obsidian above, plus alacritty/vscode
-    # below via their own programs.* modules) as symlinks under
-    # ~/Applications/Home Manager Apps, pointing into the Nix store.
-    # Spotlight does not index symlinks into an unindexed path, so these
-    # apps are invisible to Spotlight, Launchpad and Finder search even
-    # though `ls` shows them fine and the paths look correct.
-    #
-    # mkalias writes real macOS alias files, which Spotlight does follow.
-    #
-    # Wipes and regenerates the alias directory every switch rather than
-    # diffing individual files: cheap (a handful of tiny alias files), and
-    # it means a removed app's stale alias cannot linger.
-    activation.spotlightAliases = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
-      srcDir="$HOME/Applications/Home Manager Apps"
-      destDir="$HOME/Applications/Home Manager Trampolines"
-      if [ -d "$srcDir" ]; then
-        $DRY_RUN_CMD rm -rf "$destDir"
-        $DRY_RUN_CMD mkdir -p "$destDir"
-        for app in "$srcDir"/*.app; do
-          [ -e "$app" ] || continue
-          $DRY_RUN_CMD ${pkgs.mkalias}/bin/mkalias "$app" "$destDir/$(basename "$app")"
-        done
-      fi
-    '';
-
     # Cmd/Option+arrow keybindings using TOML \uXXXX escapes (literal control
     # bytes are invalid TOML). Identities:
     #   Cmd+Left  -> \u0001 (Ctrl-A) = readline beginning-of-line

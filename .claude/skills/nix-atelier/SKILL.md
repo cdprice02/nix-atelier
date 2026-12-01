@@ -200,5 +200,7 @@ of the public repo. Needs a real local checkout to work against, at
   hook never runs again and never upgrades. Use `claude update` out of band.
 - **Homebrew casks in `system/darwin.nix` are darwin-wide and unconditional.**
   `onActivation.upgrade = true` means they upgrade on every switch, unlike the
-  native-installer tools.
+  native-installer tools. `onActivation.cleanup = "uninstall"`, so a cask or
+  formula dropped from the lists (or installed by hand) is uninstalled on the
+  next switch.
 - **The nixos kind is build-verified only.** `nix build .#nixosConfigurations.<name>.config.system.build.toplevel` proves a config evaluates and builds; it proves nothing about booting or activation on real hardware.

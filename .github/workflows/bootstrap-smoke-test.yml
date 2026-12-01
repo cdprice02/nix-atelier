@@ -239,3 +239,15 @@ jobs:
           sh -s -- --config full --from ~/my-config \
             -- --override-input nix-atelier "path:$GITHUB_WORKSPACE" \
             < "$GITHUB_WORKSPACE/bootstrap.sh"
+
+      # The switch alone proves activation exited 0; these prove the two
+      # darwin integrations actually did their work on a real system. The
+      # runner ships a hand-installed Homebrew, so this also exercises
+      # nix-homebrew's autoMigrate and a real `cleanup = "uninstall"` pass.
+      - name: Verify trampolines and Homebrew
+        run: |
+          ls -la "$HOME/Applications/Home Manager Trampolines"
+          test -d "$HOME/Applications/Home Manager Trampolines/Alacritty.app" \
+            || { echo "no Alacritty trampoline"; exit 1; }
+          /opt/homebrew/bin/brew --version
+          /opt/homebrew/bin/brew list --cask | grep -x bitwarden

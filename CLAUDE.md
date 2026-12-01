@@ -124,7 +124,7 @@ A real machine's config lives in its own flake.nix, not in this repo:
 
 ### `flake.nix`
 
-Declares `nixpkgs`, `nix-darwin`, `home-manager`, `caret`, `sops-nix`, `treefmt-nix`, `nmt` inputs.
+Declares `nixpkgs`, `nix-darwin`, `home-manager`, `caret`, `sops-nix`, `mac-app-util`, `nix-homebrew`, `treefmt-nix`, `nmt` inputs.
 
 #### Input pairing invariant
 
