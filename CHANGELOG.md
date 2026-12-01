@@ -32,6 +32,14 @@ Major, with a migration note:
 - **`hm-compat.nix`:** the helpers keep their names and signatures but emit
   only the current Home Manager spellings.
 
+Fixed:
+
+- **Default browser on a first switch:** a browser cask installed in the
+  same switch is registered with LaunchServices before `defaultbrowser`
+  runs, and a failure to set it now warns instead of failing activation
+  (the next switch retries). Since v4.5.0 a fresh Mac's first switch
+  failed with "duckduckgo is not available as an HTTP handler".
+
 ## [v4.6.0](https://github.com/cdprice02/nix-atelier/releases/tag/v4.6.0) -- keyring
 
 2026-12-01

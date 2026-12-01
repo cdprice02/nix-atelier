@@ -15,6 +15,16 @@ let
     firefox = "firefox";
     safari = null;
   };
+
+  apps = {
+    duckduckgo = "/Applications/DuckDuckGo.app";
+    chrome = "/Applications/Google Chrome.app";
+    firefox = "/Applications/Firefox.app";
+    safari = "/Applications/Safari.app";
+  };
+
+  lsregister = "/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister";
+  db = "${config.homebrew.prefix}/bin/defaultbrowser";
 in
 {
   options.atelier.gui.defaultBrowser = lib.mkOption {
@@ -36,17 +46,20 @@ in
     # even to the one already set, so the handler is read first and
     # `defaultbrowser` only runs on a difference. It writes the invoking
     # user's LaunchServices preferences, so it runs as that user, not root.
-    # The brew prefix is looked up rather than read from nix-darwin, whose
-    # option for it is spelled differently across the two pinned releases.
+    # A cask installed moments earlier is not yet a registered http handler
+    # until LaunchServices sees the app, so it is registered first; if setting
+    # still fails, the switch warns rather than fails, and the next switch
+    # retries because the handler still differs.
     system.activationScripts.postActivation.text = ''
-      for dir in /opt/homebrew/bin /usr/local/bin; do
-        [ -x "$dir/defaultbrowser" ] && db="$dir/defaultbrowser" && break
-      done
-      if [ -n "''${db:-}" ]; then
-        current="$(/usr/bin/sudo -u ${user.username} -H "$db" | /usr/bin/sed -n 's/^\* //p')"
+      if [ -x ${db} ]; then
+        current="$(/usr/bin/sudo -u ${user.username} -H ${db} | /usr/bin/sed -n 's/^\* //p')"
         if [ "$current" != "${cfg.defaultBrowser}" ]; then
           echo "setting default browser to ${cfg.defaultBrowser}..." >&2
-          /usr/bin/sudo -u ${user.username} -H "$db" ${cfg.defaultBrowser}
+          if [ -d "${apps.${cfg.defaultBrowser}}" ]; then
+            /usr/bin/sudo -u ${user.username} -H ${lsregister} -f "${apps.${cfg.defaultBrowser}}" || true
+          fi
+          /usr/bin/sudo -u ${user.username} -H ${db} ${cfg.defaultBrowser} \
+            || echo "warning: could not set the default browser to ${cfg.defaultBrowser}; the next switch retries" >&2
         fi
       fi
     '';
