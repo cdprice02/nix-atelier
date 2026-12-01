@@ -18,7 +18,18 @@ merged after `system/darwin.nix`, so a consumer adds Homebrew casks,
 `system.defaults` values or `networking.hostName` from its own flake.
 `extraConfig` still reaches Home Manager only.
 
-Minor: new optional field, existing consumers evaluate unchanged.
+A `tailscale` feature in the `full` tier (#253). darwin configs install the
+`tailscale-app` Homebrew cask, NixOS configs enable `services.tailscale`, and
+standalone Home Manager configs install nothing: the daemon needs root and a
+system service. Features can now carry a system-level half
+(`system = { darwin; nixos; }` in `modules/features.nix`), selected and
+excluded together with the Home Manager half.
+
+Joining a personal tailnet is on by default in `full`; a machine that must not
+do so sets `features.exclude = [ "tailscale" ]`.
+
+Minor: a new optional `systemConfig` field and a new feature in `full`;
+existing consumers evaluate unchanged.
 
 ## [v4.4.1](https://github.com/cdprice02/nix-atelier/releases/tag/v4.4.1) -- tether
 

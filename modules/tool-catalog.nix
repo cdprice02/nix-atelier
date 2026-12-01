@@ -742,6 +742,12 @@
   # verify these automatically.
   nonPackageTools = [
     {
+      key = "tailscale";
+      category = "Networking";
+      description = "Mesh VPN client. darwin installs the standalone `tailscale-app` Homebrew cask (menu-bar client); NixOS enables `services.tailscale`. Home-Manager-only Linux/WSL2 configs install nothing: the daemon needs root and a system service, so WSL2 uses the Windows client and other distros their own package. Joins your tailnet, so drop it on a machine that must not: `features.exclude = [ \"tailscale\" ]`.";
+      link = "[tailscale.com](https://tailscale.com)";
+    }
+    {
       key = "gitalias";
       category = "Git";
       description = "Large collection of git aliases (e.g. `git la` for log, `git undo`). Managed as a git submodule fork, wired in via `programs.git.includes`: not a Nix package.";

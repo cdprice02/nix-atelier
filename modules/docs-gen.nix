@@ -252,6 +252,7 @@ let
     "Secrets"
     "Shell Multiplexing"
     "Firmware"
+    "Networking"
     "Environment Management"
     "AI"
     "GUI (gui-linux / gui-darwin profiles only)"

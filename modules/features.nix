@@ -8,7 +8,9 @@
 # `unsupported` names systems a feature cannot build on: mkProfile drops it
 # there and warns once at evaluation; `features.exclude` in a mkConfigs call
 # silences the warning. `optIn = true` keeps a feature out of `full`, so only
-# `features.extra` selects it.
+# `features.extra` selects it. `system = { darwin = <path>; nixos = <path>; }`
+# adds a nix-darwin / NixOS module for what Home Manager cannot do; a kind
+# left out gets nothing.
 {
   shell-tools = ./features/shell-tools.nix;
   lang-rust = ./features/lang-rust.nix;
@@ -27,6 +29,17 @@
   # succeeds on this repo's own x86_64-darwin machine) -- no `unsupported`
   # entry here.
   qmk = ./features/qmk.nix;
+  # The daemon needs root, so the real work is the system half: the
+  # `tailscale-app` cask on darwin, services.tailscale on NixOS. A
+  # standalone Home Manager config has nothing to run it with, so its module
+  # is a declared no-op. Excluded per config with `features.exclude`.
+  tailscale = {
+    module = ./features/tailscale.nix;
+    system = {
+      darwin = ../system/features/tailscale-darwin.nix;
+      nixos = ../system/features/tailscale-nixos.nix;
+    };
+  };
   # Opt-in: a weekly-moving input and a 64 to 103 MB index download per
   # update. No prebuilt index exists for x86_64-darwin (docs/adr/0002).
   nix-index = {

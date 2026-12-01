@@ -37,9 +37,81 @@ let
   featureModule = f: if builtins.isAttrs f then f.module else f;
   featureUnsupported = f: if builtins.isAttrs f then (f.unsupported or [ ]) else [ ];
   featureOptIn = f: builtins.isAttrs f && (f.optIn or false);
+  # System-level half of a feature: { darwin = <path>; nixos = <path>; }, for
+  # what Home Manager cannot do (a root daemon, a Homebrew cask). A kind with
+  # no entry gets nothing, which is how a feature declares itself a no-op
+  # there.
+  featureSystemModule =
+    f: kind: if builtins.isAttrs f then (f.system or { }).${kind} or null else null;
+
+  # The single resolution of which features a config gets, shared by mkProfile
+  # (Home Manager half) and mkSystemModules (system half) so the two cannot
+  # disagree about tier, extra, exclude, or platform filtering.
+  selectFeatures =
+    {
+      tier,
+      system,
+      userData,
+      featuresOverride,
+    }:
+    let
+      resolveFeature =
+        name:
+        featuresOverride.${name} or (throw ''
+          unknown feature "${name}": valid features: ${builtins.concatStringsSep ", " (builtins.attrNames featuresOverride)}
+        '');
+      # Tier defaults plus the caller's extraFeatures (features.extra in a
+      # mkConfigs call), deduplicated (a name in both is not an error: the
+      # module system already dedupes imports by file, so this has always
+      # been silently fine -- unique here just avoids resolving the same
+      # name twice). excludeFeatures (features.exclude) is the inverse
+      # escape hatch: names to drop regardless of where they came from,
+      # and also how a machine silences the unsupported-platform warning
+      # for a feature it was never going to use anyway.
+      requestedNames = lib.unique (
+        (tiers.${tier} or (throw "unknown tier \"${tier}\"")) ++ (userData.extraFeatures or [ ])
+      );
+      keptNames = lib.subtractLists (userData.excludeFeatures or [ ]) requestedNames;
+
+      supportedOn = name: !(builtins.elem system (featureUnsupported (resolveFeature name)));
+    in
+    {
+      inherit resolveFeature;
+      usableNames = builtins.filter supportedOn keptNames;
+      skippedNames = builtins.filter (n: !(supportedOn n)) keptNames;
+    };
 in
 {
   inherit tiers;
+
+  # kind : "darwin" | "nixos"
+  # The system-level modules of every selected feature, in feature order.
+  # Takes the same tier/system/userData as mkProfile, so a call site passes
+  # one set of arguments to both.
+  mkSystemModules =
+    {
+      kind,
+      tier,
+      system,
+      userData,
+      featuresOverride ? features,
+    }:
+    let
+      selected = selectFeatures {
+        inherit
+          tier
+          system
+          userData
+          featuresOverride
+          ;
+      };
+    in
+    lib.concatMap (
+      n:
+      lib.optional (featureSystemModule (selected.resolveFeature n) kind != null) (
+        featureSystemModule (selected.resolveFeature n) kind
+      )
+    ) selected.usableNames;
 
   # tier    : "minimal" | "full"
   # withGui : bool: gui module auto-selected from system
@@ -59,27 +131,19 @@ in
       featuresOverride ? features,
     }:
     let
-      resolveFeature =
-        name:
-        featuresOverride.${name} or (throw ''
-          unknown feature "${name}": valid features: ${builtins.concatStringsSep ", " (builtins.attrNames featuresOverride)}
-        '');
-      # Tier defaults plus the caller's extraFeatures (features.extra in a
-      # mkConfigs call), deduplicated (a name in both is not an error: the
-      # module system already dedupes imports by file, so this has always
-      # been silently fine -- unique here just avoids resolving the same
-      # name twice). excludeFeatures (features.exclude) is the inverse
-      # escape hatch: names to drop regardless of where they came from,
-      # and also how a machine silences the unsupported-platform warning
-      # below for a feature it was never going to use anyway.
-      requestedNames = lib.unique (
-        (tiers.${tier} or (throw "unknown tier \"${tier}\"")) ++ (userData.extraFeatures or [ ])
-      );
-      keptNames = lib.subtractLists (userData.excludeFeatures or [ ]) requestedNames;
-
-      supportedOn = name: !(builtins.elem system (featureUnsupported (resolveFeature name)));
-      usableNames = builtins.filter supportedOn keptNames;
-      skippedNames = builtins.filter (n: !(supportedOn n)) keptNames;
+      inherit
+        (selectFeatures {
+          inherit
+            tier
+            system
+            userData
+            featuresOverride
+            ;
+        })
+        resolveFeature
+        usableNames
+        skippedNames
+        ;
 
       featureMods = lib.concatMap (
         n: [ (featureModule (resolveFeature n)) ] ++ (featureInputModules.${n} or [ ])

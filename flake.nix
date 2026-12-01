@@ -785,6 +785,56 @@
               }) true
             )).success;
 
+          # tailscale: a feature with a system-level half. darwin gets the
+          # cask and NixOS the service, both dropped by features.exclude; a
+          # standalone Home Manager config installs nothing; the minimal tier
+          # selects no system modules at all.
+          tailscaleConfigs = mkConfigsLib.mkConfigs {
+            identity = mkConfigsTestIdentity;
+            configs.darwin.on.system = "aarch64-darwin";
+            configs.darwin.off = {
+              system = "aarch64-darwin";
+              features.exclude = [ "tailscale" ];
+            };
+            configs.nixos.on = {
+              system = "x86_64-linux";
+              hardwareModule = nixosHardwareStub;
+            };
+            configs.nixos.off = {
+              system = "x86_64-linux";
+              hardwareModule = nixosHardwareStub;
+              features.exclude = [ "tailscale" ];
+            };
+            configs.home.on.system = "x86_64-linux";
+          };
+          # Newer nix-darwin normalizes each cask to a submodule with a
+          # `name`; the pinned 25.05 keeps plain strings.
+          tailscaleCaskNames =
+            name: map (c: c.name or c) tailscaleConfigs.darwinConfigurations.${name}.config.homebrew.casks;
+          tailscaleDarwinOn = builtins.elem "tailscale-app" (tailscaleCaskNames "on");
+          tailscaleDarwinExcluded = !(builtins.elem "tailscale-app" (tailscaleCaskNames "off"));
+          tailscaleNixosOn = tailscaleConfigs.nixosConfigurations.on.config.services.tailscale.enable;
+          tailscaleNixosExcluded = !tailscaleConfigs.nixosConfigurations.off.config.services.tailscale.enable;
+          tailscaleHomeNoop =
+            !(builtins.any (
+              p: nixpkgs.lib.hasPrefix "tailscale" (p.pname or p.name or "")
+            ) tailscaleConfigs.homeConfigurations.on.config.home.packages);
+          tailscaleMinimalAbsent =
+            builtins.all
+              (
+                kind:
+                mkConfigsLib.mkSystemModules {
+                  inherit kind;
+                  tier = "minimal";
+                  system = "x86_64-linux";
+                  userData = testUser;
+                } == [ ]
+              )
+              [
+                "darwin"
+                "nixos"
+              ];
+
           # templates/default/flake.nix stays honest against schema
           # drift: called directly here, the same way a real consumer's
           # flake.nix would (nix-atelier = self simulates the real flake
@@ -1023,6 +1073,27 @@
                 withoutTmux=${builtins.toJSON perConfigFeaturesWithoutTmuxOk}
                 homeRejectsSystemPaths=${builtins.toJSON perConfigFeaturesHomeRejectsSystemPaths}
                 darwinAcceptsSystemPaths=${builtins.toJSON perConfigFeaturesDarwinAcceptsSystemPaths}.
+              '';
+
+          feature-tailscale =
+            if
+              tailscaleDarwinOn
+              && tailscaleDarwinExcluded
+              && tailscaleNixosOn
+              && tailscaleNixosExcluded
+              && tailscaleHomeNoop
+              && tailscaleMinimalAbsent
+            then
+              pkgs.runCommand "check-feature-tailscale" { } "touch $out"
+            else
+              throw ''
+                feature-tailscale: tailscale isn't behaving as designed
+                (darwinOn=${builtins.toJSON tailscaleDarwinOn}
+                darwinExcluded=${builtins.toJSON tailscaleDarwinExcluded}
+                nixosOn=${builtins.toJSON tailscaleNixosOn}
+                nixosExcluded=${builtins.toJSON tailscaleNixosExcluded}
+                homeNoop=${builtins.toJSON tailscaleHomeNoop}
+                minimalAbsent=${builtins.toJSON tailscaleMinimalAbsent}).
               '';
 
           mkconfigs-per-config-username =
