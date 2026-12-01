@@ -11,7 +11,12 @@ actually constitutes a release here, and
 [docs/migrating-to-v3.md](docs/migrating-to-v3.md) if you're on v2 and
 upgrading.
 
-## v4.5.0 (unreleased)
+## [v4.5.0](https://github.com/cdprice02/nix-atelier/releases/tag/v4.5.0) -- doorstep
+
+2026-12-01
+
+A new machine goes from nothing to its first switch with one script, and the
+darwin layer keeps what makes a Mac work while taste moves to your own flake.
 
 `configs.darwin.<name>.systemConfig` takes an inline nix-darwin module,
 merged after `system/darwin.nix`, so a consumer adds Homebrew casks,
