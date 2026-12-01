@@ -35,7 +35,9 @@ Major, with a migration note:
   removed `brew bundle --cleanup`; current nix-darwin passes
   `--force-cleanup` instead. Anything installed with `brew install` by hand and
   absent from the lists is uninstalled by the next switch: add it to
-  `systemConfig.homebrew.brews`/`casks` first.
+  `systemConfig.homebrew.brews`/`casks` first. A hand-installed formula
+  that Homebrew has since removed (such as `openssl@1.1`) fails the cleanup
+  pass, and with it the switch: `brew uninstall` it before switching.
 - **Homebrew is installed from Nix** through
   [nix-homebrew](https://github.com/zhaofengli/nix-homebrew), so a new Mac needs
   no manual Homebrew install. A Mac that already has a hand-installed Homebrew
