@@ -200,6 +200,14 @@ let
       lists and overrides framework defaults with normal module priorities.
       `extraConfig` on a darwin entry reaches Home Manager only.
 
+      Every GUI config installs Chrome and sets a default browser through
+      `atelier.gui.defaultBrowser`. On darwin it defaults to `"duckduckgo"` (also
+      `"chrome"`, `"firefox"`, `"safari"`), is set in `systemConfig`, and is applied
+      during activation with `defaultbrowser`; macOS shows a confirmation dialog
+      only when the handler actually changes. On Linux GUI, which has no DuckDuckGo
+      build, it defaults to `"google-chrome"` on x86_64-linux and `"chromium"` on
+      aarch64-linux, is set in `extraConfig`, and is written to `xdg.mimeApps`.
+
       ## Customizing your machine
 
       The framework makes most decisions for you; three escape hatches in a

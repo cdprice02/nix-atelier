@@ -371,4 +371,7 @@ GPU-accelerated terminal emulator. Configured with FiraCode Nerd Font Mono and V
 ### obsidian
 Markdown knowledge base. Notes repo is a separate clone. [obsidian.md](https://obsidian.md)
 
+### google-chrome
+Chrome (chromium on aarch64-linux, where Chrome has no nixpkgs build). Installed on every Linux GUI config and the default browser there; darwin installs the cask instead. [google.com/chrome](https://www.google.com/chrome/)
+
 ---
