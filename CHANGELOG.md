@@ -11,11 +11,15 @@ actually constitutes a release here, and
 [docs/migrating-to-v3.md](docs/migrating-to-v3.md) if you're on v2 and
 upgrading.
 
-## v4.6.0 (unreleased)
+## [v4.6.0](https://github.com/cdprice02/nix-atelier/releases/tag/v4.6.0) -- keyring
+
+2026-12-01
 
 GUI configs install the Bitwarden desktop app next to the `bw` CLI: darwin
 through the `bitwarden` Homebrew cask (macOS 12 or newer), Linux GUI through
 nixpkgs `bitwarden-desktop`. Headless configs gain nothing.
+
+Minor: GUI configs install one more app; no schema change.
 
 ## [v4.5.0](https://github.com/cdprice02/nix-atelier/releases/tag/v4.5.0) -- doorstep
 
