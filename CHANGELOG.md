@@ -11,6 +11,12 @@ actually constitutes a release here, and
 [docs/migrating-to-v3.md](docs/migrating-to-v3.md) if you're on v2 and
 upgrading.
 
+## v4.6.0 (unreleased)
+
+GUI configs install the Bitwarden desktop app next to the `bw` CLI: darwin
+through the `bitwarden` Homebrew cask (macOS 12 or newer), Linux GUI through
+nixpkgs `bitwarden-desktop`. Headless configs gain nothing.
+
 ## [v4.5.0](https://github.com/cdprice02/nix-atelier/releases/tag/v4.5.0) -- doorstep
 
 2026-12-01
