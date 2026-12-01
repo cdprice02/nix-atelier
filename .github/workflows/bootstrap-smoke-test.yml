@@ -57,7 +57,7 @@ jobs:
   #
   # macOS gets its own sibling job below (darwin-switch-smoke-test)
   # rather than a variant of this one: GitHub Actions has no bare/ephemeral
-  # macOS container the way ubuntu:24.04 is for Linux (macos-14 is a
+  # macOS container the way ubuntu:24.04 is for Linux (macos-15 is a
   # persistent pre-provisioned VM), so it can't reuse the useradd/container
   # scaffolding here, and it needs sudo for a real system-level
   # darwin-rebuild switch rather than a plain home-manager generation.
@@ -187,7 +187,7 @@ jobs:
   # $(id -un), not this repo's own placeholder-identity matrix:
   # darwinConfigurations.full-darwin-aarch64 uses "yourusername", which has
   # no corresponding real macOS account for system/darwin.nix's
-  # users.users.${user.username} to manage. Runs natively on macos-14's own
+  # users.users.${user.username} to manage. Runs natively on macos-15's own
   # architecture (aarch64-darwin, Apple Silicon): the x86_64-darwin pair
   # only exists for this repo's own Intel dogfooding machine, and a real
   # activation exercised through Rosetta emulation would prove less about a
@@ -195,7 +195,7 @@ jobs:
   # matrix already covers x86_64-darwin's build correctness via Rosetta.
   darwin-switch-smoke-test:
     if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
-    runs-on: macos-14
+    runs-on: macos-15
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7.0.1
@@ -281,7 +281,7 @@ jobs:
           done
 
           # First-activation-only (docs/troubleshooting.md documents this for
-          # real users too): the persistent macos-14 runner already has its
+          # real users too): the persistent macos-15 runner already has its
           # own /etc/nix/nix.conf (written by cachix/install-nix-action) and
           # macOS's own default /etc/bashrc/.zshrc, none of which nix-darwin
           # recognizes as its own on a first switch. It refuses to overwrite

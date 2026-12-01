@@ -119,10 +119,10 @@ jobs:
             os: ubuntu-24.04-arm
             extraPlatforms: ""
           - system: aarch64-darwin
-            os: macos-14
+            os: macos-15
             extraPlatforms: ""
           - system: x86_64-darwin
-            os: macos-14
+            os: macos-15
             extraPlatforms: "x86_64-darwin"
     steps:
       - uses: actions/checkout@v7.0.1
@@ -383,7 +383,7 @@ jobs:
       - run: nix shell nixpkgs#just -c just _build-nixos ${{ matrix.profile }}
 
   # ── Full system build for every Darwin profile ────────────────────────────────
-  # All builds run on macos-14 (Apple Silicon). x86_64-darwin configs are built
+  # All builds run on macos-15 (Apple Silicon). x86_64-darwin configs are built
   # via Rosetta 2 using extra-platforms = x86_64-darwin, same pattern as QEMU
   # for aarch64-linux. macos-13 (Intel) runners are deprecated and unavailable.
   # Gated to push-to-main + manual dispatch, same reasoning as
@@ -394,7 +394,7 @@ jobs:
   build-darwin:
     if: github.event_name != 'pull_request' || github.head_ref == 'update-flake-lock'
     needs: get-profiles
-    runs-on: macos-14
+    runs-on: macos-15
     timeout-minutes: 15
     strategy:
       fail-fast: false
@@ -403,7 +403,7 @@ jobs:
     steps:
       # Two full checkout attempts, not one: actions/checkout's own
       # submodule fetch has no retry option, and it has failed transiently
-      # on this job's macos-14 runners with a spurious TLS error on the
+      # on this job's macos-15 runners with a spurious TLS error on the
       # public gitalias submodule. A bare retried `git submodule
       # update` isn't enough here: checkout's own submodule step rewrites
       # the private config/claude submodule's git@
