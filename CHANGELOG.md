@@ -11,7 +11,13 @@ actually constitutes a release here, and
 [docs/migrating-to-v3.md](docs/migrating-to-v3.md) if you're on v2 and
 upgrading.
 
-## v5.0.0 (unreleased)
+## [v5.0.0](https://github.com/cdprice02/nix-atelier/releases/tag/v5.0.0) -- silicon
+
+2026-12-02
+
+macOS is Apple Silicon only, and a new Mac needs nothing installed by hand:
+Homebrew comes from Nix, Spotlight finds Nix-installed apps, and removing a
+cask from the list uninstalls it.
 
 x86_64-darwin is dropped, as [ADR 0002](docs/adr/0002-x86_64-darwin-is-frozen-best-effort.md)
 announced; see [ADR 0003](docs/adr/0003-intel-macs-are-dropped.md). Every

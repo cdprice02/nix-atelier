@@ -35,7 +35,7 @@ one entry under `configs`. **`username` must match your actual `$USER`** on
 the target machine: home-manager refuses to activate otherwise. See
 `templates/default/README.md` (in [nix-atelier itself](https://github.com/cdprice02/nix-atelier/blob/main/templates/default/README.md))
 for what every field accepts. Pin nix-atelier to a release tag in
-`inputs.nix-atelier.url` (`github:cdprice02/nix-atelier/v4.5.0`): the script
+`inputs.nix-atelier.url` (`github:cdprice02/nix-atelier/v5.0.0`): the script
 checks out this repo at the tag your flake pins.
 
 If you want a private overlay for a submodule this framework provisions
@@ -63,7 +63,7 @@ supported from v5 and stay on v4.6.0 (see
 a pinned tag, never `main`:
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/cdprice02/nix-atelier/v4.5.0/bootstrap.sh \
+curl -fsSL https://raw.githubusercontent.com/cdprice02/nix-atelier/v5.0.0/bootstrap.sh \
   | sh -s -- --config <name> --repo <owner/name>
 ```
 
@@ -108,7 +108,7 @@ ______________________________________________________________________
 ### Script
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/cdprice02/nix-atelier/v4.5.0/bootstrap.sh \
+curl -fsSL https://raw.githubusercontent.com/cdprice02/nix-atelier/v5.0.0/bootstrap.sh \
   | sh -s -- --config <name> --repo <owner/name>
 ```
 
@@ -187,7 +187,7 @@ then `wsl --shutdown` from Windows and reopen the distro.
 Run as your own user, not root:
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/cdprice02/nix-atelier/v4.5.0/bootstrap.sh \
+curl -fsSL https://raw.githubusercontent.com/cdprice02/nix-atelier/v5.0.0/bootstrap.sh \
   | sh -s -- --config <name> --repo <owner/name>
 ```
 
@@ -258,7 +258,7 @@ work. `git` and `curl` must already be installed.
 ### Script
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/cdprice02/nix-atelier/v4.5.0/bootstrap.sh \
+curl -fsSL https://raw.githubusercontent.com/cdprice02/nix-atelier/v5.0.0/bootstrap.sh \
   | sh -s -- --config <name> --from <path>
 ```
 
@@ -317,7 +317,7 @@ standard NixOS tool, on the target machine).
 ### Script
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/cdprice02/nix-atelier/v4.5.0/bootstrap.sh \
+curl -fsSL https://raw.githubusercontent.com/cdprice02/nix-atelier/v5.0.0/bootstrap.sh \
   | sh -s -- --config <name> --repo <owner/name>
 ```
 
