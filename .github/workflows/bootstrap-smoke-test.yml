@@ -195,6 +195,13 @@ jobs:
           purge-created: 0
           purge-primary-key: never
 
+      # cleanup = "uninstall" makes the switch remove every package the config
+      # does not list, and brew aborts that pass on a formula that no longer
+      # exists upstream. The runner image ships one (openssl@1.1), which says
+      # nothing about this repo's config, so remove it up front.
+      - name: Remove unavailable preinstalled formulae
+        run: /opt/homebrew/bin/brew uninstall --force --ignore-dependencies openssl@1.1
+
       # Runs bootstrap.sh with a real identity and a darwin config, the CI
       # equivalent of the documented `$EDITOR flake.nix` step. Nix is already
       # installed by the action above, so the script's install step takes its
@@ -239,3 +246,15 @@ jobs:
           sh -s -- --config full --from ~/my-config \
             -- --override-input nix-atelier "path:$GITHUB_WORKSPACE" \
             < "$GITHUB_WORKSPACE/bootstrap.sh"
+
+      # The switch alone proves activation exited 0; these prove the two
+      # darwin integrations actually did their work on a real system. The
+      # runner ships a hand-installed Homebrew, so this also exercises
+      # nix-homebrew's autoMigrate and a real `cleanup = "uninstall"` pass.
+      - name: Verify trampolines and Homebrew
+        run: |
+          ls -la "$HOME/Applications/Home Manager Trampolines"
+          test -d "$HOME/Applications/Home Manager Trampolines/Alacritty.app" \
+            || { echo "no Alacritty trampoline"; exit 1; }
+          /opt/homebrew/bin/brew --version
+          /opt/homebrew/bin/brew list --cask | grep -x bitwarden

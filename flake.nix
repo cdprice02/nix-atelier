@@ -26,6 +26,17 @@
       url = "github:Mic92/sops-nix";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    # darwin-only: Spotlight/Launchpad trampolines for Nix-installed apps. Its
+    # own nixpkgs is a stable release; following ours keeps a second nixpkgs
+    # out of the lock.
+    mac-app-util = {
+      url = "github:hraban/mac-app-util";
+      inputs.nixpkgs.follows = "nixpkgs";
+      inputs.treefmt-nix.follows = "treefmt-nix";
+    };
+    # darwin-only: installs and pins Homebrew itself. Declarative taps are not
+    # used (mutable taps), so the homebrew-core/cask flake inputs are omitted.
+    nix-homebrew.url = "github:zhaofengli/nix-homebrew";
     treefmt-nix = {
       url = "github:numtide/treefmt-nix";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -52,6 +63,8 @@
       caret,
       nix-index-database,
       sops-nix,
+      mac-app-util,
+      nix-homebrew,
       treefmt-nix,
       nmt,
       ...
@@ -171,6 +184,11 @@
         systems = systemsLib;
         sopsNixModule = sops-nix.homeManagerModules.sops;
         caretModule = caret.homeManagerModules.default;
+        macAppUtilModules = {
+          darwin = mac-app-util.darwinModules.default;
+          homeManager = mac-app-util.homeManagerModules.default;
+        };
+        nixHomebrewModule = nix-homebrew.darwinModules.nix-homebrew;
         featureInputModules.nix-index = [ nix-index-database.homeModules.nix-index ];
       };
       inherit (mkConfigsLib) mkProfile tiers;

@@ -29,6 +29,28 @@ Major, with a migration note:
   gone). `just switch` appends `-darwin` on macOS.
 - **Formatters:** `nix fmt` now takes its tools from rolling `nixpkgs`
   rather than the 25.05 pin, so formatter versions advance with `just update`.
+- **Homebrew cleanup is declarative again:** `homebrew.onActivation.cleanup`
+  is `"uninstall"`, so removing a formula or cask from `brews`/`casks`
+  uninstalls it on the next switch. It had been `"none"` because Homebrew 7
+  removed `brew bundle --cleanup`; current nix-darwin passes
+  `--force-cleanup` instead. Anything installed with `brew install` by hand and
+  absent from the lists is uninstalled by the next switch: add it to
+  `systemConfig.homebrew.brews`/`casks` first. A hand-installed formula
+  that Homebrew has since removed (such as `openssl@1.1`) fails the cleanup
+  pass, and with it the switch: `brew uninstall` it before switching.
+- **Homebrew is installed from Nix** through
+  [nix-homebrew](https://github.com/zhaofengli/nix-homebrew), so a new Mac needs
+  no manual Homebrew install. A Mac that already has a hand-installed Homebrew
+  is migrated on the first switch (`autoMigrate`): the Homebrew repository is
+  replaced and installed packages are kept. Taps are mutable, so `brew tap`
+  still works; it is a pinned Homebrew, not a declarative tap set.
+- **Spotlight and Launchpad find Nix-installed apps** through
+  [mac-app-util](https://github.com/hraban/mac-app-util) trampolines in
+  `~/Applications/Home Manager Trampolines` (and `/Applications/Nix Trampolines`
+  for system apps). The hand-rolled `mkalias` activation is gone.
+- **`lib.mkConfigs` inputs:** `mac-app-util` and `nix-homebrew` are new flake
+  inputs, used by darwin configs only; they reach a consumer through this
+  flake, with no change to the consumer's own `inputs`.
 - **`hm-compat.nix`:** the helpers keep their names and signatures but emit
   only the current Home Manager spellings.
 

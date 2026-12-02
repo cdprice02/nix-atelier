@@ -8,7 +8,8 @@
 # `sopsNixModule`/`caretModule` (flake inputs' own outputs, needed by
 # mkProfile.nix below, which this file imports directly rather than
 # receiving as an injected function -- the entry point owns its own
-# compositor). Identity handling (mkUser) is self-contained here: it has no
+# compositor). The darwin-only `macAppUtilModules`/`nixHomebrewModule` are
+# injected the same way and used only by the darwin builder. Identity handling (mkUser) is self-contained here: it has no
 # real dependency on flake.nix beyond a source file this module is exactly
 # as close to.
 #
@@ -23,6 +24,8 @@
   systems,
   sopsNixModule,
   caretModule,
+  macAppUtilModules,
+  nixHomebrewModule,
   featureInputModules ? { },
 }:
 let
@@ -336,6 +339,8 @@ let
             ../system/darwin.nix
             ../system/darwin-browser.nix
             entry.systemConfig
+            macAppUtilModules.darwin
+            nixHomebrewModule
           ]
           ++ featureSystemModulesFor "darwin" entry
           ++ systemModulesFor entry
@@ -348,6 +353,7 @@ let
                 useUserPackages = false;
                 backupFileExtension = "bk";
                 extraSpecialArgs = specialArgsFor entry;
+                sharedModules = [ macAppUtilModules.homeManager ];
                 users.${(userFor entry).username}.imports =
                   (mkProfile {
                     inherit (entry) system;
