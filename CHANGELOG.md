@@ -11,6 +11,21 @@ actually constitutes a release here, and
 [docs/migrating-to-v3.md](docs/migrating-to-v3.md) if you're on v2 and
 upgrading.
 
+## Unreleased
+
+tmux-sessionizer now manages sessions, not just opens them. Sessions that
+tmux-continuum restored for a host or repo no longer in the config used to
+linger forever; each open of the picker now kills detached sessions whose
+directory is gone, whose project left the search roots, or that run `ssh` for
+a removed host. Attached sessions, `main`, and scratch shells are left alone.
+
+The picker flags running sessions in tmux's own vocabulary (`*` running, `-`
+the previous session), and `ctrl-x` kills the highlighted entry's session
+(never the current one) and refreshes the list in place. The docs now credit
+the flow as an adaptation of ThePrimeagen's.
+
+Minor: no schema change.
+
 ## [v5.0.0](https://github.com/cdprice02/nix-atelier/releases/tag/v5.0.0) -- silicon
 
 2026-12-02
