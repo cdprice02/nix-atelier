@@ -28,7 +28,7 @@ let
     exec "$(${rustupBin} which --toolchain "${defaultToolchain}" rust-analyzer)" "$@"
   '';
   targets =
-    if pkgs.stdenv.isDarwin then
+    if pkgs.stdenv.hostPlatform.isDarwin then
       [
         "x86_64-apple-darwin"
         "aarch64-apple-darwin"
