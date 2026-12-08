@@ -40,13 +40,23 @@ let
   # checkout (no credentials for a private repo there), and the URL would
   # otherwise have to live in this public repo's .gitmodules. Guarded like
   # the SSH-key activation hook in base.nix: write-once, never re-clones over
-  # local changes.
+  # local changes. A failed clone is recorded rather than aborting: on a fresh
+  # machine the SSH key is often not on GitHub yet, and nothing later in
+  # activation depends on the clone. BatchMode makes a missing key or host
+  # key fail at once instead of waiting on a prompt nobody can answer.
   configRepoMods = lib.mapAttrs' (
     path: url:
     lib.nameValuePair "configRepo-${path}" (
-      lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+      lib.hm.dag.entryAfter [ "writeBoundary" "githubKnownHost" ] ''
         if [ ! -d "$HOME/${path}/.git" ]; then
-          $DRY_RUN_CMD ${pkgs.git}/bin/git clone "${url}" "$HOME/${path}"
+          GIT_SSH_COMMAND="${pkgs.openssh}/bin/ssh -o BatchMode=yes" \
+            $DRY_RUN_CMD ${pkgs.git}/bin/git clone "${url}" "$HOME/${path}" \
+            || ${
+              failures.record {
+                step = "configRepo ${path} clone";
+                detail = "ensure your SSH key is added to GitHub, then switch again";
+              }
+            }
         fi
       ''
     )
