@@ -21,6 +21,14 @@ when missing, so the first SSH clone and the private submodule fetch no
 longer stop at a host-key prompt. The clone also runs in SSH batch mode, so a
 missing key fails at once instead of waiting on a prompt.
 
+New `atelier-doctor` command, installed on every config. It reports a checkout
+that is missing, on a rev other than the one the config pins, or dirty, and
+each link into the checkout (`~/.claude`, `~/.config/nvim`, the gitalias
+include) that does not resolve: one line per problem, non-zero exit. It is
+generated from the config, so it checks what the framework actually set up;
+features declare their links in the new `atelier.doctor.checkoutLinks`, and
+further checks go in `atelier.doctor.checks`. See ADR 0004.
+
 A failed activation step now fails the switch, at the end. The native
 installers, the private submodule fetch, the rustup toolchains, ssh-keygen and
 the macOS default browser used to print a warning and let the switch exit 0,

@@ -16,6 +16,8 @@ in
     source = config.lib.file.mkOutOfStoreSymlink "${config.atelier.checkoutPath}/config/claude";
   };
 
+  atelier.doctor.checkoutLinks.claude = "${config.home.homeDirectory}/.claude";
+
   home.activation = {
     # claude-code via its own native installer, not npm or nixpkgs: it ships
     # multiple releases a week and self-updates in place (`claude update`);

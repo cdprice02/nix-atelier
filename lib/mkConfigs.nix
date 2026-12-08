@@ -27,6 +27,8 @@
   macAppUtilModules,
   nixHomebrewModule,
   featureInputModules ? { },
+  # This framework's own flake rev: what a consumer's checkout must be on.
+  rev ? null,
 }:
 let
   inherit (systems)
@@ -60,6 +62,7 @@ let
       sopsNixModule
       caretModule
       featureInputModules
+      rev
       ;
   };
   inherit (mkProfileLib) mkProfile mkSystemModules tiers;
