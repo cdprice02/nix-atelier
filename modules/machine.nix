@@ -23,6 +23,7 @@
 let
   mkNativeInstaller = import ./lib/native-installer.nix { inherit pkgs user; };
   failures = import ./lib/activation-failures.nix;
+  doctorChecks = import ../lib/doctorChecks.nix { inherit lib; };
 
   # Keyed by binary name so two entries can't collide silently.
   nativeInstallerMods = lib.listToAttrs (
@@ -174,6 +175,15 @@ in
           lib.removeAttrs config.home.activation [ "atelierFailureReport" ]
         )) failures.report;
       };
+
+    atelier.doctor.checks.native-installers = lib.mkIf (config.atelier.nativeInstallers != [ ]) (
+      doctorChecks.binaries (
+        map (spec: {
+          inherit (spec) binary;
+          path = "${config.home.homeDirectory}/.local/bin/${spec.binary}";
+        }) config.atelier.nativeInstallers
+      )
+    );
 
     home.sessionVariables = lib.mkIf (config.atelier.obsidianVault != null) {
       OBSIDIAN_VAULT = config.atelier.obsidianVault;
