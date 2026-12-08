@@ -42,7 +42,7 @@ Before opening a PR, run:
 ```sh
 just eval-all                 # fast: every profile's drvPath, no building
 just check                    # fuller: nix flake check, formatting included
-nix fmt                       # or `just fmt`: auto-fixes (nixfmt-rfc-style, statix, deadnix, mdformat)
+nix fmt                       # or `just fmt`: auto-fixes (nixfmt, statix, deadnix, mdformat)
 just precommit                # trailing whitespace, secrets scan, treefmt
 ```
 

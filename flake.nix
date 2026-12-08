@@ -344,7 +344,7 @@
       inherit (thisRepoConfigs) nixosConfigurations;
 
       # ── devShells ────────────────────────────────────────────────────────────
-      # `nix develop`: the treefmt wrapper (nixfmt-rfc-style + statix + deadnix
+      # `nix develop`: the treefmt wrapper (nixfmt + statix + deadnix
       # + mdformat, see treefmt.nix) plus pre-commit, matching
       # .pre-commit-config.yaml's single treefmt hook.
       devShells = nixpkgs.lib.genAttrs allSystems (
