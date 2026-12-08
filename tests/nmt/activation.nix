@@ -183,7 +183,7 @@ in
       assertFileContains activate '""|/nix/store/*)'
       assertFileRegex activate 'ln -sfn /nix/store/[a-z0-9]*-nodejs-24[0-9.]* "\$_fnm_default"'
       assertFileContains activate '/usr/bin/sudo -u yourusername env HOME="$HOME"'
-      assertFileContains activate "WARNING: fnm default alias failed"
+      assertFileContains activate '  - fnm default alias: switch again to retry'
     '';
   };
 }
