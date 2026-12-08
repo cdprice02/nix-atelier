@@ -29,12 +29,15 @@ generated from the config, so it checks what the framework actually set up;
 features declare their links in the new `atelier.doctor.checkoutLinks`, and
 further checks go in `atelier.doctor.checks`. See ADR 0004.
 
-`atelier-doctor --online` also asks GitHub and GitLab whether the token in
-your environment (`GITHUB_PERSONAL_ACCESS_TOKEN`, `GH_TOKEN` or
-`GITHUB_TOKEN`; `GITLAB_TOKEN`, with `GITLAB_HOST` for self-hosted) is still
-valid, and reports an expired, revoked or soon-to-expire one (within 14 days;
-`ATELIER_DOCTOR_EXPIRY_DAYS` changes that). Tokens are never printed, and a
-plain `atelier-doctor` still makes no network calls.
+`atelier-doctor` also asks GitHub, GitLab and Jira whether each token in your
+environment (`GITHUB_PERSONAL_ACCESS_TOKEN`, `GITLAB_ACCESS_TOKEN`,
+`JIRA_PAT`) is still valid, and reports an expired, revoked or soon-to-expire
+one (within 14 days; `ATELIER_DOCTOR_EXPIRY_DAYS` changes that). GitLab and
+Jira are skipped until `atelier.doctor.online.gitlab.url` /
+`.jira.url` name a host; the variable names are options too. Tokens are never
+printed. These checks are on by default; `atelier-doctor --offline` skips
+them for one run, and `atelier.doctor.online.enable = false` turns them off
+for a machine.
 
 A failed activation step now fails the switch, at the end. The native
 installers, the private submodule fetch, the rustup toolchains, ssh-keygen and

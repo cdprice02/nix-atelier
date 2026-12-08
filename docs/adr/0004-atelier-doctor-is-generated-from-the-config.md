@@ -34,9 +34,16 @@ exits non-zero if there were any, so a new check is one entry.
   has none, and the doctor then skips the rev check and says so.
 - Submodule state is ignored when judging the checkout dirty:
   `submoduleOverrides` puts submodules on a private branch on purpose.
-- A plain run never touches the network. Checks that need it go in the
-  runner's online group and run only under `--online`; the first is token
-  expiry, which only the service can report. Tokens are read from the
-  environment, handed to curl on stdin, and never printed.
+- The online checks (token validity and expiry, which only the service can
+  report) run by default, because a token that quietly expired is the failure
+  doctor exists to surface. `--offline` skips them for a run and
+  `atelier.doctor.online.enable = false` for a machine. Each service has a
+  URL and token-variable option; a service with no URL (GitLab and Jira
+  default to none, so no host is named in this public repo) or an unset
+  variable is skipped quietly. Tokens are read from the environment, handed
+  to curl on stdin, and never printed.
+- Jira's expiry comes from the PAT listing, which does not say which entry
+  is the token in use, so the soonest expiry is reported; if the listing is
+  unavailable only validity is checked.
 - A config that drops a feature (`features.exclude`) drops that feature's
   links from the doctor with it.

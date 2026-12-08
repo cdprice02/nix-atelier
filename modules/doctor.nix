@@ -28,6 +28,32 @@ in
       description = "Absolute paths that must resolve to something, keyed by a short label for the report. Feature modules add the links and includes they point into the checkout.";
     };
 
+    online = {
+      enable = lib.mkOption {
+        type = lib.types.bool;
+        default = true;
+        description = "Whether atelier-doctor asks each configured service if its token is valid and when it expires. `atelier-doctor --offline` skips these checks for one run.";
+      };
+    }
+    // lib.genAttrs [ "github" "gitlab" "jira" ] (service: {
+      url = lib.mkOption {
+        type = lib.types.nullOr lib.types.str;
+        default = if service == "github" then "https://api.github.com" else null;
+        description = "Base URL of the ${service} API, without a trailing slash. Null skips the ${service} token check.";
+      };
+      tokenVar = lib.mkOption {
+        type = lib.types.str;
+        default =
+          {
+            github = "GITHUB_PERSONAL_ACCESS_TOKEN";
+            gitlab = "GITLAB_ACCESS_TOKEN";
+            jira = "JIRA_PAT";
+          }
+          .${service};
+        description = "Environment variable holding the ${service} token (the secret name the machine exports). The check is skipped when it is unset.";
+      };
+    });
+
     checks = lib.mkOption {
       type = lib.types.attrsOf lib.types.lines;
       default = { };
@@ -39,6 +65,12 @@ in
     (mkDoctor {
       inherit (config.atelier) checkoutPath;
       inherit (config.atelier.doctor) pinnedRev checks;
+      online = {
+        inherit (config.atelier.doctor.online) enable;
+        services = {
+          inherit (config.atelier.doctor.online) github gitlab jira;
+        };
+      };
       links = config.atelier.doctor.checkoutLinks;
     })
   ];
