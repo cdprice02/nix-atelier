@@ -13,6 +13,9 @@ upgrading.
 
 ## Unreleased
 
+The tmux status line shows the date as a calendar reads it, `Dec 8 '26`, in
+place of `08-Dec-26`.
+
 A `configRepos` clone that fails (typically a fresh machine whose SSH key is
 not on GitHub yet) no longer aborts the switch: it is recorded in the shared
 failure report, so every link is still made and the switch then names the
