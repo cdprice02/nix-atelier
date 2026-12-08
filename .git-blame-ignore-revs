@@ -5,5 +5,5 @@
 # any actual logic, which would otherwise bury the real last-meaningful-change
 # commit for every line they touch.
 
-# style: reformat with treefmt (nixfmt-rfc-style + mdformat) -- #54
+# style: reformat with treefmt (nixfmt + mdformat) -- #54
 43f263066cda2be2da6336bb25dd42faf3a423da

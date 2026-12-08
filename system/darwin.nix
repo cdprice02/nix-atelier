@@ -43,6 +43,14 @@ in
 
   programs.zsh.enable = true;
 
+  # Stealth mode drops unsolicited probes (ICMP pings, closed-port replies)
+  # instead of answering them; the default firewall posture on every darwin
+  # config.
+  networking.applicationFirewall = {
+    enable = true;
+    enableStealthMode = true;
+  };
+
   # macOS ships no `timeout`, and Claude Code shells out to it often. The
   # Homebrew coreutils formula installs it only as `gtimeout` (the unprefixed
   # names live in libexec/gnubin, which would shadow every BSD tool if put on
