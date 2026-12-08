@@ -48,6 +48,7 @@
 let
   sopsFile = config.atelier.sops.file;
   secretNames = config.atelier.sops.secrets;
+  doctorChecks = import ../lib/doctorChecks.nix { inherit lib; };
   withoutSystemd = pkgs.stdenv.hostPlatform.isLinux && !config.atelier.sops.userSystemd;
 
   # The service's own Environment, so plugins and gpg still resolve. Empty
@@ -73,6 +74,11 @@ in
         # Would daemon-reload a manager that can't read this generation's
         # unit files.
         home.activation.reloadSystemd = lib.mkForce (lib.hm.dag.entryAfter [ "linkGeneration" ] "");
+      })
+      (lib.mkIf (secretNames != [ ]) {
+        atelier.doctor.checks.secrets = doctorChecks.secrets (
+          lib.genAttrs secretNames (name: config.sops.secrets.${name}.path)
+        );
       })
       {
         sops = {

@@ -48,6 +48,15 @@ let
     printf '200'
   '';
   mkDoctor = pkgs.callPackage ../lib/mkDoctor.nix { curl = stubCurl; };
+  doctorChecks = import ../lib/doctorChecks.nix { inherit (pkgs) lib; };
+  withCheck =
+    name: body:
+    doctorFor {
+      pinnedRev = null;
+      checks.${name} = body;
+    };
+  # Stands in for `defaultbrowser`: the current browser is marked with `* `.
+  fakeDefaultBrowser = pkgs.writeShellScript "defaultbrowser" "printf '  chrome\n* browser\n  safari\n'";
   doctorFor =
     {
       pinnedRev,
@@ -223,6 +232,74 @@ pkgs.runCommand "check-atelier-doctor"
       }
     }/bin/atelier-doctor 2>/dev/null
     [ ! -s "$STUB_CURL_LOG" ] || { echo "unconfigured service called curl: $(cat "$STUB_CURL_LOG")"; exit 1; }
+    # native installer binaries: present passes, absent is named
+    mkdir -p /tmp/doctor-fixture/bin
+    touch /tmp/doctor-fixture/bin/claude && chmod +x /tmp/doctor-fixture/bin/claude
+    ${
+      withCheck "claude" (
+        doctorChecks.binaries [
+          {
+            binary = "claude";
+            path = "/tmp/doctor-fixture/bin/claude";
+          }
+        ]
+      )
+    }/bin/atelier-doctor 2>/dev/null
+    expect_fail ${
+      withCheck "native-installers" (
+        doctorChecks.binaries [
+          {
+            binary = "kiro-cli";
+            path = "/tmp/doctor-fixture/bin/kiro-cli";
+          }
+        ]
+      )
+    } "native-installers: kiro-cli is not installed at /tmp/doctor-fixture/bin/kiro-cli"
+
+    # secrets: presence only, so the value must never reach the output
+    echo hunter2 > /tmp/doctor-fixture/have
+    : > /tmp/doctor-fixture/empty
+    expect_fail ${
+      withCheck "secrets" (
+        doctorChecks.secrets {
+          have = "/tmp/doctor-fixture/have";
+          gone = "/tmp/doctor-fixture/gone";
+          empty = "/tmp/doctor-fixture/empty";
+        }
+      )
+    } "secrets: secret gone is not decrypted"
+    case "$got" in *hunter2*) echo "secret value leaked: $got"; exit 1;; esac
+    case "$got" in *"secret have"*) echo "healthy secret reported: $got"; exit 1;; esac
+    case "$got" in *"secret empty"*) ;; *) echo "empty secret not reported: $got"; exit 1;; esac
+
+    # default browser: compares the handler name, not the option value
+    ${
+      withCheck "default-browser" (
+        doctorChecks.defaultBrowser {
+          tool = fakeDefaultBrowser;
+          handler = "browser";
+          browser = "duckduckgo";
+        }
+      )
+    }/bin/atelier-doctor 2>/dev/null
+    expect_fail ${
+      withCheck "default-browser" (
+        doctorChecks.defaultBrowser {
+          tool = fakeDefaultBrowser;
+          handler = "chrome";
+          browser = "chrome";
+        }
+      )
+    } "default-browser: default browser is 'browser', but this config sets chrome (chrome)"
+    expect_fail ${
+      withCheck "default-browser" (
+        doctorChecks.defaultBrowser {
+          tool = "/tmp/doctor-fixture/no-such-tool";
+          handler = "browser";
+          browser = "duckduckgo";
+        }
+      )
+    } "defaultbrowser is not installed"
 
     rm -rf /tmp/doctor-fixture
     touch $out

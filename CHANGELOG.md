@@ -39,6 +39,12 @@ printed. These checks are on by default; `atelier-doctor --offline` skips
 them for one run, and `atelier.doctor.online.enable = false` turns them off
 for a machine.
 
+`atelier-doctor` also checks that each native-installer binary (Claude Code and
+every `atelier.nativeInstallers` entry) is installed, that every secret in
+`atelier.sops.secrets` was decrypted (presence only: no value is read or
+printed), and on macOS that the default browser is the one
+`atelier.gui.defaultBrowser` selects.
+
 A failed activation step now fails the switch, at the end. The native
 installers, the private submodule fetch, the rustup toolchains, ssh-keygen and
 the macOS default browser used to print a warning and let the switch exit 0,
