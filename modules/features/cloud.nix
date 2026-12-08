@@ -21,7 +21,7 @@
       # explicitly. "file" needs no daemon/keyring, so it works identically
       # on a GUI dev machine and a headless minimal-tier machine alike.
     }
-    // lib.optionalAttrs (!pkgs.stdenv.isDarwin) {
+    // lib.optionalAttrs (!pkgs.stdenv.hostPlatform.isDarwin) {
       AWS_VAULT_BACKEND = "file";
     }
     // lib.optionalAttrs (config.atelier.aws.profile != null) {

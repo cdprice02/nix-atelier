@@ -17,6 +17,11 @@ Every darwin config now turns on the macOS application firewall with stealth
 mode, so the machine no longer answers unsolicited probes. The firewall was
 previously left off.
 
+fnm now has a `default` node alias, pointing at the pinned Node. Without one,
+every shell's fnm multishell link dangled and `node` did not resolve in a
+fresh shell. A switch creates the alias only when it is absent or already a
+store path, so a version chosen with `fnm default` is kept.
+
 tmux-sessionizer now manages sessions, not just opens them. Sessions that
 tmux-continuum restored for a host or repo no longer in the config used to
 linger forever; each open of the picker now kills detached sessions whose
@@ -28,7 +33,18 @@ the previous session), and `ctrl-x` kills the highlighted entry's session
 (never the current one) and refreshes the list in place. The docs now credit
 the flow as an adaptation of ThePrimeagen's.
 
+ssh now offers only the configured identity to every host (`IdentitiesOnly`
+was set for github.com alone), so servers that count each offered agent key
+no longer lock you out before the right one is tried.
+
 Minor: no schema change.
+
+Evaluating a config no longer prints deprecation warnings: the modules read
+`stdenv.hostPlatform.isDarwin`/`isLinux` instead of the deprecated
+`stdenv.isDarwin`/`isLinux`, and the formatter package is the renamed `nixfmt`. The tool catalog
+entry and docs follow.
+
+Patch: no schema change.
 
 ## [v5.0.0](https://github.com/cdprice02/nix-atelier/releases/tag/v5.0.0) -- silicon
 

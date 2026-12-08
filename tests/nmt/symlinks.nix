@@ -4,7 +4,7 @@
 #
 # The expected target embeds base.nix's own homeDirectory derivation
 # ("/Users/<user>" on darwin, "/home/<user>" on Linux, mkForce'd off
-# pkgs.stdenv.isDarwin, which in turn comes from the harness's `system`) --
+# pkgs.stdenv.hostPlatform.isDarwin, which in turn comes from the harness's `system`) --
 # computed here in Nix, not read from $HOME at assertion-script runtime,
 # since the build sandbox's real $HOME has no relation to the fixture's
 # declared home.homeDirectory.

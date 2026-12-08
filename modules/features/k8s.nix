@@ -21,7 +21,7 @@
   # `helm env` reports ~/Library/helm/plugins on Darwin, XDG_DATA_HOME/helm/plugins on Linux.
   home.file = {
     "${
-      if pkgs.stdenv.isDarwin then
+      if pkgs.stdenv.hostPlatform.isDarwin then
         "Library/helm/plugins/helm-diff"
       else
         ".local/share/helm/plugins/helm-diff"
