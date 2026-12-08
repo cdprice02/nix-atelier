@@ -54,6 +54,16 @@ in
   };
 
   config = {
+    # The doctor lives in the user's Home Manager config, which cannot see
+    # this module's handler, so the check is declared here beside it.
+    home-manager.users.${user.username}.atelier.doctor.checks.default-browser =
+      (import ../lib/doctorChecks.nix { inherit lib; }).defaultBrowser
+        {
+          tool = db;
+          inherit handler;
+          browser = cfg.defaultBrowser;
+        };
+
     homebrew = {
       brews = [ "defaultbrowser" ];
       casks = lib.unique (

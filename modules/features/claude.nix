@@ -7,6 +7,7 @@
 }:
 let
   mkNativeInstaller = import ../lib/native-installer.nix { inherit pkgs user; };
+  doctorChecks = import ../../lib/doctorChecks.nix { inherit lib; };
 in
 {
   # Submodule under config/ symlinked into HOME so tools find it at the
@@ -17,6 +18,12 @@ in
   };
 
   atelier.doctor.checkoutLinks.claude = "${config.home.homeDirectory}/.claude";
+  atelier.doctor.checks.claude = doctorChecks.binaries [
+    {
+      binary = "claude";
+      path = "${config.home.homeDirectory}/.local/bin/claude";
+    }
+  ];
 
   home.activation = {
     # claude-code via its own native installer, not npm or nixpkgs: it ships
