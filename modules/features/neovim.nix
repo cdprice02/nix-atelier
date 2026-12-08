@@ -60,7 +60,7 @@
     # fresh macOS with no Command Line Tools installed has no compiler for
     # tree-sitter to call; `xcode-select --install` is the fix, and it is
     # already a prerequisite for much of the surrounding toolchain.
-    ++ lib.optional pkgs.stdenv.isLinux pkgs.gcc;
+    ++ lib.optional pkgs.stdenv.hostPlatform.isLinux pkgs.gcc;
 
   # base.nix's programs.vim.defaultEditor sets EDITOR/VISUAL=vim for every
   # profile, this feature or not; override both only where Neovim is
