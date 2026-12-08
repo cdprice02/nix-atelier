@@ -33,6 +33,11 @@ the previous session), and `ctrl-x` kills the highlighted entry's session
 (never the current one) and refreshes the list in place. The docs now credit
 the flow as an adaptation of ThePrimeagen's.
 
+Fixed: the darwin default-browser step compared and passed `duckduckgo`, but
+`defaultbrowser` names DuckDuckGo `browser`, so it never matched, never set
+it, and warned on every switch. The option value stays `duckduckgo`; the
+handler name is mapped internally.
+
 ssh now offers only the configured identity to every host (`IdentitiesOnly`
 was set for github.com alone), so servers that count each offered agent key
 no longer lock you out before the right one is tried.

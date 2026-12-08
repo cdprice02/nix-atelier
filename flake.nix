@@ -673,6 +673,14 @@
               system = "aarch64-darwin";
               systemConfig.atelier.gui.defaultBrowser = "chrome";
             };
+            configs.darwin.browser-firefox = {
+              system = "aarch64-darwin";
+              systemConfig.atelier.gui.defaultBrowser = "firefox";
+            };
+            configs.darwin.browser-safari = {
+              system = "aarch64-darwin";
+              systemConfig.atelier.gui.defaultBrowser = "safari";
+            };
             configs.home.browser-x86 = {
               system = "x86_64-linux";
               withGui = true;
@@ -702,6 +710,12 @@
             && builtins.elem "google-chrome" (caskNames (browserDarwin "browser-default"))
             && builtins.elem "defaultbrowser" (map (b: b.name) (browserDarwin "browser-default").homebrew.brews)
             && (browserDarwin "browser-default").atelier.gui.defaultBrowser == "duckduckgo"
+            && (browserDarwin "browser-default").atelier.gui.defaultBrowserHandler == "browser"
+            && (browserDarwin "browser-chrome").atelier.gui.defaultBrowserHandler == "chrome"
+            && (browserDarwin "browser-firefox").atelier.gui.defaultBrowserHandler == "firefox"
+            && (browserDarwin "browser-safari").atelier.gui.defaultBrowserHandler == "safari"
+            && nixpkgs.lib.hasInfix " browser \\\n" (browserDarwin "browser-default")
+            .system.activationScripts.postActivation.text
             && !(builtins.elem "duckduckgo" (caskNames (browserDarwin "browser-chrome")))
             && builtins.elem "google-chrome" (caskNames (browserDarwin "browser-chrome"))
             && builtins.elem "google-chrome" (browserPkgNames "browser-x86")
