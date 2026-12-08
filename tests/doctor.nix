@@ -2,7 +2,52 @@
 # nmt scrubs packages, and this needs the script to actually execute.
 { pkgs }:
 let
-  mkDoctor = pkgs.callPackage ../lib/mkDoctor.nix { };
+  # Stands in for curl: the tokens below are fixtures that pick the response,
+  # so the online checks run without a network or a real token. Every call
+  # is logged, to prove a default run makes none.
+  stubCurl = pkgs.writeShellScriptBin "curl" ''
+    export PATH=${pkgs.coreutils}/bin:${pkgs.gnused}/bin
+    echo "$*" >> "$STUB_CURL_LOG"
+    headers= body= url=
+    while [ $# -gt 0 ]; do
+      case $1 in
+        -D) headers=$2; shift ;;
+        -o) body=$2; shift ;;
+        --config|--max-time|-w) shift ;;
+        -*) ;;
+        *) url=$1 ;;
+      esac
+      shift
+    done
+    token=$(sed -n 's/^header = "Authorization: Bearer \(.*\)"$/\1/p')
+    in_days() { date -d "+$1 days" +%Y-%m-%d; }
+    : > "$headers"; : > "$body"
+    case $token in
+      down) echo "curl: (6) Could not resolve host" >&2; exit 6 ;;
+      gh-dead|gl-dead) printf '401'; exit 0 ;;
+      gh-soon) echo "github-authentication-token-expiration: $(in_days 3) 00:00:00 UTC" > "$headers" ;;
+      gh-far) printf 'GitHub-Authentication-Token-Expiration: %s 00:00:00 UTC\r\n' "$(in_days 90)" > "$headers" ;;
+      gh-none) ;;
+      gl-soon) echo "{\"revoked\":false,\"expires_at\":\"$(in_days 3)\"}" > "$body" ;;
+      gl-far) echo "{\"revoked\":false,\"expires_at\":\"$(in_days 90)\"}" > "$body" ;;
+      gl-gone) echo "{\"revoked\":false,\"expires_at\":\"$(in_days -2)\"}" > "$body" ;;
+      gl-none) echo '{"revoked":false,"expires_at":null}' > "$body" ;;
+      gl-revoked) echo '{"revoked":true,"expires_at":null}' > "$body" ;;
+      jira-dead) printf '401'; exit 0 ;;
+      jira-*)
+        case $url in
+          */rest/api/2/myself) ;;
+          */rest/pat/latest/tokens)
+            case $token in
+              jira-nolist) printf '404'; exit 0 ;;
+              jira-soon) echo "[{\"expiringAt\":\"$(in_days 90)T00:00:00.000+0000\"},{\"expiringAt\":\"$(in_days 3)T00:00:00.000+0000\"}]" > "$body" ;;
+              jira-far) echo "[{\"expiringAt\":\"$(in_days 90)T00:00:00.000+0000\"},{\"expiringAt\":null}]" > "$body" ;;
+            esac ;;
+        esac ;;
+    esac
+    printf '200'
+  '';
+  mkDoctor = pkgs.callPackage ../lib/mkDoctor.nix { curl = stubCurl; };
   doctorChecks = import ../lib/doctorChecks.nix { inherit (pkgs) lib; };
   withCheck =
     name: body:
@@ -17,11 +62,45 @@ let
       pinnedRev,
       links ? { },
       checks ? { },
+      online ? onlineOn,
     }:
     mkDoctor {
       checkoutPath = "/tmp/doctor-fixture/checkout";
-      inherit pinnedRev links checks;
+      inherit
+        pinnedRev
+        links
+        checks
+        online
+        ;
     };
+  onlineOn = {
+    enable = true;
+    services = {
+      github = {
+        url = "https://github.test";
+        tokenVar = "GITHUB_PERSONAL_ACCESS_TOKEN";
+      };
+      gitlab = {
+        url = "https://gitlab.test";
+        tokenVar = "GITLAB_ACCESS_TOKEN";
+      };
+      jira = {
+        url = "https://jira.test";
+        tokenVar = "JIRA_PAT";
+      };
+    };
+  };
+  # A machine that has not named a GitLab or Jira host: those are skipped.
+  onlyGithub = onlineOn // {
+    services = onlineOn.services // {
+      gitlab = onlineOn.services.gitlab // {
+        url = null;
+      };
+      jira = onlineOn.services.jira // {
+        url = null;
+      };
+    };
+  };
   # Hash of the fixture's fixed-date empty commit, so the config can pin it.
   fixtureRev = "c3b7ee6e39b0495eb71690b88e38066f5825526b";
   noPin = doctorFor { pinnedRev = null; };
@@ -97,6 +176,62 @@ pkgs.runCommand "check-atelier-doctor"
       }
     } "extra: boom"
 
+    # Online checks run by default. Offline (a flag, or the option) makes no
+    # curl call even with every token set.
+    export STUB_CURL_LOG=$TMPDIR/curl.log
+    : > "$STUB_CURL_LOG"
+    export GITHUB_PERSONAL_ACCESS_TOKEN=gh-dead GITLAB_ACCESS_TOKEN=gl-dead JIRA_PAT=jira-dead
+    ${noPin}/bin/atelier-doctor --offline 2>/dev/null
+    ${
+      doctorFor {
+        pinnedRev = null;
+        online = onlineOn // {
+          enable = false;
+        };
+      }
+    }/bin/atelier-doctor 2>/dev/null
+    [ ! -s "$STUB_CURL_LOG" ] || { echo "offline run called curl: $(cat "$STUB_CURL_LOG")"; exit 1; }
+    unset GITHUB_PERSONAL_ACCESS_TOKEN GITLAB_ACCESS_TOKEN JIRA_PAT
+
+    online() { # <expected substring> <env assignments...>
+      want=$1; shift
+      if got=$(env "$@" ${noPin}/bin/atelier-doctor 2>&1); then
+        echo "expected failure containing '$want', but doctor passed: $got"; exit 1
+      fi
+      case "$got" in *"$want"*) ;; *) echo "missing '$want' in: $got"; exit 1;; esac
+      for secret in "$@"; do
+        case "$got" in *"''${secret#*=}"*) echo "token leaked in: $got"; exit 1;; esac
+      done
+    }
+    online_ok() {
+      env "$@" ${noPin}/bin/atelier-doctor
+    }
+
+    online "github (GITHUB_PERSONAL_ACCESS_TOKEN): expires in 2 day(s)" GITHUB_PERSONAL_ACCESS_TOKEN=gh-soon
+    online "github (GITHUB_PERSONAL_ACCESS_TOKEN): token rejected" GITHUB_PERSONAL_ACCESS_TOKEN=gh-dead
+    online "gitlab (GITLAB_ACCESS_TOKEN): expires in 2 day(s)" GITLAB_ACCESS_TOKEN=gl-soon
+    online "gitlab (GITLAB_ACCESS_TOKEN): expired on" GITLAB_ACCESS_TOKEN=gl-gone
+    online "gitlab (GITLAB_ACCESS_TOKEN): token rejected" GITLAB_ACCESS_TOKEN=gl-dead
+    online "gitlab (GITLAB_ACCESS_TOKEN): token is revoked" GITLAB_ACCESS_TOKEN=gl-revoked
+    online "jira (JIRA_PAT): token rejected" JIRA_PAT=jira-dead
+    online "jira (JIRA_PAT): expires in 2 day(s)" JIRA_PAT=jira-soon
+    online "tokens: github: could not reach" GITHUB_PERSONAL_ACCESS_TOKEN=down
+    # the warning window is adjustable
+    online "gitlab (GITLAB_ACCESS_TOKEN): expires in" GITLAB_ACCESS_TOKEN=gl-far ATELIER_DOCTOR_EXPIRY_DAYS=120
+    # healthy, never-expiring, expiry unreadable (validity only) and unconfigured all pass
+    online_ok GITHUB_PERSONAL_ACCESS_TOKEN=gh-far GITLAB_ACCESS_TOKEN=gl-far JIRA_PAT=jira-far
+    online_ok GITHUB_PERSONAL_ACCESS_TOKEN=gh-none GITLAB_ACCESS_TOKEN=gl-none
+    online_ok JIRA_PAT=jira-nolist
+    online_ok
+    # no URL, no check: a service the machine did not name is skipped even with its token set
+    : > "$STUB_CURL_LOG"
+    GITLAB_ACCESS_TOKEN=gl-dead JIRA_PAT=jira-dead ${
+      doctorFor {
+        pinnedRev = null;
+        online = onlyGithub;
+      }
+    }/bin/atelier-doctor 2>/dev/null
+    [ ! -s "$STUB_CURL_LOG" ] || { echo "unconfigured service called curl: $(cat "$STUB_CURL_LOG")"; exit 1; }
     # native installer binaries: present passes, absent is named
     mkdir -p /tmp/doctor-fixture/bin
     touch /tmp/doctor-fixture/bin/claude && chmod +x /tmp/doctor-fixture/bin/claude

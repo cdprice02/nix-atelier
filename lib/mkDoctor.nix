@@ -7,17 +7,23 @@
 # once per thing wrong. The runner prefixes the check's name, counts the
 # problems, and exits non-zero if there were any, so a new check needs no
 # plumbing beyond its body.
+#
+# `onlineChecks` are the same kind of body but ask a service over the network.
+# They run unless `online.enable` is false or the run is `--offline`.
 {
   lib,
   writeShellApplication,
   git,
   coreutils,
+  curl,
+  jq,
 }:
 {
   checkoutPath,
   pinnedRev,
   links,
   checks,
+  online,
 }:
 let
   q = lib.escapeShellArg;
@@ -70,6 +76,99 @@ let
     '';
   };
 
+  # Tokens such as GitLab personal access tokens expire whether or not they
+  # are used, and only the service knows when. Each token is read from the
+  # environment variable the machine's secrets export, sent to curl on stdin
+  # so it never appears in a process listing, and never printed. A service
+  # with no URL configured, or whose variable is unset, is not in use on this
+  # machine and is skipped quietly.
+  svc = online.services;
+  onlineChecks.tokens = ''
+    local warn_days=''${ATELIER_DOCTOR_EXPIRY_DAYS:-14}
+    local tmp status
+    tmp=$(mktemp -d)
+
+    # <label> <env var> <url>: leaves the HTTP status in $status; returns 1
+    # (after reporting) when the service could not be reached.
+    probe() {
+      local token=''${!2}
+      if ! status=$(printf 'header = "Authorization: Bearer %s"\n' "$token" \
+        | curl -sS --max-time 15 --config - -D "$tmp/headers" -o "$tmp/body" \
+          -w '%{http_code}' "$3" 2>"$tmp/err"); then
+        problem "$1: could not reach $3 ($(head -n 1 "$tmp/err"))"
+        return 1
+      fi
+    }
+
+    # <label> <env var> <expiry as date(1) reads it, or empty>
+    judge() {
+      [ -n "$3" ] || return 0
+      local at now
+      if ! at=$(date -d "$3" +%s 2>/dev/null); then
+        problem "$1 ($2): unreadable expiry '$3'"
+        return 0
+      fi
+      now=$(date +%s)
+      if [ "$at" -le "$now" ]; then
+        problem "$1 ($2): expired on $3"
+      elif [ $(((at - now) / 86400)) -lt "$warn_days" ]; then
+        problem "$1 ($2): expires in $(((at - now) / 86400)) day(s), on $3"
+      fi
+    }
+
+    # <label> <env var>: reports a status that means the token is unusable and
+    # returns 1 so the caller goes on to read the expiry only when it is not.
+    usable() {
+      if [ "$status" = 401 ]; then
+        problem "$1 ($2): token rejected (expired, revoked or invalid)"
+      elif [ "$status" != 200 ]; then
+        problem "$1 ($2): unexpected HTTP $status"
+      else
+        return 0
+      fi
+      return 1
+    }
+
+    ${lib.optionalString (svc.github.url != null) ''
+      if [ -n "''${${svc.github.tokenVar}:-}" ]; then
+        if probe github ${q svc.github.tokenVar} ${q "${svc.github.url}/user"} \
+          && usable github ${q svc.github.tokenVar}; then
+          judge github ${q svc.github.tokenVar} "$(sed -n 's/^[Gg]ithub-[Aa]uthentication-[Tt]oken-[Ee]xpiration: *//p' "$tmp/headers" | tr -d '\r')"
+        fi
+      fi
+    ''}
+    ${lib.optionalString (svc.gitlab.url != null) ''
+      if [ -n "''${${svc.gitlab.tokenVar}:-}" ]; then
+        if probe gitlab ${q svc.gitlab.tokenVar} ${q "${svc.gitlab.url}/api/v4/personal_access_tokens/self"} \
+          && usable gitlab ${q svc.gitlab.tokenVar}; then
+          if [ "$(jq -r '.revoked // false' "$tmp/body")" = true ]; then
+            problem "gitlab (${svc.gitlab.tokenVar}): token is revoked"
+          else
+            judge gitlab ${q svc.gitlab.tokenVar} "$(jq -r '.expires_at // empty' "$tmp/body")"
+          fi
+        fi
+      fi
+    ''}
+    ${lib.optionalString (svc.jira.url != null) ''
+      if [ -n "''${${svc.jira.tokenVar}:-}" ]; then
+        if probe jira ${q svc.jira.tokenVar} ${q "${svc.jira.url}/rest/api/2/myself"} \
+          && usable jira ${q svc.jira.tokenVar}; then
+          # Validity is all /myself can say. The expiry comes from the PAT
+          # listing, which does not say which entry is this token, so the
+          # soonest one is used; if the listing is unavailable (a Jira that
+          # lacks it, or a token not allowed to read it) validity is all
+          # that is reported.
+          if probe jira ${q svc.jira.tokenVar} ${q "${svc.jira.url}/rest/pat/latest/tokens"} \
+            && [ "$status" = 200 ]; then
+            judge jira ${q svc.jira.tokenVar} "$(jq -r '[.[]?.expiringAt // empty] | min // empty' "$tmp/body" 2>/dev/null || true)"
+          fi
+        fi
+      fi
+    ''}
+
+    rm -rf "$tmp"
+  '';
+
   allChecks = builtinChecks // checks;
 
   checkFunctions = lib.concatStringsSep "\n" (
@@ -77,18 +176,39 @@ let
       check_${name}() {
       ${body}
       }
-    '') allChecks
+    '') (allChecks // onlineChecks)
   );
 
   runAll = lib.concatMapStringsSep "\n" (name: "run_check ${q name}") (builtins.attrNames allChecks);
+  runOnline = lib.concatMapStringsSep "\n" (name: "run_check ${q name}") (
+    builtins.attrNames onlineChecks
+  );
 in
 writeShellApplication {
   name = "atelier-doctor";
   runtimeInputs = [
     git
     coreutils
+    curl
+    jq
   ];
   text = ''
+    online=${if online.enable then "1" else "0"}
+    for arg in "$@"; do
+      case $arg in
+        --offline) online=0 ;;
+        -h | --help)
+          echo "usage: atelier-doctor [--offline]"
+          echo "  --offline  skip the checks that ask a service whether a token is valid and when it expires"
+          exit 0
+          ;;
+        *)
+          echo "atelier-doctor: unknown argument: $arg" >&2
+          exit 2
+          ;;
+      esac
+    done
+
     problems=0
     current=""
 
@@ -105,6 +225,10 @@ writeShellApplication {
     ${checkFunctions}
 
     ${runAll}
+
+    if [ "$online" = 1 ]; then
+    ${runOnline}
+    fi
 
     if [ "$problems" -gt 0 ]; then
       echo "atelier-doctor: $problems problem(s) found" >&2

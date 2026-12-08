@@ -29,6 +29,16 @@ generated from the config, so it checks what the framework actually set up;
 features declare their links in the new `atelier.doctor.checkoutLinks`, and
 further checks go in `atelier.doctor.checks`. See ADR 0004.
 
+`atelier-doctor` also asks GitHub, GitLab and Jira whether each token in your
+environment (`GITHUB_PERSONAL_ACCESS_TOKEN`, `GITLAB_ACCESS_TOKEN`,
+`JIRA_PAT`) is still valid, and reports an expired, revoked or soon-to-expire
+one (within 14 days; `ATELIER_DOCTOR_EXPIRY_DAYS` changes that). GitLab and
+Jira are skipped until `atelier.doctor.online.gitlab.url` /
+`.jira.url` name a host; the variable names are options too. Tokens are never
+printed. These checks are on by default; `atelier-doctor --offline` skips
+them for one run, and `atelier.doctor.online.enable = false` turns them off
+for a machine.
+
 `atelier-doctor` also checks that each native-installer binary (Claude Code and
 every `atelier.nativeInstallers` entry) is installed, that every secret in
 `atelier.sops.secrets` was decrypted (presence only: no value is read or
