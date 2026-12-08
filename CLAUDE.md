@@ -19,7 +19,7 @@ Claude Code and Neovim configs are submodules under `config/`, provisioned autom
   .sops.yaml                   # Placeholder-recipient example; real one lives in your private repo
   secrets/secrets.yaml.example # Placeholder-only; real secrets.yaml lives in your private repo
   secrets.env.example          # Template for the manual ~/.config/secrets/env
-  treefmt.nix                  # nix fmt / CI formatting config: nixfmt-rfc-style, statix, deadnix, mdformat
+  treefmt.nix                  # nix fmt / CI formatting config: nixfmt, statix, deadnix, mdformat
   lib/
     mkConfigs.nix               # The consumable entry point: typed schema (lib.evalModules), per-kind builders
     systems.nix                 # The resolved pkgs/home-manager/nix-darwin
@@ -48,7 +48,7 @@ Claude Code and Neovim configs are submodules under `config/`, provisioned autom
       k8s.nix                    # kubectl, helm, helmfile
       tmux.nix                    # sole owner of tmux config, historyLimit=50000, tmux-sessionizer
       git-tools.nix               # gh, glab, difftastic, git-filter-repo, pre-commit
-      nix-tools.nix               # nixd, nixfmt-rfc-style
+      nix-tools.nix               # nixd, nixfmt
       data.nix                    # duckdb
       qmk.nix                     # qmk
       tailscale.nix               # no-op on Home Manager; real install is the system half in system/features/

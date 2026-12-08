@@ -30,6 +30,13 @@ no longer lock you out before the right one is tried.
 
 Minor: no schema change.
 
+Evaluating a config no longer prints deprecation warnings: the modules read
+`stdenv.hostPlatform.isDarwin`/`isLinux` instead of the deprecated
+`stdenv.isDarwin`/`isLinux`, and the formatter package is the renamed `nixfmt`. The tool catalog
+entry and docs follow.
+
+Patch: no schema change.
+
 ## [v5.0.0](https://github.com/cdprice02/nix-atelier/releases/tag/v5.0.0) -- silicon
 
 2026-12-02

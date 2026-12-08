@@ -2,7 +2,7 @@
 # text, which is what actually matters, rather than on which internal option
 # path (hm-compat.nix's sshBlocks) produced it.
 #
-# UseKeychain is darwin-only (base.nix gates it on pkgs.stdenv.isDarwin), so
+# UseKeychain is darwin-only (base.nix gates it on pkgs.stdenv.hostPlatform.isDarwin), so
 # `system` decides which assertions apply, the same pattern symlinks.nix
 # uses for its own darwin-conditional expected path.
 { system }:

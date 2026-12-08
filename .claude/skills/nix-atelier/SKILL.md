@@ -18,11 +18,11 @@ just eval-all           # fast: eval every profile without building
 just docs               # regenerate docs/profiles.md + docs/tools.md from Nix
 just update             # re-resolve ALL flake inputs together
 just sync               # update submodules to their tracked branch
-just fmt                # nixfmt-rfc-style + statix + deadnix + mdformat, via treefmt
+just fmt                # nixfmt + statix + deadnix + mdformat, via treefmt
 ```
 
 `just check` is the gate: it runs `nix flake check` (fully pure, no `--impure`
-anywhere in this repo), which includes `formatting` (treefmt: nixfmt-rfc-style,
+anywhere in this repo), which includes `formatting` (treefmt: nixfmt,
 statix, deadnix, mdformat) alongside the eval-time assertions below. Run it
 before proposing a change is done.
 

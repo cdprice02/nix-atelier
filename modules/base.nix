@@ -79,7 +79,7 @@ let
   # dies on any API error, including bitwarden.com's 400 "User key id is
   # already set" when another client recorded it first. Retest on bump.
   bitwarden-cli =
-    if pkgs.stdenv.isDarwin then
+    if pkgs.stdenv.hostPlatform.isDarwin then
       let
         version = "2026.8.0";
         asset = {
@@ -138,7 +138,7 @@ in
     # mkForce overrides HM's default homeDirectory derivation, which is unreliable
     # on WSL2 and non-standard Linux setups where /home may not match expectations.
     homeDirectory = lib.mkForce (
-      if pkgs.stdenv.isDarwin then "/Users/${user.username}" else "/home/${user.username}"
+      if pkgs.stdenv.hostPlatform.isDarwin then "/Users/${user.username}" else "/home/${user.username}"
     );
 
     # Runtime-tool PATH and writable install prefixes (cargo/npm/uv/bun/pixi)
@@ -373,7 +373,7 @@ in
             # trips MaxAuthTries on servers that count each offered key.
             IdentitiesOnly = true;
           }
-          // lib.optionalAttrs pkgs.stdenv.isDarwin {
+          // lib.optionalAttrs pkgs.stdenv.hostPlatform.isDarwin {
             UseKeychain = "yes";
           };
           "github.com" = {
