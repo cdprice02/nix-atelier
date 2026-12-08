@@ -13,6 +13,14 @@ upgrading.
 
 ## Unreleased
 
+A `configRepos` clone that fails (typically a fresh machine whose SSH key is
+not on GitHub yet) no longer aborts the switch: it is recorded in the shared
+failure report, so every link is still made and the switch then names the
+clone as failed. github.com's host key is now seeded into `~/.ssh/known_hosts`
+when missing, so the first SSH clone and the private submodule fetch no
+longer stop at a host-key prompt. The clone also runs in SSH batch mode, so a
+missing key fails at once instead of waiting on a prompt.
+
 New `atelier-doctor` command, installed on every config. It reports a checkout
 that is missing, on a rev other than the one the config pins, or dirty, and
 each link into the checkout (`~/.claude`, `~/.config/nvim`, the gitalias
