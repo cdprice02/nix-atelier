@@ -13,6 +13,10 @@ upgrading.
 
 ## Unreleased
 
+Every darwin config now turns on the macOS application firewall with stealth
+mode, so the machine no longer answers unsolicited probes. The firewall was
+previously left off.
+
 fnm now has a `default` node alias, pointing at the pinned Node. Without one,
 every shell's fnm multishell link dangled and `node` did not resolve in a
 fresh shell. A switch creates the alias only when it is absent or already a
