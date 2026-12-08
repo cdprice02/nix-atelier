@@ -369,13 +369,15 @@ in
           "*" = {
             IdentityFile = "~/.ssh/${user.sshKey}";
             AddKeysToAgent = "yes";
+            # Without this ssh offers every agent key to every host, which
+            # trips MaxAuthTries on servers that count each offered key.
+            IdentitiesOnly = true;
           }
           // lib.optionalAttrs pkgs.stdenv.isDarwin {
             UseKeychain = "yes";
           };
           "github.com" = {
             User = "git";
-            IdentitiesOnly = true;
           };
         }
         # Every pane of an ssh session is its own connection (see tmux.nix);

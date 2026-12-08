@@ -24,6 +24,10 @@ the previous session), and `ctrl-x` kills the highlighted entry's session
 (never the current one) and refreshes the list in place. The docs now credit
 the flow as an adaptation of ThePrimeagen's.
 
+ssh now offers only the configured identity to every host (`IdentitiesOnly`
+was set for github.com alone), so servers that count each offered agent key
+no longer lock you out before the right one is tried.
+
 Minor: no schema change.
 
 ## [v5.0.0](https://github.com/cdprice02/nix-atelier/releases/tag/v5.0.0) -- silicon
