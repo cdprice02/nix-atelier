@@ -65,7 +65,7 @@ let
       online ? onlineOn,
     }:
     mkDoctor {
-      checkoutPath = "/tmp/doctor-fixture/checkout";
+      checkoutPath = "@fixture@/checkout";
       inherit
         pinnedRev
         links
@@ -111,62 +111,68 @@ pkgs.runCommand "check-atelier-doctor"
   }
   ''
     export HOME=$TMPDIR GIT_CONFIG_GLOBAL=/dev/null
-    # Paths are baked into the script, so the fixture lives at a fixed
-    # path; darwin's sandbox shares /tmp, hence the clean slate.
-    rm -rf /tmp/doctor-fixture
-    mkdir -p /tmp/doctor-fixture
+    # Paths are baked into the script, so each doctor is built against a
+    # placeholder and run as a copy pointed at this build's own temp dir;
+    # a fixed path would outlive a failed build and collide across builds.
+    fx=$(mktemp -d "$TMPDIR/doctor-fixture.XXXXXX")
+    fixed() { # <doctor>: a copy of its script pointed at this build's fixture
+      copy=$(mktemp "$fx/doctor.XXXXXX")
+      sed "s|@fixture@|$fx|g" "$1/bin/atelier-doctor" > "$copy"
+      chmod +x "$copy"
+      echo "$copy"
+    }
 
     expect_fail() { # <doctor> <expected substring>
-      if got=$("$1"/bin/atelier-doctor 2>&1); then
+      if got=$("$(fixed "$1")" 2>&1); then
         echo "expected failure containing '$2', but doctor passed: $got"; exit 1
       fi
       case "$got" in *"$2"*) ;; *) echo "missing '$2' in: $got"; exit 1;; esac
     }
 
     # missing checkout
-    expect_fail ${noPin} "no checkout at /tmp/doctor-fixture/checkout"
+    expect_fail ${noPin} "no checkout at $fx/checkout"
 
-    git init -q /tmp/doctor-fixture/checkout
+    git init -q $fx/checkout
     export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t
     export GIT_AUTHOR_DATE="2000-01-01T00:00:00Z" GIT_COMMITTER_DATE="2000-01-01T00:00:00Z"
-    git -C /tmp/doctor-fixture/checkout commit -q --allow-empty -m one
-    [ "$(git -C /tmp/doctor-fixture/checkout rev-parse HEAD)" = "${fixtureRev}" ] \
+    git -C $fx/checkout commit -q --allow-empty -m one
+    [ "$(git -C $fx/checkout rev-parse HEAD)" = "${fixtureRev}" ] \
       || { echo "fixture commit hash moved; update fixtureRev"; exit 1; }
 
     # pinned rev matches, clean: passes
-    ${doctorFor { pinnedRev = fixtureRev; }}/bin/atelier-doctor
-    ${noPin}/bin/atelier-doctor 2>/dev/null
+    $(fixed ${doctorFor { pinnedRev = fixtureRev; }})
+    $(fixed ${noPin}) 2>/dev/null
 
     # wrong rev, naming the tag it is on
-    git -C /tmp/doctor-fixture/checkout tag v1
+    git -C $fx/checkout tag v1
     expect_fail ${
       doctorFor { pinnedRev = "0000000000000000000000000000000000000000"; }
     } "is on v1, but this config pins 0000000"
 
     # dirty
-    touch /tmp/doctor-fixture/checkout/stray
+    touch $fx/checkout/stray
     expect_fail ${noPin} "has uncommitted changes"
-    rm /tmp/doctor-fixture/checkout/stray
+    rm $fx/checkout/stray
 
     # dangling link, missing path, and a good link
-    ln -s /tmp/doctor-fixture/checkout/config/claude /tmp/doctor-fixture/dangling
-    ln -s /tmp/doctor-fixture/checkout /tmp/doctor-fixture/good
+    ln -s $fx/checkout/config/claude $fx/dangling
+    ln -s $fx/checkout $fx/good
     expect_fail ${
       doctorFor {
         pinnedRev = null;
         links = {
-          claude = "/tmp/doctor-fixture/dangling";
-          nvim = "/tmp/doctor-fixture/absent";
-          ok = "/tmp/doctor-fixture/good";
+          claude = "@fixture@/dangling";
+          nvim = "@fixture@/absent";
+          ok = "@fixture@/good";
         };
       }
-    } "claude: /tmp/doctor-fixture/dangling is a dangling link to /tmp/doctor-fixture/checkout/config/claude"
+    } "claude: $fx/dangling is a dangling link to $fx/checkout/config/claude"
     expect_fail ${
       doctorFor {
         pinnedRev = null;
-        links.nvim = "/tmp/doctor-fixture/absent";
+        links.nvim = "@fixture@/absent";
       }
-    } "nvim: /tmp/doctor-fixture/absent does not exist"
+    } "nvim: $fx/absent does not exist"
 
     # an extra check slots in and fails the run
     expect_fail ${
@@ -181,21 +187,21 @@ pkgs.runCommand "check-atelier-doctor"
     export STUB_CURL_LOG=$TMPDIR/curl.log
     : > "$STUB_CURL_LOG"
     export GITHUB_PERSONAL_ACCESS_TOKEN=gh-dead GITLAB_ACCESS_TOKEN=gl-dead JIRA_PAT=jira-dead
-    ${noPin}/bin/atelier-doctor --offline 2>/dev/null
-    ${
+    $(fixed ${noPin}) --offline 2>/dev/null
+    $(fixed ${
       doctorFor {
         pinnedRev = null;
         online = onlineOn // {
           enable = false;
         };
       }
-    }/bin/atelier-doctor 2>/dev/null
+    }) 2>/dev/null
     [ ! -s "$STUB_CURL_LOG" ] || { echo "offline run called curl: $(cat "$STUB_CURL_LOG")"; exit 1; }
     unset GITHUB_PERSONAL_ACCESS_TOKEN GITLAB_ACCESS_TOKEN JIRA_PAT
 
     online() { # <expected substring> <env assignments...>
       want=$1; shift
-      if got=$(env "$@" ${noPin}/bin/atelier-doctor 2>&1); then
+      if got=$(env "$@" $(fixed ${noPin}) 2>&1); then
         echo "expected failure containing '$want', but doctor passed: $got"; exit 1
       fi
       case "$got" in *"$want"*) ;; *) echo "missing '$want' in: $got"; exit 1;; esac
@@ -204,7 +210,7 @@ pkgs.runCommand "check-atelier-doctor"
       done
     }
     online_ok() {
-      env "$@" ${noPin}/bin/atelier-doctor
+      env "$@" $(fixed ${noPin})
     }
 
     online "github (GITHUB_PERSONAL_ACCESS_TOKEN): expires in 2 day(s)" GITHUB_PERSONAL_ACCESS_TOKEN=gh-soon
@@ -225,46 +231,46 @@ pkgs.runCommand "check-atelier-doctor"
     online_ok
     # no URL, no check: a service the machine did not name is skipped even with its token set
     : > "$STUB_CURL_LOG"
-    GITLAB_ACCESS_TOKEN=gl-dead JIRA_PAT=jira-dead ${
+    GITLAB_ACCESS_TOKEN=gl-dead JIRA_PAT=jira-dead $(fixed ${
       doctorFor {
         pinnedRev = null;
         online = onlyGithub;
       }
-    }/bin/atelier-doctor 2>/dev/null
+    }) 2>/dev/null
     [ ! -s "$STUB_CURL_LOG" ] || { echo "unconfigured service called curl: $(cat "$STUB_CURL_LOG")"; exit 1; }
     # native installer binaries: present passes, absent is named
-    mkdir -p /tmp/doctor-fixture/bin
-    touch /tmp/doctor-fixture/bin/claude && chmod +x /tmp/doctor-fixture/bin/claude
-    ${
+    mkdir -p $fx/bin
+    touch $fx/bin/claude && chmod +x $fx/bin/claude
+    $(fixed ${
       withCheck "claude" (
         doctorChecks.binaries [
           {
             binary = "claude";
-            path = "/tmp/doctor-fixture/bin/claude";
+            path = "@fixture@/bin/claude";
           }
         ]
       )
-    }/bin/atelier-doctor 2>/dev/null
+    }) 2>/dev/null
     expect_fail ${
       withCheck "native-installers" (
         doctorChecks.binaries [
           {
             binary = "kiro-cli";
-            path = "/tmp/doctor-fixture/bin/kiro-cli";
+            path = "@fixture@/bin/kiro-cli";
           }
         ]
       )
-    } "native-installers: kiro-cli is not installed at /tmp/doctor-fixture/bin/kiro-cli"
+    } "native-installers: kiro-cli is not installed at $fx/bin/kiro-cli"
 
     # secrets: presence only, so the value must never reach the output
-    echo hunter2 > /tmp/doctor-fixture/have
-    : > /tmp/doctor-fixture/empty
+    echo hunter2 > $fx/have
+    : > $fx/empty
     expect_fail ${
       withCheck "secrets" (
         doctorChecks.secrets {
-          have = "/tmp/doctor-fixture/have";
-          gone = "/tmp/doctor-fixture/gone";
-          empty = "/tmp/doctor-fixture/empty";
+          have = "@fixture@/have";
+          gone = "@fixture@/gone";
+          empty = "@fixture@/empty";
         }
       )
     } "secrets: secret gone is not decrypted"
@@ -273,7 +279,7 @@ pkgs.runCommand "check-atelier-doctor"
     case "$got" in *"secret empty"*) ;; *) echo "empty secret not reported: $got"; exit 1;; esac
 
     # default browser: compares the handler name, not the option value
-    ${
+    $(fixed ${
       withCheck "default-browser" (
         doctorChecks.defaultBrowser {
           tool = fakeDefaultBrowser;
@@ -281,7 +287,7 @@ pkgs.runCommand "check-atelier-doctor"
           browser = "duckduckgo";
         }
       )
-    }/bin/atelier-doctor 2>/dev/null
+    }) 2>/dev/null
     expect_fail ${
       withCheck "default-browser" (
         doctorChecks.defaultBrowser {
@@ -294,13 +300,12 @@ pkgs.runCommand "check-atelier-doctor"
     expect_fail ${
       withCheck "default-browser" (
         doctorChecks.defaultBrowser {
-          tool = "/tmp/doctor-fixture/no-such-tool";
+          tool = "@fixture@/no-such-tool";
           handler = "browser";
           browser = "duckduckgo";
         }
       )
     } "defaultbrowser is not installed"
 
-    rm -rf /tmp/doctor-fixture
     touch $out
   ''
