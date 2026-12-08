@@ -13,6 +13,10 @@ upgrading.
 
 ## Unreleased
 
+Every darwin config now turns on the macOS application firewall with stealth
+mode, so the machine no longer answers unsolicited probes. The firewall was
+previously left off.
+
 tmux-sessionizer now manages sessions, not just opens them. Sessions that
 tmux-continuum restored for a host or repo no longer in the config used to
 linger forever; each open of the picker now kills detached sessions whose
