@@ -282,7 +282,7 @@ in
       {
         plugin = pkgs.tmuxPlugins.resurrect;
         extraConfig = ''
-          set -g status-right "#[fg=yellow]%I:%M %p %d-%b-%y"
+          set -g status-right "#[fg=yellow]%I:%M %p %b %-d '%y"
           set -g @resurrect-capture-pane-contents 'on'
           # Added to resurrect's default list (vi, vim, nvim, man, less, ...).
           # A restore on a host whose VPN is down just leaves a shell.
