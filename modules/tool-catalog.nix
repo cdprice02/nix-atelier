@@ -658,6 +658,14 @@
       link = "[github.com/ThePrimeagen/tmux-sessionizer](https://github.com/ThePrimeagen/tmux-sessionizer)";
     }
 
+    {
+      key = "atelier-doctor";
+      matches = [ "atelier-doctor" ];
+      category = "Environment Management";
+      description = "Reports drift between this machine and its config: a checkout that is missing, off the rev the config pins, or dirty, and links into the checkout (`~/.claude`, `~/.config/nvim`, the gitalias include) that no longer resolve. One line per problem, non-zero exit if any. Generated per config from the same options that set the links up.";
+      link = "[ADR 0004](adr/0004-atelier-doctor-is-generated-from-the-config.md)";
+    }
+
     # ── Firmware ───────────────────────────────────────────────────────────
     {
       key = "qmk";

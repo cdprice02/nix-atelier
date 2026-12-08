@@ -190,6 +190,7 @@
         };
         nixHomebrewModule = nix-homebrew.darwinModules.nix-homebrew;
         featureInputModules.nix-index = [ nix-index-database.homeModules.nix-index ];
+        rev = self.rev or null;
       };
       inherit (mkConfigsLib) mkProfile tiers;
 
@@ -1129,6 +1130,10 @@
             # ${builtins.unsafeDiscardStringContext sopsInstallSecrets.drvPath}
             touch $out
           '';
+
+          # The real generated script against a throwaway checkout: one case
+          # per problem it must name, plus the clean case that must pass.
+          atelier-doctor = import ./tests/doctor.nix { inherit pkgs; };
 
           formatting = treefmtEval.${system}.config.build.check self;
         }

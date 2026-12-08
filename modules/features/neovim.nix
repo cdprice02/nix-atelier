@@ -18,6 +18,8 @@
     source = config.lib.file.mkOutOfStoreSymlink "${config.atelier.checkoutPath}/config/nvim";
   };
 
+  atelier.doctor.checkoutLinks.nvim = "${config.home.homeDirectory}/.config/nvim";
+
   home.packages =
     with pkgs;
     [
