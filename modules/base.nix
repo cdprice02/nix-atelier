@@ -212,12 +212,32 @@ in
         fi
       '';
 
+      # Pins github.com's published ed25519 host key so the first SSH clone
+      # (configRepos) and the private submodule fetch never stop at the
+      # host-key prompt on a machine that has never contacted GitHub. Pinned
+      # rather than keyscanned: a scan needs the network and trusts whatever
+      # answers. Skipped when any github.com entry exists, so a rotated key
+      # in the user's own known_hosts is never overridden.
+      githubKnownHost = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+        if [ -z "$DRY_RUN_CMD" ] && ! ${pkgs.openssh}/bin/ssh-keygen -F github.com -f "$HOME/.ssh/known_hosts" >/dev/null 2>&1; then
+          if mkdir -p "$HOME/.ssh" && chmod 700 "$HOME/.ssh" \
+            && echo 'github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl' >> "$HOME/.ssh/known_hosts"; then
+            echo "github.com added to ~/.ssh/known_hosts"
+          else
+            ${failures.record {
+              step = "github.com host key in ~/.ssh/known_hosts";
+              detail = "add it yourself (ssh-keyscan github.com), then switch again";
+            }}
+          fi
+        fi
+      '';
+
       # For each entry in atelier.submodules, wire up a private remote
       # in the corresponding config/ submodule and check out a tracking
       # branch. Idempotent: skips if the remote already exists.
       # entryAfter writeBoundary: submodule dirs must be cloned before we can add remotes.
       # atelier.submodules = { claude = "git@github.com:you/private-claude.git"; };
-      submoduleOverrides = lib.hm.dag.entryAfter [ "writeBoundary" ] (
+      submoduleOverrides = lib.hm.dag.entryAfter [ "writeBoundary" "githubKnownHost" ] (
         let
           inherit (config.atelier) submodules checkoutPath;
           git = "${pkgs.git}/bin/git";

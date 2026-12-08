@@ -43,6 +43,30 @@ in
     '';
   };
 
+  config-repo-clone-failure-is-recorded-not-fatal = {
+    nmt.description = ''
+      A failing configRepos clone (no SSH key on GitHub yet) must not abort
+      activation: it is the left side of `||` into the shared failure
+      record, and BatchMode keeps it from waiting on a prompt.
+    '';
+    nmt.script = ''
+      assertFileContains activate 'ssh -o BatchMode=yes"'
+      assertFileContains activate '  - configRepo repos/private-notes clone: ensure your SSH key is added to GitHub, then switch again'
+      assertFileContains activate 'warning: configRepo repos/private-notes clone failed'
+    '';
+  };
+
+  github-host-key-seeded-before-ssh-steps = {
+    nmt.description = ''
+      github.com's host key is written to known_hosts when absent, and
+      is declared before the clone and the private submodule fetch.
+    '';
+    nmt.script = ''
+      assertFileContains activate 'ssh-keygen -F github.com'
+      assertFileContains activate 'github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl'
+    '';
+  };
+
   kiro-cli-alias-only-when-declared = {
     nmt.description = ''
       machine.nix guards programs.{zsh,bash}.shellAliases.kiro-cli on
