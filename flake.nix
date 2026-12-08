@@ -714,7 +714,8 @@
             && (browserDarwin "browser-chrome").atelier.gui.defaultBrowserHandler == "chrome"
             && (browserDarwin "browser-firefox").atelier.gui.defaultBrowserHandler == "firefox"
             && (browserDarwin "browser-safari").atelier.gui.defaultBrowserHandler == "safari"
-            && nixpkgs.lib.hasInfix " browser \\\n" (browserDarwin "browser-default").system.activationScripts.postActivation.text
+            && nixpkgs.lib.hasInfix " browser \\\n" (browserDarwin "browser-default")
+            .system.activationScripts.postActivation.text
             && !(builtins.elem "duckduckgo" (caskNames (browserDarwin "browser-chrome")))
             && builtins.elem "google-chrome" (caskNames (browserDarwin "browser-chrome"))
             && builtins.elem "google-chrome" (browserPkgNames "browser-x86")
