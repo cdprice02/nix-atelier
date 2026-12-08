@@ -340,7 +340,7 @@ Mesh VPN client. darwin installs the standalone `tailscale-app` Homebrew cask (m
 ## Environment Management
 
 ### atelier-doctor
-Reports drift between this machine and its config: a checkout that is missing, off the rev the config pins, or dirty, and links into the checkout (`~/.claude`, `~/.config/nvim`, the gitalias include) that no longer resolve. One line per problem, non-zero exit if any. Generated per config from the same options that set the links up. [ADR 0004](adr/0004-atelier-doctor-is-generated-from-the-config.md)
+Reports drift between this machine and its config: a checkout that is missing, off the rev the config pins, or dirty, and links into the checkout (`~/.claude`, `~/.config/nvim`, the gitalias include) that no longer resolve. One line per problem, non-zero exit if any. `--online` additionally asks GitHub and GitLab whether the token in your environment is valid and warns before it expires (opt-in: a plain run never touches the network). Generated per config from the same options that set the links up. [ADR 0004](adr/0004-atelier-doctor-is-generated-from-the-config.md)
 
 ### home-manager
 Manages the entire user environment declaratively via Nix. The tool that applies this config. [nix-community.github.io/home-manager](https://nix-community.github.io/home-manager/)

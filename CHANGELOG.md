@@ -21,6 +21,13 @@ generated from the config, so it checks what the framework actually set up;
 features declare their links in the new `atelier.doctor.checkoutLinks`, and
 further checks go in `atelier.doctor.checks`. See ADR 0004.
 
+`atelier-doctor --online` also asks GitHub and GitLab whether the token in
+your environment (`GITHUB_PERSONAL_ACCESS_TOKEN`, `GH_TOKEN` or
+`GITHUB_TOKEN`; `GITLAB_TOKEN`, with `GITLAB_HOST` for self-hosted) is still
+valid, and reports an expired, revoked or soon-to-expire one (within 14 days;
+`ATELIER_DOCTOR_EXPIRY_DAYS` changes that). Tokens are never printed, and a
+plain `atelier-doctor` still makes no network calls.
+
 A failed activation step now fails the switch, at the end. The native
 installers, the private submodule fetch, the rustup toolchains, ssh-keygen and
 the macOS default browser used to print a warning and let the switch exit 0,

@@ -34,5 +34,9 @@ exits non-zero if there were any, so a new check is one entry.
   has none, and the doctor then skips the rev check and says so.
 - Submodule state is ignored when judging the checkout dirty:
   `submoduleOverrides` puts submodules on a private branch on purpose.
+- A plain run never touches the network. Checks that need it go in the
+  runner's online group and run only under `--online`; the first is token
+  expiry, which only the service can report. Tokens are read from the
+  environment, handed to curl on stdin, and never printed.
 - A config that drops a feature (`features.exclude`) drops that feature's
   links from the doctor with it.

@@ -7,11 +7,16 @@
 # once per thing wrong. The runner prefixes the check's name, counts the
 # problems, and exits non-zero if there were any, so a new check needs no
 # plumbing beyond its body.
+#
+# `onlineChecks` are the same kind of body but run only under `--online`, so
+# a default run never touches the network.
 {
   lib,
   writeShellApplication,
   git,
   coreutils,
+  curl,
+  jq,
 }:
 {
   checkoutPath,
@@ -70,6 +75,76 @@ let
     '';
   };
 
+  # Tokens such as GitLab personal access tokens expire whether or not they
+  # are used, and only the service knows when. Each token is read from the
+  # environment the shell init already sources, sent to curl on stdin so it
+  # never appears in a process listing, and never printed. An unset variable
+  # means the service is not configured here, so it is skipped.
+  onlineChecks.tokens = ''
+    local warn_days=''${ATELIER_DOCTOR_EXPIRY_DAYS:-14}
+    local tmp status
+    tmp=$(mktemp -d)
+
+    # <label> <env var> <url>: leaves the HTTP status in $status; returns 1
+    # (after reporting) when the service could not be reached.
+    probe() {
+      local token=''${!2}
+      if ! status=$(printf 'header = "Authorization: Bearer %s"\n' "$token" \
+        | curl -sS --max-time 15 --config - -D "$tmp/headers" -o "$tmp/body" \
+          -w '%{http_code}' "$3" 2>"$tmp/err"); then
+        problem "$1: could not reach $3 ($(head -n 1 "$tmp/err"))"
+        return 1
+      fi
+    }
+
+    # <label> <env var> <expiry as date(1) reads it, or empty>
+    judge() {
+      [ -n "$3" ] || return 0
+      local at now
+      if ! at=$(date -d "$3" +%s 2>/dev/null); then
+        problem "$1 ($2): unreadable expiry '$3'"
+        return 0
+      fi
+      now=$(date +%s)
+      if [ "$at" -le "$now" ]; then
+        problem "$1 ($2): expired on $3"
+      elif [ $(((at - now) / 86400)) -lt "$warn_days" ]; then
+        problem "$1 ($2): expires in $(((at - now) / 86400)) day(s), on $3"
+      fi
+    }
+
+    local var
+    for var in GITHUB_PERSONAL_ACCESS_TOKEN GH_TOKEN GITHUB_TOKEN; do
+      [ -n "''${!var:-}" ] || continue
+      if probe github "$var" "''${ATELIER_DOCTOR_GITHUB_API:-https://api.github.com}/user"; then
+        if [ "$status" = 401 ]; then
+          problem "github ($var): token rejected (expired, revoked or invalid)"
+        elif [ "$status" != 200 ]; then
+          problem "github ($var): unexpected HTTP $status"
+        else
+          judge github "$var" "$(sed -n 's/^[Gg]ithub-[Aa]uthentication-[Tt]oken-[Ee]xpiration: *//p' "$tmp/headers" | tr -d '\r')"
+        fi
+      fi
+      break
+    done
+
+    if [ -n "''${GITLAB_TOKEN:-}" ]; then
+      if probe gitlab GITLAB_TOKEN "''${GITLAB_HOST:-https://gitlab.com}/api/v4/personal_access_tokens/self"; then
+        if [ "$status" = 401 ]; then
+          problem "gitlab (GITLAB_TOKEN): token rejected (expired, revoked or invalid)"
+        elif [ "$status" != 200 ]; then
+          problem "gitlab (GITLAB_TOKEN): unexpected HTTP $status"
+        elif [ "$(jq -r '.revoked // false' "$tmp/body")" = true ]; then
+          problem "gitlab (GITLAB_TOKEN): token is revoked"
+        else
+          judge gitlab GITLAB_TOKEN "$(jq -r '.expires_at // empty' "$tmp/body")"
+        fi
+      fi
+    fi
+
+    rm -rf "$tmp"
+  '';
+
   allChecks = builtinChecks // checks;
 
   checkFunctions = lib.concatStringsSep "\n" (
@@ -77,18 +152,39 @@ let
       check_${name}() {
       ${body}
       }
-    '') allChecks
+    '') (allChecks // onlineChecks)
   );
 
   runAll = lib.concatMapStringsSep "\n" (name: "run_check ${q name}") (builtins.attrNames allChecks);
+  runOnline = lib.concatMapStringsSep "\n" (name: "run_check ${q name}") (
+    builtins.attrNames onlineChecks
+  );
 in
 writeShellApplication {
   name = "atelier-doctor";
   runtimeInputs = [
     git
     coreutils
+    curl
+    jq
   ];
   text = ''
+    online=0
+    for arg in "$@"; do
+      case $arg in
+        --online) online=1 ;;
+        -h | --help)
+          echo "usage: atelier-doctor [--online]"
+          echo "  --online  also ask each service whether its token is valid and when it expires"
+          exit 0
+          ;;
+        *)
+          echo "atelier-doctor: unknown argument: $arg" >&2
+          exit 2
+          ;;
+      esac
+    done
+
     problems=0
     current=""
 
@@ -105,6 +201,10 @@ writeShellApplication {
     ${checkFunctions}
 
     ${runAll}
+
+    if [ "$online" = 1 ]; then
+    ${runOnline}
+    fi
 
     if [ "$problems" -gt 0 ]; then
       echo "atelier-doctor: $problems problem(s) found" >&2
