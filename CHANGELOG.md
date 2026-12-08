@@ -13,6 +13,11 @@ upgrading.
 
 ## Unreleased
 
+fnm now has a `default` node alias, pointing at the pinned Node. Without one,
+every shell's fnm multishell link dangled and `node` did not resolve in a
+fresh shell. A switch creates the alias only when it is absent or already a
+store path, so a version chosen with `fnm default` is kept.
+
 tmux-sessionizer now manages sessions, not just opens them. Sessions that
 tmux-continuum restored for a host or repo no longer in the config used to
 linger forever; each open of the picker now kills detached sessions whose
