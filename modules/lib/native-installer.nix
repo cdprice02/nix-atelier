@@ -5,6 +5,7 @@
 # hand.
 { pkgs, user }:
 let
+  failures = import ./activation-failures.nix;
   # Home Manager runs activation with a hermetic PATH -- bash, coreutils,
   # diffutils, findutils, gettext, gnugrep, gnused, jq, ncurses and nix, and
   # nothing else. Neither /usr/bin nor any of env.nix's writable bin dirs are on
@@ -46,15 +47,21 @@ in
 # only bash's status, so a failed download piping nothing into a shell that
 # exits 0 would be indistinguishable from a successful install.
 #
-# A failure warns rather than aborting, so a transient network problem
-# cannot take down an otherwise-complete switch.
+# A failure is recorded rather than aborting (see activation-failures.nix), so
+# a transient network problem cannot stop the rest of the switch but is still
+# reported at its end.
 {
   binary,
   url,
 }:
 let
   run = "set -o pipefail; ${pkgs.curl}/bin/curl -fsSL ${url} | ${pkgs.bash}/bin/bash";
-  warn = "echo \"WARNING: ${binary} install failed; rerun 'just switch' to retry.\"";
+  # Not `just switch`: on a consumer machine that applies this repo's own
+  # example config, not the consumer's.
+  record = failures.record {
+    step = "${binary} native installer";
+    detail = "switch again to retry";
+  };
 in
 ''
   if [ -z "$DRY_RUN_CMD" ] && [ ! -x "$HOME/.local/bin/${binary}" ]; then
@@ -64,10 +71,10 @@ in
       # the installer never creates root-owned files in $HOME.
       /usr/bin/sudo -u ${user.username} \
         env HOME="$HOME" PATH="${installerPath}" \
-        ${pkgs.bash}/bin/bash -c '${run}' || ${warn}
+        ${pkgs.bash}/bin/bash -c '${run}' || { ${record} }
     else
       env PATH="${installerPath}" \
-        ${pkgs.bash}/bin/bash -c '${run}' || ${warn}
+        ${pkgs.bash}/bin/bash -c '${run}' || { ${record} }
     fi
   fi
 ''

@@ -26,7 +26,7 @@ in
       assertFileContains activate 'if [ -z "$DRY_RUN_CMD" ] && [ ! -x "$HOME/.local/bin/examplebin" ]; then'
       assertFileContains activate 'installing examplebin via its native installer'
       assertFileContains activate 'curl -fsSL https://example.com/install.sh'
-      assertFileContains activate 'WARNING: examplebin install failed; rerun'
+      assertFileContains activate '  - examplebin native installer: switch again to retry'
     '';
   };
 
@@ -73,6 +73,7 @@ in
       assertFileContains activate '_sm_dir="${homeDir}/.nix-atelier/config/claude"'
       assertFileContains activate 'remote add private "git@example.com:you/private-claude.git"'
       assertFileContains activate 'checkout -b work --track private/main'
+      assertFileContains activate '  - submodule claude private remote fetch: ensure your SSH key'
     '';
   };
 

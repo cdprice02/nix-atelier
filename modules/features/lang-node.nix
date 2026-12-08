@@ -4,6 +4,9 @@
   user,
   ...
 }:
+let
+  failures = import ../lib/activation-failures.nix;
+in
 {
   home.packages = with pkgs; [
     # Node ecosystem. Pinned to a major rather than the nixpkgs `nodejs`
@@ -45,9 +48,13 @@
           _fnm_as() { "$@"; }
         fi
         if [ ! -e "$_fnm_default" ] || [ -L "$_fnm_default" ]; then
-          $DRY_RUN_CMD _fnm_as mkdir -p "$_fnm_aliases"
-          $DRY_RUN_CMD _fnm_as ln -sfn ${pkgs.nodejs_24} "$_fnm_default" \
-            || echo "WARNING: fnm default alias failed; rerun 'just switch' to retry."
+          { $DRY_RUN_CMD _fnm_as mkdir -p "$_fnm_aliases" \
+            && $DRY_RUN_CMD _fnm_as ln -sfn ${pkgs.nodejs_24} "$_fnm_default"; } || {
+            ${failures.record {
+              step = "fnm default alias";
+              detail = "switch again to retry";
+            }}
+          }
         fi
         ;;
     esac

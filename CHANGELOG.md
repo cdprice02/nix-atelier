@@ -13,6 +13,16 @@ upgrading.
 
 ## Unreleased
 
+A failed activation step now fails the switch, at the end. The native
+installers, the private submodule fetch, the rustup toolchains, ssh-keygen and
+the macOS default browser used to print a warning and let the switch exit 0,
+so a broken machine looked healthy. Each now records itself in one shared
+place (`modules/lib/activation-failures.nix`); every other step still runs and
+every link is still made, then the switch exits non-zero and lists each failed
+step by name. The installer's retry advice says to switch again rather than
+`just switch`, which on a consumer machine applies this repo's own example
+config.
+
 Every darwin config now turns on the macOS application firewall with stealth
 mode, so the machine no longer answers unsolicited probes. The firewall was
 previously left off.
