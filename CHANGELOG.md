@@ -13,6 +13,16 @@ upgrading.
 
 ## Unreleased
 
+A failed activation step now fails the switch, at the end. The native
+installers, the private submodule fetch, the rustup toolchains, ssh-keygen and
+the macOS default browser used to print a warning and let the switch exit 0,
+so a broken machine looked healthy. Each now records itself in one shared
+place (`modules/lib/activation-failures.nix`); every other step still runs and
+every link is still made, then the switch exits non-zero and lists each failed
+step by name. The installer's retry advice says to switch again rather than
+`just switch`, which on a consumer machine applies this repo's own example
+config.
+
 tmux-sessionizer now manages sessions, not just opens them. Sessions that
 tmux-continuum restored for a host or repo no longer in the config used to
 linger forever; each open of the picker now kills detached sessions whose

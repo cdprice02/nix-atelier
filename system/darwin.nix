@@ -1,5 +1,18 @@
-{ pkgs, user, ... }:
 {
+  lib,
+  pkgs,
+  user,
+  ...
+}:
+let
+  failures = import ../modules/lib/activation-failures.nix;
+in
+{
+  # Late enough to follow the Home Manager activation and every step a
+  # feature or consumer module adds to postActivation, so one report covers
+  # the whole system script.
+  system.activationScripts.postActivation.text = lib.mkOrder 2000 failures.report;
+
   nix.settings.experimental-features = [
     "nix-command"
     "flakes"

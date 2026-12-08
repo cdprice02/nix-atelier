@@ -10,6 +10,7 @@ let
   # Names the Home Manager options that master renamed in one place. See
   # modules/lib/hm-compat.nix.
   compat = import ./lib/hm-compat.nix { inherit lib options; };
+  failures = import ./lib/activation-failures.nix;
 
   # The vendor scripts can't be relied on to put Nix on PATH: nix-daemon.sh
   # returns early on the exported __ETC_PROFILE_NIX_SOURCED, so a nested
@@ -189,10 +190,10 @@ in
 
     activation = {
       # entryAfter writeBoundary: ~/.ssh must exist (written by HM) before ssh-keygen runs.
-      # A failed ssh-keygen warns rather than aborting the switch: the key is
-      # a convenience nothing later in activation depends on, and Nix's
-      # ssh-keygen can't resolve users that come from the host's NSS (LDAP,
-      # sssd), since Nix's glibc never loads the host's NSS modules.
+      # A failed ssh-keygen is recorded rather than aborting the switch:
+      # nothing later in activation depends on the key, and Nix's ssh-keygen
+      # can't resolve users that come from the host's NSS (LDAP, sssd), since
+      # Nix's glibc never loads the host's NSS modules.
       sshKey = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
         if [ ! -f "$HOME/.ssh/${user.sshKey}" ]; then
           $DRY_RUN_CMD mkdir -p "$HOME/.ssh"
@@ -203,8 +204,10 @@ in
             echo "Add to GitHub: https://github.com/settings/keys"
             cat "$HOME/.ssh/${user.sshKey}.pub"
           else
-            echo "warning: could not generate ~/.ssh/${user.sshKey} (ssh-keygen failed);" >&2
-            echo "  create it yourself or symlink an existing key there, then re-run" >&2
+            ${failures.record {
+              step = "ssh-keygen for ~/.ssh/${user.sshKey}";
+              detail = "create the key yourself or symlink an existing one there, then switch again";
+            }}
           fi
         fi
       '';
@@ -229,9 +232,11 @@ in
                     || ${git} -C "$_sm_dir" checkout work
                   echo "submodule ${name}: private remote configured (${url})"
                 else
-                  echo "WARNING: submodule ${name}: fetch from private remote failed."
-                  echo "  Ensure your SSH key is added to GitHub, then rerun the switch."
                   $DRY_RUN_CMD ${git} -C "$_sm_dir" remote remove private
+                  ${failures.record {
+                    step = "submodule ${name} private remote fetch";
+                    detail = "ensure your SSH key is added to GitHub, then switch again";
+                  }}
                 fi
               fi
             fi
