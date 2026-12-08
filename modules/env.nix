@@ -38,7 +38,7 @@ in
       # write into the read-only Nix Python prefix. Use uv or an explicit venv.
       PIP_REQUIRE_VIRTUALENV = "true";
     }
-    // lib.optionalAttrs (!pkgs.stdenv.isDarwin) {
+    // lib.optionalAttrs (!pkgs.stdenv.hostPlatform.isDarwin) {
       # Nix-managed tools can't find the system CA bundle without an explicit
       # pointer. macOS uses Security.framework; Linux/WSL2 needs the env var.
       SSL_CERT_FILE = "/etc/ssl/certs/ca-certificates.crt";
