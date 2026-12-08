@@ -1,5 +1,18 @@
-{ pkgs, user, ... }:
 {
+  lib,
+  pkgs,
+  user,
+  ...
+}:
+let
+  failures = import ../modules/lib/activation-failures.nix;
+in
+{
+  # Late enough to follow the Home Manager activation and every step a
+  # feature or consumer module adds to postActivation, so one report covers
+  # the whole system script.
+  system.activationScripts.postActivation.text = lib.mkOrder 2000 failures.report;
+
   nix.settings.experimental-features = [
     "nix-command"
     "flakes"
@@ -29,6 +42,14 @@
   };
 
   programs.zsh.enable = true;
+
+  # Stealth mode drops unsolicited probes (ICMP pings, closed-port replies)
+  # instead of answering them; the default firewall posture on every darwin
+  # config.
+  networking.applicationFirewall = {
+    enable = true;
+    enableStealthMode = true;
+  };
 
   # macOS ships no `timeout`, and Claude Code shells out to it often. The
   # Homebrew coreutils formula installs it only as `gtimeout` (the unprefixed

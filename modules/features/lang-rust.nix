@@ -28,7 +28,7 @@ let
     exec "$(${rustupBin} which --toolchain "${defaultToolchain}" rust-analyzer)" "$@"
   '';
   targets =
-    if pkgs.stdenv.isDarwin then
+    if pkgs.stdenv.hostPlatform.isDarwin then
       [
         "x86_64-apple-darwin"
         "aarch64-apple-darwin"
@@ -41,7 +41,17 @@ let
   # Quoted by hand rather than with lib.escapeShellArgs, which leaves safe
   # words unquoted.
   shellWords = lib.concatMapStringsSep " " (w: "\"${w}\"");
-  warn = what: "echo \"WARNING: rustup ${what} failed; rerun 'just switch' to retry.\"";
+  failures = import ../lib/activation-failures.nix;
+  # `just switch` would apply this repo's own example config on a consumer
+  # machine, so the detail only says to switch again.
+  record =
+    what:
+    "{ ${
+      failures.record {
+        step = "rustup ${what}";
+        detail = "switch again to retry";
+      }
+    } }";
 in
 {
   # Toolchains live in ~/.rustup, outside the store, so rustup's proxies can
@@ -75,7 +85,7 @@ in
   # Install-if-missing, never update: a switch must not depend on the network
   # or pull every channel each time. Components and targets are re-added to a
   # toolchain that already exists, a no-op once they are present. Failures
-  # warn rather than abort, like mkNativeInstaller.
+  # are recorded rather than aborting, like mkNativeInstaller.
   home.activation.rustupToolchains = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
     _rustup() {
       if [ "$(id -u)" -eq 0 ]; then
@@ -91,15 +101,15 @@ in
         $DRY_RUN_CMD _rustup toolchain install "$_tc" --profile minimal \
           --component ${lib.concatStringsSep "," components} \
           --target ${lib.concatStringsSep "," targets} \
-          || ${warn "toolchain install $_tc"}
+          || ${record "toolchain install $_tc"}
       else
         $DRY_RUN_CMD _rustup component add --toolchain "$_tc" ${shellWords components} \
-          >/dev/null 2>&1 || ${warn "component add for $_tc"}
+          >/dev/null 2>&1 || ${record "component add for $_tc"}
         $DRY_RUN_CMD _rustup target add --toolchain "$_tc" ${shellWords targets} \
-          >/dev/null 2>&1 || ${warn "target add for $_tc"}
+          >/dev/null 2>&1 || ${record "target add for $_tc"}
       fi
     done
     $DRY_RUN_CMD _rustup default "${defaultToolchain}" >/dev/null \
-      || ${warn "default ${defaultToolchain}"}
+      || ${record "default ${defaultToolchain}"}
   '';
 }

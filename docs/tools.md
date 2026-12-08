@@ -144,7 +144,7 @@ Always-present fallback editor, and `$EDITOR` on profiles without the `neovim` f
 ### nixd
 Nix language server: completions, go-to-definition, and diagnostics for editing this repo's own `.nix` files. [github.com/nix-community/nixd](https://github.com/nix-community/nixd)
 
-### nixfmt-rfc-style
+### nixfmt
 The official RFC 166 Nix formatter. This repo's `nix fmt` runs it via treefmt (see treefmt.nix), alongside statix/deadnix/mdformat; also on PATH here directly for Claude Code's format-on-edit hook. [github.com/NixOS/nixfmt](https://github.com/NixOS/nixfmt)
 
 ---

@@ -278,7 +278,7 @@ precommit:
 # rfc-style + statix + deadnix + mdformat, see treefmt.nix) -- auto-fixes,
 # not just reformats: statix/deadnix apply real fixes, not only whitespace.
 [group('generate')]
-[doc('Format everything (nixfmt-rfc-style, statix, deadnix, mdformat)')]
+[doc('Format everything (nixfmt, statix, deadnix, mdformat)')]
 fmt:
     nix fmt
 

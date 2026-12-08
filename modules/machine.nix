@@ -22,6 +22,7 @@
 }:
 let
   mkNativeInstaller = import ./lib/native-installer.nix { inherit pkgs user; };
+  failures = import ./lib/activation-failures.nix;
 
   # Keyed by binary name so two entries can't collide silently.
   nativeInstallerMods = lib.listToAttrs (
@@ -153,7 +154,16 @@ in
   };
 
   config = {
-    home.activation = nativeInstallerMods // configRepoMods;
+    home.activation =
+      nativeInstallerMods
+      // configRepoMods
+      // {
+        # Ordered after every other step by naming them all, so a step added
+        # anywhere is covered without a list to keep in sync here.
+        atelierFailureReport = lib.hm.dag.entryAfter (lib.attrNames (
+          lib.removeAttrs config.home.activation [ "atelierFailureReport" ]
+        )) failures.report;
+      };
 
     home.sessionVariables = lib.mkIf (config.atelier.obsidianVault != null) {
       OBSIDIAN_VAULT = config.atelier.obsidianVault;
