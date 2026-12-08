@@ -17,6 +17,8 @@
   # feature is selected: such a module can set config just by being imported
   # (nix-index-database's turns on programs.nix-index).
   featureInputModules ? { },
+  # The framework's own flake rev, handed to atelier-doctor as the pin.
+  rev ? null,
 }:
 let
   # features.nix: name -> module path registry. core/env aren't in it:
@@ -177,6 +179,8 @@ in
           ../modules/base.nix
           ../modules/env.nix
           ../modules/machine.nix
+          ../modules/doctor.nix
+          { atelier.doctor.pinnedRev = lib.mkDefault rev; }
           sopsNixModule
           ../modules/secrets-sops.nix
           caretModule

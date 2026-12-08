@@ -13,6 +13,14 @@ upgrading.
 
 ## Unreleased
 
+New `atelier-doctor` command, installed on every config. It reports a checkout
+that is missing, on a rev other than the one the config pins, or dirty, and
+each link into the checkout (`~/.claude`, `~/.config/nvim`, the gitalias
+include) that does not resolve: one line per problem, non-zero exit. It is
+generated from the config, so it checks what the framework actually set up;
+features declare their links in the new `atelier.doctor.checkoutLinks`, and
+further checks go in `atelier.doctor.checks`. See ADR 0004.
+
 tmux-sessionizer now manages sessions, not just opens them. Sessions that
 tmux-continuum restored for a host or repo no longer in the config used to
 linger forever; each open of the picker now kills detached sessions whose

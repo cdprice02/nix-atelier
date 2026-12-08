@@ -250,6 +250,8 @@ in
     stateVersion = "25.05";
   };
 
+  atelier.doctor.checkoutLinks.gitalias = "${config.atelier.checkoutPath}/config/git/gitalias/gitalias.txt";
+
   # lib.mkMerge, not `//`: the compat helpers below return *nested* fragments
   # (programs.git.settings.user, programs.git.delta) that overlap each other's
   # parent attributes. `//` is a shallow merge, so it would silently drop the
