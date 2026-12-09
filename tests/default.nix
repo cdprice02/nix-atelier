@@ -18,6 +18,7 @@ let
     ./schema.nix
     ./features.nix
     ./gui.nix
+    ./bitwarden.nix
     ./secrets.nix
     ./env.nix
     ./native-installers.nix

@@ -46,6 +46,9 @@ let
   featureSystemModule =
     f: kind: if builtins.isAttrs f then (f.system or { }).${kind} or null else null;
 
+  # Home Manager module a feature adds only to Linux configs with a GUI.
+  featureGuiLinuxModule = f: if builtins.isAttrs f then (f.gui or { }).linux or null else null;
+
   # The single resolution of which features a config gets, shared by mkProfile
   # (Home Manager half) and mkSystemModules (system half) so the two cannot
   # disagree about tier, extra, exclude, or platform filtering.
@@ -166,6 +169,12 @@ in
           [ ]
         else if isLinux system then
           [ ../modules/gui-linux.nix ]
+          ++ lib.concatMap (
+            n:
+            lib.optional (featureGuiLinuxModule (resolveFeature n) != null) (
+              featureGuiLinuxModule (resolveFeature n)
+            )
+          ) usableNames
         else
           [ ../modules/gui-darwin.nix ];
     in

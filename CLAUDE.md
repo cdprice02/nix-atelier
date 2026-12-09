@@ -50,10 +50,12 @@ Claude Code and Neovim configs are submodules under `config/`, provisioned autom
       nix-tools.nix               # nixd, nixfmt
       data.nix                    # duckdb
       qmk.nix                     # qmk
+      bitwarden.nix               # bw CLI (prebuilt binary on darwin, pkgs/); the Linux desktop app is bitwarden-gui-linux.nix (GUI only), the darwin cask is system/features/bitwarden-darwin.nix
       tailscale.nix               # no-op on Home Manager; real install is the system half in system/features/
     gui.nix                     # Shared GUI module (packages, alacritty, vscode, difftool) and the atelier.gui.defaultBrowser option
     gui-linux.nix               # Linux GUI: obsidian, alacritty, vscode
     gui-darwin.nix               # macOS GUI: obsidian, alacritty, vscode, osxkeychain
+  pkgs/                        # Derivations nixpkgs lacks or that need a pin: bitwarden-cli-darwin.nix
   system/
     darwin.nix                 # macOS system settings + Homebrew
     nixos.nix                  # NixOS system settings; referenced by lib/mkConfigs.nix's nixos kind

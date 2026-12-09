@@ -85,9 +85,6 @@ in
     brews = [
       "coreutils"
     ];
-    # The desktop app pairs with the `bw` CLI in modules/core/packages.nix; the cask
-    # needs macOS 12 or newer.
-    casks = [ "bitwarden" ];
   };
 
   system = {

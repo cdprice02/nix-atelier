@@ -49,7 +49,6 @@ in
   home.packages = lib.unique [
     browsers.${fallbackBrowser}.package
     chosen.package
-    pkgs.bitwarden-desktop
   ];
 
   xdg.mimeApps = {

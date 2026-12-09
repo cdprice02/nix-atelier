@@ -10,7 +10,9 @@
 # silences the warning. `optIn = true` keeps a feature out of `full`, so only
 # `features.extra` selects it. `system = { darwin = <path>; nixos = <path>; }`
 # adds a nix-darwin / NixOS module for what Home Manager cannot do; a kind
-# left out gets nothing.
+# left out gets nothing. `gui = { linux = <path>; }` adds a Home Manager
+# module only to Linux configs that have a GUI; darwin GUI parts are the
+# system half's casks, since every darwin config has a GUI.
 {
   shell-tools = ./features/shell-tools.nix;
   lang-rust = ./features/lang-rust.nix;
@@ -35,6 +37,13 @@
       darwin = ../system/features/tailscale-darwin.nix;
       nixos = ../system/features/tailscale-nixos.nix;
     };
+  };
+  # The CLI everywhere; the desktop app only with a GUI: the Linux package
+  # through `gui`, the darwin cask through the system half.
+  bitwarden = {
+    module = ./features/bitwarden.nix;
+    gui.linux = ./features/bitwarden-gui-linux.nix;
+    system.darwin = ../system/features/bitwarden-darwin.nix;
   };
   # Opt-in: a weekly-moving input and a 64 to 103 MB index download per
   # update.

@@ -70,7 +70,6 @@ let
 in
 {
   default-browser = mkEvalCheck "default-browser" {
-    darwin-installs-bitwarden = builtins.elem "bitwarden" (caskNames "browser-default");
     darwin-installs-default-cask = builtins.elem "duckduckgo" (caskNames "browser-default");
     darwin-installs-chrome = builtins.elem "google-chrome" (caskNames "browser-default");
     darwin-installs-defaultbrowser-tool = builtins.elem "defaultbrowser" (
@@ -95,9 +94,6 @@ in
     linux-x86-chromium-handler = handler "browser-x86-chromium" == [ "chromium-browser.desktop" ];
     darwin-chrome-default-skips-duckduckgo = !(builtins.elem "duckduckgo" (caskNames "browser-chrome"));
     darwin-chrome-default-installs-chrome = builtins.elem "google-chrome" (caskNames "browser-chrome");
-    linux-x86-installs-bitwarden = builtins.elem "bitwarden-desktop" (pkgNames "browser-x86");
-    linux-arm-installs-bitwarden = builtins.elem "bitwarden-desktop" (pkgNames "browser-arm");
-    linux-headless-skips-bitwarden = !(builtins.elem "bitwarden-desktop" (pkgNames "browser-headless"));
     linux-x86-installs-chrome = builtins.elem "google-chrome" (pkgNames "browser-x86");
     linux-x86-handler = handler "browser-x86" == [ "google-chrome.desktop" ];
     linux-arm-installs-chromium = builtins.elem "chromium" (pkgNames "browser-arm");
