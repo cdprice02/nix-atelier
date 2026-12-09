@@ -870,9 +870,10 @@
           # secrets-sops.nix's own job -- translating atelier.sops.file/
           # .secrets into the right sops.* options -- is exactly an
           # eval-level concern, checkable directly against `.config.sops`.
+          hasSubstr = needle: haystack: builtins.match ".*${needle}.*" haystack != null;
           secretsSopsHomeDir = "/home/testuser";
           secretsSopsFixtureFile = "/absolute/path/to/laptop.yaml";
-          mkSecretsSopsEval =
+          mkSecretsSopsHome =
             atelierSops:
             (mkConfigsLib.mkConfigs {
               identity = mkConfigsTestIdentity;
@@ -880,16 +881,20 @@
                 system = "x86_64-linux";
                 extraConfig.atelier.sops = atelierSops;
               };
-            }).homeConfigurations.secrets-sops-check.config.sops;
+            }).homeConfigurations.secrets-sops-check.config;
+          mkSecretsSopsEval = atelierSops: (mkSecretsSopsHome atelierSops).sops;
 
-          # On: file set, two secret names declared.
-          secretsSopsOn = mkSecretsSopsEval {
+          # On: file set, one secret left at the default mode (file) and one
+          # opted in to export.
+          secretsSopsOnHome = mkSecretsSopsHome {
             file = secretsSopsFixtureFile;
-            secrets = [
-              "GITHUB_PERSONAL_ACCESS_TOKEN"
-              "CONTEXT7_API_KEY"
-            ];
+            secrets = {
+              GITHUB_PERSONAL_ACCESS_TOKEN.mode = "export";
+              CONTEXT7_API_KEY = { };
+            };
           };
+          secretsSopsOn = secretsSopsOnHome.sops;
+          secretsSopsOnEnv = secretsSopsOn.templates."secrets-env".content;
           secretsSopsOnOk =
             secretsSopsOn.age.keyFile == "${secretsSopsHomeDir}/.config/sops/age/keys.txt"
             && !secretsSopsOn.validateSopsFiles
@@ -901,13 +906,22 @@
               ]
             && secretsSopsOn.templates."secrets-env".path == "${secretsSopsHomeDir}/.config/secrets/env"
             && secretsSopsOn.templates."secrets-env".mode == "0400"
+            && hasSubstr "export GITHUB_PERSONAL_ACCESS_TOKEN=" secretsSopsOnEnv
+            && !(hasSubstr "CONTEXT7_API_KEY" secretsSopsOnEnv)
             &&
-              (builtins.match ".*export GITHUB_PERSONAL_ACCESS_TOKEN=.*"
-                secretsSopsOn.templates."secrets-env".content
-              ) != null
+              secretsSopsOnHome.atelier.sops.secrets.CONTEXT7_API_KEY.path
+              == "${secretsSopsOn.defaultSymlinkPath}/CONTEXT7_API_KEY"
             &&
-              (builtins.match ".*export CONTEXT7_API_KEY=.*" secretsSopsOn.templates."secrets-env".content)
-              != null;
+              secretsSopsOnHome.atelier.sops.secrets.GITHUB_PERSONAL_ACCESS_TOKEN.path
+              == secretsSopsOn.secrets.GITHUB_PERSONAL_ACCESS_TOKEN.path;
+
+          secretsSopsFileOnly = mkSecretsSopsEval {
+            file = secretsSopsFixtureFile;
+            secrets.CONTEXT7_API_KEY = { };
+          };
+          secretsSopsFileOnlyOk =
+            builtins.attrNames secretsSopsFileOnly.secrets == [ "CONTEXT7_API_KEY" ]
+            && secretsSopsFileOnly.templates."secrets-env".content == "";
 
           # Off: file unset (the module's actual on/off switch), same as
           # every real config's default. sops.secrets should be untouched by
@@ -927,7 +941,7 @@
           # oversight) rather than merely re-testing the same default state
           # secretsSopsOff already covers.
           secretsSopsOffWithSecretsDeclared = mkSecretsSopsEval {
-            secrets = [ "GITHUB_PERSONAL_ACCESS_TOKEN" ];
+            secrets.GITHUB_PERSONAL_ACCESS_TOKEN = { };
           };
           secretsSopsOffWithSecretsDeclaredOk = secretsSopsOffWithSecretsDeclared.secrets == { };
 
@@ -944,14 +958,13 @@
                 system = "x86_64-linux";
                 extraConfig.atelier.sops = {
                   file = secretsSopsFixtureFile;
-                  secrets = [ "GITHUB_PERSONAL_ACCESS_TOKEN" ];
+                  secrets.GITHUB_PERSONAL_ACCESS_TOKEN = { };
                   inherit userSystemd;
                 };
               };
             }).homeConfigurations.secrets-sops-systemd-check.config;
           secretsSopsNoSystemd = mkSecretsSopsConfig false;
           secretsSopsWithSystemd = mkSecretsSopsConfig true;
-          hasSubstr = needle: haystack: builtins.match ".*${needle}.*" haystack != null;
           secretsSopsNoSystemdOk =
             !(hasSubstr "systemctl" secretsSopsNoSystemd.home.activation.sops-nix.data)
             && hasSubstr "run " secretsSopsNoSystemd.home.activation.sops-nix.data
@@ -1149,7 +1162,11 @@
 
           secrets-sops =
             if
-              secretsSopsOnOk && secretsSopsOffOk && secretsSopsOffWithSecretsDeclaredOk && secretsSopsNoSystemdOk
+              secretsSopsOnOk
+              && secretsSopsFileOnlyOk
+              && secretsSopsOffOk
+              && secretsSopsOffWithSecretsDeclaredOk
+              && secretsSopsNoSystemdOk
             then
               pkgs.runCommand "check-secrets-sops" { } "touch $out"
             else
@@ -1157,6 +1174,7 @@
                 secrets-sops: modules/secrets-sops.nix isn't translating
                 atelier.sops.file/.secrets into sops.* the way it's supposed
                 to (on=${builtins.toJSON secretsSopsOnOk}
+                fileOnly=${builtins.toJSON secretsSopsFileOnlyOk}
                 off=${builtins.toJSON secretsSopsOffOk}
                 offWithSecretsDeclared=${builtins.toJSON secretsSopsOffWithSecretsDeclaredOk}
                 noSystemd=${builtins.toJSON secretsSopsNoSystemdOk}).

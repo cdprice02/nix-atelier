@@ -5,8 +5,9 @@
 # separate boolean -- set it via mkConfigs's per-config extraConfig.
 #
 # Generates sops.secrets and the ~/.config/secrets/env template purely from
-# atelier.sops.secrets (a list of names) and atelier.sops.file (an absolute
-# path). The framework has no opinion on what secrets anyone needs. file is
+# atelier.sops.secrets (name to mode) and atelier.sops.file (an absolute
+# path). The modes are described on the atelier.sops.secrets option. The
+# framework has no opinion on what secrets anyone needs. file is
 # deliberately a per-machine setting, not a single canonical path: if a
 # service's token genuinely differs per machine (personal laptop vs. a work
 # machine), point each machine at its own secrets.yaml with its own values
@@ -48,7 +49,10 @@
 }:
 let
   sopsFile = config.atelier.sops.file;
-  secretNames = config.atelier.sops.secrets;
+  secretNames = lib.attrNames config.atelier.sops.secrets;
+  exportedNames = lib.attrNames (
+    lib.filterAttrs (_: s: s.mode == "export") config.atelier.sops.secrets
+  );
   inherit (atelierLib) doctorChecks;
   withoutSystemd = pkgs.stdenv.hostPlatform.isLinux && !config.atelier.sops.userSystemd;
 
@@ -100,14 +104,14 @@ in
           secrets = lib.genAttrs secretNames (_: { });
 
           # Renders straight to the same path envLocalInit (core/shell.nix) already
-          # sources on every shell: nothing downstream needs to change to pick
-          # this up once atelier.sops.file is set.
+          # sources on every shell. Always rendered, empty when nothing
+          # exports, so a secret demoted from export does not linger in shells.
           templates."secrets-env" = {
             path = "${config.home.homeDirectory}/.config/secrets/env";
             mode = "0400";
             content = lib.concatMapStrings (name: ''
               export ${name}="${config.sops.placeholder.${name}}"
-            '') secretNames;
+            '') exportedNames;
           };
         };
       }

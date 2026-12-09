@@ -41,7 +41,9 @@
             # Secrets: see secrets/work.yaml.example and .sops.yaml.example.
             # atelier.sops = {
             #   file = "${self}/secrets/work.yaml";
-            #   secrets = [ "GITHUB_PERSONAL_ACCESS_TOKEN" ];
+            #   # mode "file" (default): decrypted to its own file only.
+            #   # mode "export": also exported into every shell.
+            #   secrets.GITHUB_PERSONAL_ACCESS_TOKEN.mode = "export";
             # };
           };
         };

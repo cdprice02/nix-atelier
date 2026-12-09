@@ -143,7 +143,8 @@ Two tiers, deliberately not one:
   `secrets.env.example` at the repo root is the template. `atelier.sops`
   (set via a config's `extraConfig`) is an entirely optional upgrade to
   sops-nix: point `atelier.sops.file` at your own encrypted `secrets.yaml`
-  and list the names you want decrypted in `atelier.sops.secrets`.
+  and declare the secrets you want decrypted in `atelier.sops.secrets`, each
+  `file` (the default) or `export`; the option's description defines both.
   `atelier.sops.file`'s presence is the on/off switch for the whole
   mechanism, no separate boolean, and it's deliberately a per-machine
   setting rather than one shared file, since the same secret name can carry
