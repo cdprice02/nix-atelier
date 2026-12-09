@@ -220,9 +220,10 @@ link-skills:
 # using QEMU for the aarch64-linux entry.
 #
 # The whole local validation story, formatting included: `checks` carries
-# `formatting` (treefmt: nixfmt + statix + deadnix + actionlint +
-# yamllint + mdformat, see treefmt.nix), so a green `just check` already
-# covers it; no separate lint recipe needed.
+# `pre-commit` (treefmt: nixfmt + statix + deadnix + nixf-diagnose +
+# actionlint + yamllint + mdformat, see treefmt.nix, plus the whitespace and
+# merge-conflict hooks), so a green `just check` already covers it; no
+# separate lint recipe needed.
 [group('check')]
 [doc('Full local validation (builds profiles for this system)')]
 check: flake-check
@@ -258,12 +259,9 @@ eval-all:
     total=$(( ${#linux[@]} + ${#darwin[@]} + ${#nixos[@]} ))
     echo "All $total profiles evaluated cleanly."
 
-# Wraps the run in `nix develop` because .pre-commit-config.yaml's treefmt
-# hook uses `language: system`; it resolves to whatever is on PATH, which is
-# only correct inside the devShell. Running `pre-commit run` bare either picks
-# up a different version of the tool or fails to find it, and the docs told
-# users to do exactly that (CONTRIBUTING.md, docs/bootstrap.md steps 9 and 8)
-# without mentioning the devShell.
+# Wraps the run in `nix develop` because the hook set and its tool versions
+# come from the devShell (flake.nix's preCommitFor), which also generates the
+# .pre-commit-config.yaml that `pre-commit` reads.
 [group('check')]
 [doc('Run every pre-commit hook over all files, inside the devShell')]
 precommit:

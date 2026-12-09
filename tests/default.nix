@@ -16,6 +16,7 @@ let
   };
   files = [
     ./schema.nix
+    ./options.nix
     ./features.nix
     ./gui.nix
     ./bitwarden.nix

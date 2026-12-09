@@ -12,15 +12,16 @@ _: {
   programs.nixfmt.enable = true;
   programs.statix.enable = true;
   programs.deadnix.enable = true;
+  programs.nixf-diagnose.enable = true;
   # Scoped to .github/workflows/*.yml by the module's own default includes
   # (also .gitea/.forgejo, neither present here). Nothing else in the repo
   # looks like a workflow file, so no override needed.
   programs.actionlint.enable = true;
   # Default includes (*.yaml, *.yml) cover every tracked YAML in the repo,
   # not just workflows: the ISSUE_TEMPLATE forms, dependabot.yml,
-  # .pre-commit-config.yaml, .sops.yaml. All plain, ordinary YAML with
-  # nothing workflow-specific about it, so there's no reason to scope this
-  # one down to .github/workflows the way actionlint necessarily is.
+  # .sops.yaml. All plain, ordinary YAML with nothing workflow-specific about
+  # it, so there's no reason to scope this one down to .github/workflows the
+  # way actionlint necessarily is.
   programs.yamllint = {
     enable = true;
     # Checked directly: yamllint's stock "default" ruleset flags 80-char
