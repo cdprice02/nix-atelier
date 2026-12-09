@@ -26,7 +26,7 @@ Claude Code and Neovim configs are submodules under `config/`, provisioned autom
   templates/
     default/                    # `nix flake init -t github:cdprice02/nix-atelier` scaffold: consumer flake.nix, a machine module, sops examples
   modules/
-    base.nix                   # "core", always on: shell, git, caret prompt, ssh, secrets tooling, submodule overrides
+    core/                       # always on, one job per file: shell.nix (shells, caret, vim), ssh.nix (config, key, host key, submodule overrides), git.nix (identity, ignores, delta), packages.nix (baseline tools), home.nix (username, homeDirectory, stateVersion)
     env.nix                    # Always on: PATH / writable-prefix policy for Nix-managed runtimes
     machine.nix                 # Always on: atelier.* options (aws, nativeInstallers, configRepos, sops, submodules, obsidianVault)
     features.nix                # Feature name -> module path registry; `full` tier is every key in it
@@ -71,8 +71,10 @@ Claude Code and Neovim configs are submodules under `config/`, provisioned autom
   tests/
     fixtures/                  # nixos-hardware-stub.nix: synthetic hardware-configuration.nix for build-verify only
     nmt/                       # nmt module tests; wired into `checks` via flake.nix
+  .github/actions/
+    setup-nix/                 # Composite action: Nix install + per-job store cache (callers check out first)
   .github/workflows/
-    check.yml                  # get-profiles, flake-check matrix (incl. formatting), eval-all, build matrices
+    check.yml                  # get-profiles, flake-check matrix (incl. formatting), eval-all, build matrices, ci-ok (the only required check)
     bootstrap-smoke-test.yml   # Documented bootstrap (template scaffold), from scratch, in a container
     security.yml               # gitleaks
     update-flake-lock.yml      # Weekly atomic `just update` PR
@@ -160,7 +162,7 @@ Outputs:
 - `tier`: `minimal` | `full`, both derived from `modules/features.nix` (`minimal = []`, `full = builtins.attrNames features`), so a new feature joins `full` automatically with no list to maintain
 - `withGui`: bool, auto-selects `gui-linux.nix` or `gui-darwin.nix`
 
-Every profile starts with `base.nix` + `env.nix` + `machine.nix` + `secrets-sops.nix` + caret (all always-on), then the tier's features (`userData.extraFeatures`/`features.extra` in a mkConfigs call, added) and `excludeFeatures`/`features.exclude` (subtracted), then any `extraModulePaths`/`features.extraModulePaths` entries (private, machine-specific modules outside this repo, imported by absolute path), then GUI. `homeConfigurations`/`darwinConfigurations` names for this repo's own configs are generated from tier × gui × arch in `flake.nix`, not hand-listed.
+Every profile starts with `core/*.nix` + `env.nix` + `machine.nix` + `secrets-sops.nix` + caret (all always-on), then the tier's features (`userData.extraFeatures`/`features.extra` in a mkConfigs call, added) and `excludeFeatures`/`features.exclude` (subtracted), then any `extraModulePaths`/`features.extraModulePaths` entries (private, machine-specific modules outside this repo, imported by absolute path), then GUI. `homeConfigurations`/`darwinConfigurations` names for this repo's own configs are generated from tier × gui × arch in `flake.nix`, not hand-listed.
 
 ### Secrets
 
@@ -179,9 +181,9 @@ Binary managed by Nix. Extensions and settings via GitHub Settings Sync; nothing
 
 ### SSH
 
-`programs.ssh` in `base.nix` generates `~/.ssh/config`. Key name derived from email prefix (part of `identity`). Key generated on first activation if missing.
+`programs.ssh` in `modules/core/ssh.nix` generates `~/.ssh/config`. Key name derived from email prefix (part of `identity`). Key generated on first activation if missing.
 
-`base.nix` also sets `includes = ["~/.ssh/config.d/*"]` unconditionally, so machine-specific SSH stubs (a work VPN jump host, a private GitLab instance) are unmanaged files dropped there by hand or by an `extraModulePaths` module, never a tracked file in this repo.
+`modules/core/ssh.nix` also sets `includes = ["~/.ssh/config.d/*"]` unconditionally, so machine-specific SSH stubs (a work VPN jump host, a private GitLab instance) are unmanaged files dropped there by hand or by an `extraModulePaths` module, never a tracked file in this repo.
 
 ### CA bundle env vars (Linux/WSL2 only)
 

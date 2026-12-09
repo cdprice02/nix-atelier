@@ -2,7 +2,7 @@
 # each own one symlink, none gated on anything -- all are in the default
 # full/headless fixture, so this runs against the harness's baseline instance.
 #
-# The expected target embeds base.nix's own homeDirectory derivation
+# The expected target embeds core/home.nix's own homeDirectory derivation
 # ("/Users/<user>" on darwin, "/home/<user>" on Linux, mkForce'd off
 # pkgs.stdenv.hostPlatform.isDarwin, which in turn comes from the harness's `system`) --
 # computed here in Nix, not read from $HOME at assertion-script runtime,

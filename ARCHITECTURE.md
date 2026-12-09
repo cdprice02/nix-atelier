@@ -16,7 +16,7 @@ mkProfile { tier, withGui, system, userData, featuresOverride }
 
 Every config starts from the same always-on base, regardless of `tier`:
 
-- `base.nix` -- shell init, git identity, SSH config, submodule overrides
+- `core/*.nix`: shell init, SSH config and keys, git identity, the baseline package list, home identity
 - `env.nix` -- PATH and writable-prefix policy for Nix-managed runtimes
 - `machine.nix` -- the `atelier.*` option namespace (AWS profile, native
   installers, private config repo clones, sops secrets, submodule remote
@@ -159,7 +159,7 @@ of them are written down anywhere outside code comments today:
 
 - **`caret` is always the shell prompt, with no opt-out.** It isn't a
   feature you can exclude; it's part of the always-on base, the same tier
-  as `base.nix` itself.
+  as the core modules themselves.
 - **The `full` tier runs a vendor `curl | bash` install script on first
   activation**, unconditionally, for Claude Code (`modules/features/claude.nix`)
   and for any `atelier.nativeInstallers` you declare yourself. See

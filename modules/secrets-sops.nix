@@ -43,12 +43,13 @@
   config,
   lib,
   pkgs,
+  atelierLib,
   ...
 }:
 let
   sopsFile = config.atelier.sops.file;
   secretNames = config.atelier.sops.secrets;
-  doctorChecks = import ../lib/doctorChecks.nix { inherit lib; };
+  inherit (atelierLib) doctorChecks;
   withoutSystemd = pkgs.stdenv.hostPlatform.isLinux && !config.atelier.sops.userSystemd;
 
   # The service's own Environment, so plugins and gpg still resolve. Empty
@@ -98,7 +99,7 @@ in
 
           secrets = lib.genAttrs secretNames (_: { });
 
-          # Renders straight to the same path envLocalInit (base.nix) already
+          # Renders straight to the same path envLocalInit (core/shell.nix) already
           # sources on every shell: nothing downstream needs to change to pick
           # this up once atelier.sops.file is set.
           templates."secrets-env" = {

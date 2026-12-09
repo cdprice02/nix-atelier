@@ -2,10 +2,11 @@
   lib,
   pkgs,
   user,
+  atelierLib,
   ...
 }:
 let
-  failures = import ../modules/lib/activation-failures.nix;
+  inherit (atelierLib) failures;
 in
 {
   # Late enough to follow the Home Manager activation and every step a
@@ -84,7 +85,7 @@ in
     brews = [
       "coreutils"
     ];
-    # The desktop app pairs with the `bw` CLI in modules/base.nix; the cask
+    # The desktop app pairs with the `bw` CLI in modules/core/packages.nix; the cask
     # needs macOS 12 or newer.
     casks = [ "bitwarden" ];
   };

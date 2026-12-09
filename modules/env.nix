@@ -6,7 +6,7 @@
 # write under the store and fail with EACCES. This module points each tool at a
 # writable per-user directory and puts those directories on PATH.
 #
-# Imported universally alongside base.nix (see mkProfile in flake.nix): the
+# Imported universally alongside the core modules (see mkProfile in flake.nix): the
 # variables and bin dirs are harmless on tiers that don't install the tool, and
 # PATH policy is inherently profile-wide.
 {

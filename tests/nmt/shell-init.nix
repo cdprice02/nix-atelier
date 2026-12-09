@@ -1,11 +1,11 @@
 # Per-shell init contracts: zsh, bash, and fish are deliberately
-# *not* configured identically (base.nix and lang-node.nix explain why in
+# *not* configured identically (core/shell.nix and lang-node.nix explain why in
 # prose). These pin each asymmetry as an assertion so a change to any of them
 # is a deliberate test edit, not a silent drift.
 {
   fish-omits-secrets-and-fnm = {
     nmt.description = ''
-      fish is never a login shell here (base.nix says so explicitly), so it
+      fish is never a login shell here (core/shell.nix says so explicitly), so it
       gets neither the POSIX secrets/env source nor fnm's per-shell `eval`.
       Also confirms fish keeps HM's native runtime integration for
       zoxide/fzf/direnv rather than picking up the zsh/bash static-capture
@@ -96,13 +96,12 @@
     '';
   };
 
-  no-kiro-cli-alias-without-nativeinstaller = {
+  no-installer-aliases-by-default = {
     nmt.description = ''
-      Under this instance's default fixture, atelier.nativeInstallers is
-      empty, so machine.nix's kiro-cli shellAliases guard must not fire:
-      no dangling alias for a binary nothing here installs. See
-      machine-integration.nix's kiro-cli-alias-only-when-declared for the
-      positive case, under its own fixture that actually declares kiro-cli.
+      Under this instance's default fixture only claude is a native
+      installer and it declares no aliases, so the framework adds no vendor
+      alias to the shell. See machine-integration.nix's
+      installer-aliases-only-when-declared for the positive case.
     '';
     nmt.script = ''
       assertFileNotRegex home-files/.zshrc 'kiro-cli'
