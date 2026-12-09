@@ -174,14 +174,14 @@ in
   fnm-default-alias-links-pinned-node-without-clobbering-user-choice = {
     nmt.description = ''
       lang-node.nix's fnmDefaultAlias hook: gives fnm a `default` alias that
-      points at the pinned store node (so multishell links never dangle),
+      points at the store node (so multishell links never dangle),
       rewrites only an absent or store-pointing alias, and delegates to the
       target user when run as root.
     '';
     nmt.script = ''
       assertFileContains activate '_fnm_default="$_fnm_aliases/default"'
       assertFileContains activate '""|/nix/store/*)'
-      assertFileRegex activate 'ln -sfn /nix/store/[a-z0-9]*-nodejs-24[0-9.]* "\$_fnm_default"'
+      assertFileRegex activate 'ln -sfn @nodejs-[0-9.]*@ "\$_fnm_default"'
       assertFileContains activate '/usr/bin/sudo -u yourusername env HOME="$HOME"'
       assertFileContains activate '  - fnm default alias: switch again to retry'
     '';
