@@ -36,7 +36,6 @@ Claude Code and Neovim configs are submodules under `config/`, provisioned autom
     lib/
       hm-compat.nix              # Option-name helpers for renamed home-manager options
       native-installer.nix       # Shared curl-piped-installer runner, used by claude.nix and machine.nix
-      gui-base.nix                # Shared GUI package/theme data for gui-linux.nix/gui-darwin.nix
     features/
       shell-tools.nix          # fonts, zoxide/fzf/direnv, ripgrep/bat/eza/hyperfine/etc.
       lang-rust.nix             # rustup toolchains + cargo tools
@@ -52,6 +51,7 @@ Claude Code and Neovim configs are submodules under `config/`, provisioned autom
       data.nix                    # duckdb
       qmk.nix                     # qmk
       tailscale.nix               # no-op on Home Manager; real install is the system half in system/features/
+    gui.nix                     # Shared GUI module (packages, alacritty, vscode, difftool) and the atelier.gui.defaultBrowser option
     gui-linux.nix               # Linux GUI: obsidian, alacritty, vscode
     gui-darwin.nix               # macOS GUI: obsidian, alacritty, vscode, osxkeychain
   system/

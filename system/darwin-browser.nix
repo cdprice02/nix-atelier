@@ -6,7 +6,10 @@
   ...
 }:
 let
-  cfg = config.atelier.gui;
+  # The choice is a per-Config Home Manager option (atelier.gui.defaultBrowser,
+  # modules/gui.nix); the system side only applies it, so one setting reaches
+  # both halves.
+  chosen = config.home-manager.users.${user.username}.atelier.gui.defaultBrowser;
   inherit (atelierLib) failures doctorChecks;
 
   # The cask that installs each browser (null for Safari, which ships with
@@ -27,7 +30,12 @@ let
     safari = "safari";
   };
 
-  handler = handlers.${cfg.defaultBrowser};
+  # A value darwin cannot install is rejected by an assertion in
+  # modules/gui-darwin.nix; falling back keeps the lookups below from failing
+  # first with a less helpful error.
+  browser = if casks ? ${chosen} then chosen else "duckduckgo";
+
+  handler = handlers.${browser};
 
   apps = {
     duckduckgo = "/Applications/DuckDuckGo.app";
@@ -40,20 +48,6 @@ let
   db = "${config.homebrew.prefix}/bin/defaultbrowser";
 in
 {
-  options.atelier.gui.defaultBrowser = lib.mkOption {
-    type = lib.types.enum (builtins.attrNames casks);
-    default = "duckduckgo";
-    description = "Browser macOS hands http and https links to, Its cask is installed and it is set as the default during activation. Chrome is installed whichever is chosen.";
-  };
-
-  options.atelier.gui.defaultBrowserHandler = lib.mkOption {
-    type = lib.types.str;
-    readOnly = true;
-    internal = true;
-    default = handler;
-    description = "The name `defaultbrowser` uses for the chosen browser; derived from `atelier.gui.defaultBrowser`.";
-  };
-
   config = {
     # The doctor lives in the user's Home Manager config, which cannot see
     # this module's handler, so the check is declared here beside it.
@@ -62,14 +56,13 @@ in
         {
           tool = db;
           inherit handler;
-          browser = cfg.defaultBrowser;
+          inherit browser;
         };
 
     homebrew = {
       brews = [ "defaultbrowser" ];
       casks = lib.unique (
-        lib.optional (casks.${cfg.defaultBrowser} != null) casks.${cfg.defaultBrowser}
-        ++ [ "google-chrome" ]
+        lib.optional (casks.${browser} != null) casks.${browser} ++ [ "google-chrome" ]
       );
     };
 
@@ -85,16 +78,16 @@ in
       if [ -x ${db} ]; then
         current="$(/usr/bin/sudo -u ${user.username} -H ${db} | /usr/bin/sed -n 's/^\* //p')"
         if [ "$current" != "${handler}" ]; then
-          echo "setting default browser to ${cfg.defaultBrowser}..." >&2
-          if [ -d "${apps.${cfg.defaultBrowser}}" ]; then
-            if ! /usr/bin/sudo -u ${user.username} -H ${lsregister} -f "${apps.${cfg.defaultBrowser}}"; then
-              echo "note: could not register ${cfg.defaultBrowser} with LaunchServices; setting it may fail" >&2
+          echo "setting default browser to ${browser}..." >&2
+          if [ -d "${apps.${browser}}" ]; then
+            if ! /usr/bin/sudo -u ${user.username} -H ${lsregister} -f "${apps.${browser}}"; then
+              echo "note: could not register ${browser} with LaunchServices; setting it may fail" >&2
             fi
           fi
           /usr/bin/sudo -u ${user.username} -H ${db} ${handler} \
             || {
               ${failures.record {
-                step = "default browser ${cfg.defaultBrowser}";
+                step = "default browser ${browser}";
                 detail = "switch again to retry";
               }}
             }
