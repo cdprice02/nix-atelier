@@ -179,7 +179,7 @@
       key = "neovim";
       matches = [ "neovim" ];
       category = "Editor";
-      description = "Daily-driver editor, and `\$EDITOR`/`\$VISUAL` wherever the `neovim` feature is on. Config is the `config/nvim` submodule ([cdprice02/nvim-config](https://github.com/cdprice02/nvim-config)), symlinked to `~/.config/nvim`; plugins are pinned by its own `lazy-lock.json`, while language servers and formatters come from Nix.";
+      description = "Daily-driver editor, and `\$EDITOR`/`\$VISUAL` wherever the `neovim` feature is on. Config is the pinned [cdprice02/nvim-config](https://github.com/cdprice02/nvim-config), linked to `~/.config/nvim` as the `nvim` dotfile; plugins are pinned by its own `lazy-lock.json`, while language servers and formatters come from Nix.";
       link = "[neovim.io](https://neovim.io)";
     }
     {
@@ -654,7 +654,7 @@
       key = "tmux-sessionizer";
       matches = [ "tmux-sessionizer" ];
       category = "Shell Multiplexing";
-      description = "An adaptation of ThePrimeagen's session-per-project flow (`prefix f`, or `<C-f>` in Neovim): fuzzy-pick a repo and create or switch to a tmux session named after it. Searches `\$TMUX_SESSIONIZER_DIRS` (colon-separated), defaulting to `~/repos`, this repo's own checkout plus its `config/` submodules, and every `atelier.configRepos` clone. The picker also offers `~ (home)` (the `main` session at `\$HOME`, also `prefix h`) and one entry per `atelier.tmux.sshSessions` host (a session running `ssh <host>`, which is also the session's default command, so new windows and splits connect too, over a multiplexed ssh connection); typing a name that matches nothing creates a scratch session of that name at `\$HOME`. Beyond the original it manages sessions too, in tmux's own flag vocabulary: a status column marks running sessions with `*` and the previous session with `-`, `ctrl-x` kills the highlighted entry's session (never the current one), and each open prunes detached sessions that continuum restored for a host or repo no longer in the config.";
+      description = "An adaptation of ThePrimeagen's session-per-project flow (`prefix f`, or `<C-f>` in Neovim): fuzzy-pick a repo and create or switch to a tmux session named after it. Searches `\$TMUX_SESSIONIZER_DIRS` (colon-separated), defaulting to `~/repos`. The picker also offers `~ (home)` (the `main` session at `\$HOME`, also `prefix h`) and one entry per `atelier.tmux.sshSessions` host (a session running `ssh <host>`, which is also the session's default command, so new windows and splits connect too, over a multiplexed ssh connection); typing a name that matches nothing creates a scratch session of that name at `\$HOME`. Beyond the original it manages sessions too, in tmux's own flag vocabulary: a status column marks running sessions with `*` and the previous session with `-`, `ctrl-x` kills the highlighted entry's session (never the current one), and each open prunes detached sessions that continuum restored for a host or repo no longer in the config.";
       link = "[github.com/ThePrimeagen/tmux-sessionizer](https://github.com/ThePrimeagen/tmux-sessionizer)";
     }
 
@@ -768,7 +768,7 @@
     {
       key = "gitalias";
       category = "Git";
-      description = "Large collection of git aliases (e.g. `git la` for log, `git undo`). Managed as a git submodule fork, wired in via `programs.git.includes`: not a Nix package.";
+      description = "Large collection of git aliases (e.g. `git la` for log, `git undo`). Pinned as a flake input and linked as the `gitalias` dotfile, wired in via `programs.git.includes`: not a Nix package.";
       link = "[github.com/GitAlias/gitalias](https://github.com/GitAlias/gitalias)";
     }
   ];

@@ -38,20 +38,13 @@ for what every field accepts. Pin nix-atelier to a release tag in
 `inputs.nix-atelier.url` (`github:cdprice02/nix-atelier/v5.0.0`): the script
 checks out this repo at the tag your flake pins.
 
-If you want a private overlay for a submodule this framework provisions
-(e.g. a private Claude config), set `atelier.submodules` via your config's
-`extraConfig`:
+To use your own copy of a config this framework links (e.g. a private Claude
+config), point its dotfile at a local clone via your config's `extraConfig`;
+the clone is then linked live instead of the pinned input:
 
 ```nix
-configs.home.full.extraConfig.atelier.submodules = {
-  claude = "git@github.com:youruser/your-private-claude-config.git";
-};
+configs.home.full.extraConfig.atelier.dotfiles.claude.source = "/home/you/repos/claude-config";
 ```
-
-Home Manager activation adds the `private` remote and checks out a tracking
-branch in that submodule on first `switch`, once this repo's own checkout
-exists locally too, at `atelier.checkoutPath` (default `~/.nix-atelier`; set
-it via `extraConfig` if your local clone lives elsewhere).
 
 `configs.darwin.<name>.system` is `aarch64-darwin`: Intel Macs are not
 supported from v5 and stay on v4.6.0 (see
@@ -221,8 +214,7 @@ installs single-user Nix (`--no-daemon`) instead.
    ```
 
    Clone over HTTPS: a `git@github.com:` remote needs an SSH key registered
-   with GitHub, and the first switch is what generates yours. If the checkout
-   doesn't live at `~/.nix-atelier`, set `atelier.checkoutPath` to match.
+   with GitHub, and the first switch is what generates yours.
 
 3. Apply, using the config name from your `flake.nix`:
 

@@ -37,10 +37,9 @@ in
     '';
 
     # Pins github.com's published ed25519 host key so the first SSH clone
-    # (configRepos) and the private submodule fetch never stop at the
-    # host-key prompt on a machine that has never contacted GitHub. Pinned
-    # rather than keyscanned: a scan needs the network and trusts whatever
-    # answers. Skipped when any github.com entry exists, so a rotated key
+    # never stops at the host-key prompt on a machine that has never
+    # contacted GitHub. Pinned rather than keyscanned: a scan needs the
+    # network and trusts whatever answers. Skipped when any github.com entry exists, so a rotated key
     # in the user's own known_hosts is never overridden.
     githubKnownHost = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
       if [ -z "$DRY_RUN_CMD" ] && ! ${pkgs.openssh}/bin/ssh-keygen -F github.com -f "$HOME/.ssh/known_hosts" >/dev/null 2>&1; then
@@ -55,39 +54,6 @@ in
         fi
       fi
     '';
-
-    # For each entry in atelier.submodules, wire up a private remote
-    # in the corresponding config/ submodule and check out a tracking
-    # branch. Idempotent: skips if the remote already exists.
-    # entryAfter writeBoundary: submodule dirs must be cloned before we can add remotes.
-    # atelier.submodules = { claude = "git@github.com:you/private-claude.git"; };
-    submoduleOverrides = lib.hm.dag.entryAfter [ "writeBoundary" "githubKnownHost" ] (
-      let
-        inherit (config.atelier) submodules checkoutPath;
-        git = "${pkgs.git}/bin/git";
-        mkOverride = name: url: ''
-          _sm_dir="${checkoutPath}/config/${name}"
-          if [ -e "$_sm_dir/.git" ]; then
-            _has_private=$(${git} -C "$_sm_dir" remote get-url private 2>/dev/null && echo yes || echo no)
-            if [ "$_has_private" = "no" ]; then
-              $DRY_RUN_CMD ${git} -C "$_sm_dir" remote add private "${url}"
-              if GIT_SSH="${pkgs.openssh}/bin/ssh" $DRY_RUN_CMD ${git} -C "$_sm_dir" fetch private; then
-                $DRY_RUN_CMD ${git} -C "$_sm_dir" checkout -b work --track private/main \
-                  || ${git} -C "$_sm_dir" checkout work
-                echo "submodule ${name}: private remote configured (${url})"
-              else
-                $DRY_RUN_CMD ${git} -C "$_sm_dir" remote remove private
-                ${failures.record {
-                  step = "submodule ${name} private remote fetch";
-                  detail = "ensure your SSH key is added to GitHub, then switch again";
-                }}
-              fi
-            fi
-          fi
-        '';
-      in
-      lib.concatStrings (lib.mapAttrsToList mkOverride submodules)
-    );
   };
 
   # Blocks are written in upstream ssh_config(5) directive names, which is

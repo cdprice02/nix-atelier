@@ -45,8 +45,8 @@ jobs:
   # fully-provisioned runner and never runs an activation script.
   #
   # `full` (tiers.full = builtins.attrNames features) reaches every
-  # feature-owned activation script (sshKey, submoduleOverrides,
-  # awsConfigSkeleton, claudeCode) with no extra fixture data.
+  # feature-owned activation script (sshKey, awsConfigSkeleton,
+  # claudeCode) with no extra fixture data.
   #
   # macOS gets its own sibling job below (darwin-switch-smoke-test): GitHub
   # Actions has no bare/ephemeral macOS container, and it needs sudo for a

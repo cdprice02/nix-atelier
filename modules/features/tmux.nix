@@ -10,17 +10,8 @@
   ...
 }:
 let
-  # Default search roots: ~/repos, this framework's own checkout (whose
-  # config/ submodules come along with it, see below), and every private
-  # config repo machine.nix clones (atelier.configRepos, keyed by the path
-  # under $HOME).
-  defaultRoots = lib.concatStringsSep ":" (
-    [
-      "$HOME/repos"
-      config.atelier.checkoutPath
-    ]
-    ++ map (path: "$HOME/${path}") (builtins.attrNames config.atelier.configRepos)
-  );
+  # Default search roots: where a person's clones live.
+  defaultRoots = "$HOME/repos";
 
   inherit (config.atelier.tmux) sshSessions;
 

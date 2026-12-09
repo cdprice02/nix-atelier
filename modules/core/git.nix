@@ -3,6 +3,7 @@
   options,
   lib,
   user,
+  dotfileInputs,
   ...
 }:
 let
@@ -24,7 +25,10 @@ let
       "${user.github.user}@users.noreply.github.com";
 in
 {
-  atelier.doctor.checkoutLinks.gitalias = "${config.atelier.checkoutPath}/config/git/gitalias/gitalias.txt";
+  atelier.dotfiles.gitalias = {
+    source = lib.mkDefault dotfileInputs.gitalias;
+    target = lib.mkDefault ".config/git/gitalias";
+  };
 
   # lib.mkMerge, not `//`: the compat helpers below return *nested* fragments
   # (programs.git.settings.user, programs.git.delta) that overlap each other's
@@ -40,12 +44,10 @@ in
           enable = true;
 
           includes = [
-            # self doesn't include submodule contents in the Nix store; use live
-            # path instead. Just a string here, never dereferenced by Nix itself
-            # (only by git, later, at its own runtime), so this needs no
-            # impurity at eval time regardless, unlike extraModulePaths, which
-            # really does import an out-of-store path (see modules/machine.nix).
-            { path = "${config.atelier.checkoutPath}/config/git/gitalias/gitalias.txt"; }
+            # Through the dotfile's link, so pointing its source at a local
+            # clone changes what git reads. A string git reads at its own
+            # runtime, never dereferenced by Nix.
+            { path = "${config.home.homeDirectory}/${config.atelier.dotfiles.gitalias.target}/gitalias.txt"; }
           ];
 
           ignores = [

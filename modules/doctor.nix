@@ -1,10 +1,6 @@
 # atelier-doctor, installed on every config. It is generated from the same
-# options that set the config up (checkoutPath, the feature modules' own
-# links), so what it checks cannot drift from what the framework wires.
-#
-# A feature that links into the checkout declares the link in
-# atelier.doctor.checkoutLinks beside the link itself; a new kind of check
-# goes in atelier.doctor.checks.
+# options that set the config up, so what it checks cannot drift from what
+# the framework wires. A new kind of check goes in atelier.doctor.checks.
 #
 # Scope: a check is for a fact only the running machine knows (a decrypted
 # secret, an installed binary, a token's expiry). A fact knowable at
@@ -20,18 +16,6 @@ let
 in
 {
   options.atelier.doctor = {
-    pinnedRev = lib.mkOption {
-      type = lib.types.nullOr lib.types.str;
-      default = null;
-      description = "Commit the checkout must be on. Filled from the framework's own flake input rev; null when that is unknown (a dirty tree), which skips the rev check.";
-    };
-
-    checkoutLinks = lib.mkOption {
-      type = lib.types.attrsOf lib.types.str;
-      default = { };
-      description = "Absolute paths that must resolve to something, keyed by a short label for the report. Feature modules add the links and includes they point into the checkout.";
-    };
-
     online = {
       enable = lib.mkOption {
         type = lib.types.bool;
@@ -77,15 +61,13 @@ in
 
   config.home.packages = [
     (mkDoctor {
-      inherit (config.atelier) checkoutPath;
-      inherit (config.atelier.doctor) pinnedRev checks;
+      inherit (config.atelier.doctor) checks;
       online = {
         inherit (config.atelier.doctor.online) enable;
         services = {
           inherit (config.atelier.doctor.online) github gitlab jira;
         };
       };
-      links = config.atelier.doctor.checkoutLinks;
     })
   ];
 }

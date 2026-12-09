@@ -58,6 +58,22 @@
         "type": "github"
       }
     },
+    "claude-config": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1796837736,
+        "narHash": "sha256-Jp/d6cHsOzmqUkYcGyh50d19P6IhWGIuQ5nNMuxAJNs=",
+        "owner": "cdprice02",
+        "repo": "claude-config",
+        "rev": "c9bc0e56398ac01db1a183ca263968f73efef762",
+        "type": "github"
+      },
+      "original": {
+        "owner": "cdprice02",
+        "repo": "claude-config",
+        "type": "github"
+      }
+    },
     "flake-compat": {
       "flake": false,
       "locked": {
@@ -111,6 +127,22 @@
       "original": {
         "id": "flake-utils",
         "type": "indirect"
+      }
+    },
+    "gitalias": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1786048905,
+        "narHash": "sha256-nLXqRA6iB2ng/ESeu4dmccTNMg4wYPvBYJ2MlY1ci/A=",
+        "owner": "GitAlias",
+        "repo": "gitalias",
+        "rev": "7653169af41a9fa93d6f5c5e2aedb4c7ce801840",
+        "type": "github"
+      },
+      "original": {
+        "owner": "GitAlias",
+        "repo": "gitalias",
+        "type": "github"
       }
     },
     "home-manager": {
@@ -298,9 +330,27 @@
         "url": "https://git.sr.ht/~rycee/nmt"
       }
     },
+    "nvim-config": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1790714885,
+        "narHash": "sha256-706wpvK7d7GoWD7Tyi/LD5LRuHDAksv5guEKEUXiV7Q=",
+        "owner": "cdprice02",
+        "repo": "nvim-config",
+        "rev": "ba0f9beead65250fb5628059b415c04a666d0b33",
+        "type": "github"
+      },
+      "original": {
+        "owner": "cdprice02",
+        "repo": "nvim-config",
+        "type": "github"
+      }
+    },
     "root": {
       "inputs": {
         "caret": "caret",
+        "claude-config": "claude-config",
+        "gitalias": "gitalias",
         "home-manager": "home-manager",
         "mac-app-util": "mac-app-util",
         "nix-darwin": "nix-darwin",
@@ -308,6 +358,7 @@
         "nix-index-database": "nix-index-database",
         "nixpkgs": "nixpkgs_3",
         "nmt": "nmt",
+        "nvim-config": "nvim-config",
         "sops-nix": "sops-nix",
         "treefmt-nix": "treefmt-nix_2"
       }

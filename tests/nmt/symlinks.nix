@@ -1,47 +1,28 @@
-# Out-of-store config symlinks: claude.nix and neovim.nix
-# each own one symlink, none gated on anything -- all are in the default
-# full/headless fixture, so this runs against the harness's baseline instance.
-#
-# The expected target embeds core/home.nix's own homeDirectory derivation
-# ("/Users/<user>" on darwin, "/home/<user>" on Linux, mkForce'd off
-# pkgs.stdenv.hostPlatform.isDarwin, which in turn comes from the harness's `system`) --
-# computed here in Nix, not read from $HOME at assertion-script runtime,
-# since the build sandbox's real $HOME has no relation to the fixture's
-# declared home.homeDirectory.
-{ system }:
-let
-  isDarwin = builtins.match ".*-darwin" system != null;
-  homeDir = if isDarwin then "/Users/yourusername" else "/home/yourusername";
-in
+# Dotfile links: claude.nix, neovim.nix and git.nix each declare one
+# atelier.dotfiles entry with its pinned input as the source, none gated on
+# anything, so all are in the default full/headless fixture and this runs
+# against the harness's baseline instance.
 {
-  agent-symlinks-present = {
+  dotfiles-link-pinned-inputs-by-default = {
     nmt.description = ''
-      features/claude.nix and neovim.nix each point their symlink
-      at this repo's own config/ submodules via mkOutOfStoreSymlink. Confirms
-      each resolves to the expected target rather than, say, silently pointing
-      at the Nix store (which would defeat the whole point of an
-      out-of-store symlink for a git-managed tool config).
+      With no override each entry links its pinned flake input straight from
+      the Nix store (no out-of-store hop): a fresh Config needs no clone and
+      no SSH key. Each target is read through the link, which proves it
+      resolves to the input's real content rather than a dangling path.
     '';
     nmt.script = ''
-      # mkOutOfStoreSymlink is two hops: home-files/.claude -> a Nix-store
-      # "hm_claude" symlink -> the real out-of-store target, which doesn't
-      # exist on disk in this sandbox (no /Users/yourusername here). Plain
-      # `readlink` just reads a symlink's text target with no existence
-      # requirement, unlike `readlink -f` (GNU: all but the last path
-      # component must exist) -- two single-hop reads instead of a
-      # canonicalizing one.
       assertLinkExists home-files/.claude
-      hop1="$(readlink "$(_abs home-files/.claude)")"
-      target="$(readlink "$hop1")"
-      [[ "$target" == "${homeDir}/.nix-atelier/config/claude" ]] \
-        || fail ".claude should resolve to ${homeDir}/.nix-atelier/config/claude, got: $target (via $hop1)"
+      [[ "$(readlink "$(_abs home-files/.claude)")" == /nix/store/* ]] \
+        || fail ".claude should link into the Nix store, got: $(readlink "$(_abs home-files/.claude)")"
+      assertFileExists home-files/.claude/settings.json
 
-      # features/neovim.nix: same pattern, one directory deeper in HOME.
       assertLinkExists home-files/.config/nvim
-      hop1="$(readlink "$(_abs home-files/.config/nvim)")"
-      target="$(readlink "$hop1")"
-      [[ "$target" == "${homeDir}/.nix-atelier/config/nvim" ]] \
-        || fail ".config/nvim should resolve to ${homeDir}/.nix-atelier/config/nvim, got: $target (via $hop1)"
+      [[ "$(readlink "$(_abs home-files/.config/nvim)")" == /nix/store/* ]] \
+        || fail ".config/nvim should link into the Nix store"
+      assertFileExists home-files/.config/nvim/init.lua
+
+      assertLinkExists home-files/.config/git/gitalias
+      assertFileExists home-files/.config/git/gitalias/gitalias.txt
     '';
   };
 }

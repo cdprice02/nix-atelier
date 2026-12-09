@@ -112,51 +112,6 @@ when this surfaces.
 
 ______________________________________________________________________
 
-## Submodule directories empty after clone
-
-**Symptom:** `~/.nix-atelier/config/claude/` is empty, or Home Manager errors on the symlink activation step.
-
-**Cause:** The repo was cloned without `--recurse-submodules`.
-
-**Fix:**
-
-```sh
-git -C ~/.nix-atelier submodule update --init --recursive
-```
-
-Or clone correctly from the start:
-
-```sh
-git clone --recurse-submodules https://github.com/cdprice02/nix-atelier.git ~/.nix-atelier
-```
-
-______________________________________________________________________
-
-## SSH key not added to GitHub → submodule fetch fails
-
-**Symptom:** During a switch, the activation script prints:
-
-```text
-WARNING: submodule claude: fetch from private remote failed.
-  Ensure your SSH key is added to GitHub, then rerun the switch.
-```
-
-**Fix:**
-
-```sh
-# Print your public key
-cat ~/.ssh/<sshKey>.pub
-
-# Paste it at: https://github.com/settings/keys
-# Then re-run the switch:
-nh home switch -c <name> .        # or: nh darwin switch -H <name> .
-```
-
-`<sshKey>` is the prefix of your identity's email (the `email` field in your
-`flake.nix`'s `lib.mkConfigs` call, e.g. `you` for `you@example.com`).
-
-______________________________________________________________________
-
 ## Home Manager symlink conflict (`~/.claude` already exists)
 
 **Symptom:** Home Manager warns about a backup file or fails to create `~/.claude`.
@@ -166,10 +121,10 @@ ______________________________________________________________________
 **Fix:** After the switch, verify the symlink is in place:
 
 ```sh
-ls -la ~/.claude   # should point to ~/.nix-atelier/config/claude
+ls -la ~/.claude   # should point into the Nix store, or at your local clone
 ```
 
-If you have config in `~/.claude.bk` you want to keep, merge it into `~/.nix-atelier/config/claude` before deleting the backup.
+If you have config in `~/.claude.bk` you want to keep, merge it into your claude-config clone before deleting the backup.
 
 ______________________________________________________________________
 

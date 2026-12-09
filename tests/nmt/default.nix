@@ -26,7 +26,7 @@
 }
 // import ./shell-init.nix
 // import ./dotfile-content.nix
-// import ./symlinks.nix { inherit system; }
+// import ./symlinks.nix
 // import ./tmux.nix
 // import ./gui-absent.nix
 // import ./activation.nix

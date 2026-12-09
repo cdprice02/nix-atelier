@@ -17,7 +17,6 @@ just check              # full validation: builds profiles for this system + all
 just eval-all           # fast: eval every profile without building
 just docs               # regenerate docs/profiles.md + docs/tools.md from Nix
 just update             # re-resolve ALL flake inputs together
-just sync               # update submodules to their tracked branch
 just fmt                # nixfmt + statix + deadnix + mdformat, via treefmt
 ```
 
@@ -92,7 +91,8 @@ templates/default/      `nix flake init -t` scaffold: a minimal consumer flake.n
 modules/
   core/                always on, one job per file: shell, ssh, git, packages, home identity
   env.nix              always on: PATH / writable-prefix policy
-  machine.nix           always on: atelier.* options (aws, nativeInstallers, configRepos, sops, submodules, obsidianVault)
+  dotfiles.nix          always on: atelier.dotfiles, config trees linked into HOME (pinned input, or a local path)
+  machine.nix           always on: atelier.* options (aws, nativeInstallers, sops, obsidianVault)
   features.nix         feature name -> module path registry; full tier = every key in it
   tool-catalog.nix     package -> description (see drift check)
   secrets-sops.nix      always imported, inert unless atelier.sops.file is set
@@ -101,7 +101,6 @@ modules/
 system/
   darwin.nix            macOS settings + Homebrew
   nixos.nix             NixOS settings; used by lib/mkConfigs.nix's nixos kind
-config/                 git submodules: claude, nvim, skills, git/gitalias
 ```
 
 `mkProfile { tier, withGui, system, userData, featuresOverride }` composes:
@@ -112,7 +111,7 @@ non-public config (identity overrides, private SSH stubs) is not a tracked
 file in this repo: it's an absolute path in a `mkConfigs` call's
 `features.extraModulePaths`, pointing at a private modules repo. `claude` (the
 agent's installer and symlink) is an ordinary feature in `full`, gated on
-nothing; the generic `nativeInstallers`/`configRepos` mechanism lives in
+nothing; the generic `nativeInstallers` mechanism lives in
 `modules/machine.nix`.
 
 ## Consuming this framework
@@ -129,8 +128,7 @@ nothing; the generic `nativeInstallers`/`configRepos` mechanism lives in
 ```
 
 `nix flake init -t github:cdprice02/nix-atelier` scaffolds this. Machine-level
-integration not in the schema (AWS profile, native installers, private config
-repo clones, sops secrets, submodule remote overrides) goes through a config's
+integration not in the schema (AWS profile, native installers, sops secrets) goes through a config's
 own `extraConfig`, targeting `modules/machine.nix`'s `atelier.*` options:
 
 ```nix
@@ -171,7 +169,7 @@ descriptions.
 `freeformType`: it carries only those four fields, nothing else. Everything
 that used to live alongside identity in the old `user.nix` shape
 (`extraFeatures`, `excludeFeatures`, `extraModulePaths`, `aws`,
-`nativeInstallers`, `configRepos`, `secrets`, `sopsFile`, `submodules`) is now
+`nativeInstallers`, `secrets`, `sopsFile`) is now
 either a top-level `features.*` argument (feature selection: which modules
 get imported) or an `atelier.*` option set via a config's `extraConfig`
 (machine-level integration: configuring an already-imported module). `sshKey`
@@ -182,19 +180,18 @@ derives from it. sops-nix is opt-in per config, triggered by
 `atelier.sops.file` being set, with no separate boolean; see
 `modules/secrets-sops.nix`.
 
-`atelier.submodules` wires a private remote per submodule: `modules/core/ssh.nix`'s
-`submoduleOverrides` adds a `private` remote and checks out a local `work` branch
-tracking `private/main`. This is how a private Claude config overlay stays out
-of the public repo. Needs a real local checkout to work against, at
-`atelier.checkoutPath` (default `~/.nix-atelier`).
+`atelier.dotfiles.<name>` = `{ source; target; }` links a config tree into
+HOME. The claude, neovim and git modules declare theirs with the pinned flake
+input as `source`, so it comes read-only from the store; a `source` outside the
+store (a local clone) is linked live through `mkOutOfStoreSymlink`.
 
 ## Gotchas
 
 - **Renamed HM options go through `modules/lib/hm-compat.nix`.** Name a renamed
   option there once, so a later rename is a one-file change.
-- **`config/` submodules are live paths**, not store copies, resolved
-  against `atelier.checkoutPath` (default `~/.nix-atelier`). That is why
-  `mkOutOfStoreSymlink` is used for `~/.claude` rather than a store copy.
+- **Dotfile sources in the store are read-only.** Only a `source` outside the
+  store is linked live (`mkOutOfStoreSymlink`), which is what editing a config
+  in place needs.
 - **`claude.nix` installs no packages.** It is activation hooks running vendor
   installers, guarded by a path test, so once `~/.local/bin/claude` exists the
   hook never runs again and never upgrades. Use `claude update` out of band.

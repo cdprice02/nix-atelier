@@ -91,7 +91,7 @@ Interactive process viewer: an ncurses `top` replacement. [htop.dev](https://hto
 ## Editor
 
 ### neovim
-Daily-driver editor, and `$EDITOR`/`$VISUAL` wherever the `neovim` feature is on. Config is the `config/nvim` submodule ([cdprice02/nvim-config](https://github.com/cdprice02/nvim-config)), symlinked to `~/.config/nvim`; plugins are pinned by its own `lazy-lock.json`, while language servers and formatters come from Nix. [neovim.io](https://neovim.io)
+Daily-driver editor, and `$EDITOR`/`$VISUAL` wherever the `neovim` feature is on. Config is the pinned [cdprice02/nvim-config](https://github.com/cdprice02/nvim-config), linked to `~/.config/nvim` as the `nvim` dotfile; plugins are pinned by its own `lazy-lock.json`, while language servers and formatters come from Nix. [neovim.io](https://neovim.io)
 
 ### tree-sitter
 Parser generator CLI. nvim-treesitter's main branch (Neovim 0.12+) needs it to build syntax parsers locally. [tree-sitter.github.io](https://tree-sitter.github.io/tree-sitter/)
@@ -173,7 +173,7 @@ Structural (AST-aware) diff tool. Wired as an explicit `git difftool -t difftast
 Rewrites git history: mailmaps, path filtering, blob removal. The supported replacement for `git filter-branch`. [github.com/newren/git-filter-repo](https://github.com/newren/git-filter-repo)
 
 ### gitalias
-Large collection of git aliases (e.g. `git la` for log, `git undo`). Managed as a git submodule fork, wired in via `programs.git.includes`: not a Nix package. [github.com/GitAlias/gitalias](https://github.com/GitAlias/gitalias)
+Large collection of git aliases (e.g. `git la` for log, `git undo`). Pinned as a flake input and linked as the `gitalias` dotfile, wired in via `programs.git.includes`: not a Nix package. [github.com/GitAlias/gitalias](https://github.com/GitAlias/gitalias)
 
 ---
 
@@ -319,7 +319,7 @@ Official Bitwarden CLI (`bw`); on macOS the prebuilt release binary. No agent: `
 Terminal multiplexer: persistent sessions, split panes, detach/reattach. Vi key bindings configured. tmux-resurrect and tmux-continuum are also installed, so sessions survive a reboot: continuum wraps resurrect for automatic save and restore; neither works without the other. [github.com/tmux/tmux](https://github.com/tmux/tmux)
 
 ### tmux-sessionizer
-An adaptation of ThePrimeagen's session-per-project flow (`prefix f`, or `<C-f>` in Neovim): fuzzy-pick a repo and create or switch to a tmux session named after it. Searches `$TMUX_SESSIONIZER_DIRS` (colon-separated), defaulting to `~/repos`, this repo's own checkout plus its `config/` submodules, and every `atelier.configRepos` clone. The picker also offers `~ (home)` (the `main` session at `$HOME`, also `prefix h`) and one entry per `atelier.tmux.sshSessions` host (a session running `ssh <host>`, which is also the session's default command, so new windows and splits connect too, over a multiplexed ssh connection); typing a name that matches nothing creates a scratch session of that name at `$HOME`. Beyond the original it manages sessions too, in tmux's own flag vocabulary: a status column marks running sessions with `*` and the previous session with `-`, `ctrl-x` kills the highlighted entry's session (never the current one), and each open prunes detached sessions that continuum restored for a host or repo no longer in the config. [github.com/ThePrimeagen/tmux-sessionizer](https://github.com/ThePrimeagen/tmux-sessionizer)
+An adaptation of ThePrimeagen's session-per-project flow (`prefix f`, or `<C-f>` in Neovim): fuzzy-pick a repo and create or switch to a tmux session named after it. Searches `$TMUX_SESSIONIZER_DIRS` (colon-separated), defaulting to `~/repos`. The picker also offers `~ (home)` (the `main` session at `$HOME`, also `prefix h`) and one entry per `atelier.tmux.sshSessions` host (a session running `ssh <host>`, which is also the session's default command, so new windows and splits connect too, over a multiplexed ssh connection); typing a name that matches nothing creates a scratch session of that name at `$HOME`. Beyond the original it manages sessions too, in tmux's own flag vocabulary: a status column marks running sessions with `*` and the previous session with `-`, `ctrl-x` kills the highlighted entry's session (never the current one), and each open prunes detached sessions that continuum restored for a host or repo no longer in the config. [github.com/ThePrimeagen/tmux-sessionizer](https://github.com/ThePrimeagen/tmux-sessionizer)
 
 ---
 

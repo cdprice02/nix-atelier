@@ -2,10 +2,10 @@
 # mkNativeInstaller/awsConfigSkeleton hooks already exercised by the default
 # full/headless fixture (claude.nix's native installer entry, cloud.nix's
 # awsConfigSkeleton -- cloud is part of the full tier, so both are already
-# present with no extra fixture needed). The generic atelier.nativeInstallers/
-# configRepos/submodules mechanisms (machine.nix, core/ssh.nix) are user-declared
-# and empty by default, so they get their own fixture and nmt instance in
-# machine-integration.nix instead of living here.
+# present with no extra fixture needed). The generic atelier.nativeInstallers
+# mechanism (machine.nix) is user-declared and empty by default, so it gets
+# its own fixture and nmt instance in machine-integration.nix instead of
+# living here.
 #
 # These are the only unsandboxed shell code in the repo that runs during a
 # real switch (nmt renders the same `activate` script a real switch would
