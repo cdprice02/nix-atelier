@@ -6,8 +6,25 @@
 # `activationFor` takes a nativeInstallers list and returns the home.activation
 # attrset of a real configuration declaring it (built through mkConfigs), so the
 # scripts come from the module interface and not from the renderer directly.
-{ pkgs, activationFor }:
+{
+  pkgs,
+  system,
+  mkConfigsLib,
+  testIdentity,
+  ...
+}:
 let
+  activationFor =
+    installers:
+    (mkConfigsLib.mkConfigs {
+      identity = testIdentity;
+      configs.home.native-installers = {
+        inherit system;
+        tier = "minimal";
+        extraConfig.atelier.nativeInstallers = installers;
+      };
+    }).homeConfigurations.native-installers.config.home.activation;
+
   failures = import ../modules/lib/activation-failures.nix;
 
   # Local install scripts served over file://, each leaving a marker in $HOME.
@@ -37,25 +54,29 @@ let
       ${failures.report}
     '';
 in
-pkgs.runCommand "check-native-installer-sha256" { nativeBuildInputs = [ pkgs.bash ]; } ''
-  export HOME=$PWD/home
-  mkdir -p "$HOME/.local/bin"
+{
+  native-installer-sha256 =
+    pkgs.runCommand "check-native-installer-sha256" { nativeBuildInputs = [ pkgs.bash ]; }
+      ''
+        export HOME=$PWD/home
+        mkdir -p "$HOME/.local/bin"
 
-  # Matching sha256: downloaded, verified, run.
-  bash ${run "nativeInstaller-verified"} 2> ok.err
-  [ -e "$HOME/ran-verified" ] || { echo "verified installer did not run"; cat ok.err; exit 1; }
+        # Matching sha256: downloaded, verified, run.
+        bash ${run "nativeInstaller-verified"} 2> ok.err
+        [ -e "$HOME/ran-verified" ] || { echo "verified installer did not run"; cat ok.err; exit 1; }
 
-  # Mismatching sha256: recorded, switch fails, installer never runs.
-  if bash ${run "nativeInstaller-tampered"} 2> bad.err; then
-    echo "a sha256 mismatch must fail the switch"; exit 1
-  fi
-  [ ! -e "$HOME/ran-tampered" ] || { echo "mismatching installer ran"; exit 1; }
-  grep -q -- '  - tampered native installer: the download does not match the pinned sha256' bad.err \
-    || { echo "mismatch not recorded:"; cat bad.err; exit 1; }
+        # Mismatching sha256: recorded, switch fails, installer never runs.
+        if bash ${run "nativeInstaller-tampered"} 2> bad.err; then
+          echo "a sha256 mismatch must fail the switch"; exit 1
+        fi
+        [ ! -e "$HOME/ran-tampered" ] || { echo "mismatching installer ran"; exit 1; }
+        grep -q -- '  - tampered native installer: the download does not match the pinned sha256' bad.err \
+          || { echo "mismatch not recorded:"; cat bad.err; exit 1; }
 
-  # No sha256: piped as before.
-  bash ${run "nativeInstaller-unpinned"} 2> un.err
-  [ -e "$HOME/ran-unpinned" ] || { echo "unpinned installer did not run"; cat un.err; exit 1; }
+        # No sha256: piped as before.
+        bash ${run "nativeInstaller-unpinned"} 2> un.err
+        [ -e "$HOME/ran-unpinned" ] || { echo "unpinned installer did not run"; cat un.err; exit 1; }
 
-  touch $out
-''
+        touch $out
+      '';
+}
