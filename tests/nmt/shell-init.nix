@@ -1,11 +1,11 @@
 # Per-shell init contracts: zsh, bash, and fish are deliberately
-# *not* configured identically (base.nix and lang-node.nix explain why in
+# *not* configured identically (core/shell.nix and lang-node.nix explain why in
 # prose). These pin each asymmetry as an assertion so a change to any of them
 # is a deliberate test edit, not a silent drift.
 {
   fish-omits-secrets-and-fnm = {
     nmt.description = ''
-      fish is never a login shell here (base.nix says so explicitly), so it
+      fish is never a login shell here (core/shell.nix says so explicitly), so it
       gets neither the POSIX secrets/env source nor fnm's per-shell `eval`.
       Also confirms fish keeps HM's native runtime integration for
       zoxide/fzf/direnv rather than picking up the zsh/bash static-capture

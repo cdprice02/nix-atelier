@@ -64,7 +64,7 @@
     # already a prerequisite for much of the surrounding toolchain.
     ++ lib.optional pkgs.stdenv.hostPlatform.isLinux pkgs.gcc;
 
-  # base.nix's programs.vim.defaultEditor sets EDITOR/VISUAL=vim for every
+  # core/shell.nix's programs.vim.defaultEditor sets EDITOR/VISUAL=vim for every
   # profile, this feature or not; override both only where Neovim is
   # actually installed.
   home.sessionVariables = {

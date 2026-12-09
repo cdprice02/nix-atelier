@@ -1,9 +1,9 @@
-# Activation script coverage: base.nix's sshKey hook, and the
+# Activation script coverage: core/ssh.nix's sshKey hook, and the
 # mkNativeInstaller/awsConfigSkeleton hooks already exercised by the default
 # full/headless fixture (claude.nix's claudeCode entry, cloud.nix's
 # awsConfigSkeleton -- cloud is part of the full tier, so both are already
 # present with no extra fixture needed). The generic atelier.nativeInstallers/
-# configRepos/submodules mechanisms (machine.nix, base.nix) are user-declared
+# configRepos/submodules mechanisms (machine.nix, core/ssh.nix) are user-declared
 # and empty by default, so they get their own fixture and nmt instance in
 # machine-integration.nix instead of living here.
 #
@@ -17,7 +17,7 @@ in
 {
   sshkey-activation-script-generates-key-with-correct-comment = {
     nmt.description = ''
-      base.nix's sshKey hook: guarded on the key not already existing,
+      core/ssh.nix's sshKey hook: guarded on the key not already existing,
       ed25519, commented with the user's email, and named after
       user.sshKey (derived from the email prefix -- "you" for the harness's
       placeholder "you@example.com").

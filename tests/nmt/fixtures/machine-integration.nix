@@ -1,5 +1,5 @@
 # Fixture for machine-integration.nix's nmt instance: sets non-default
-# values for every atelier.* option machine.nix/base.nix own, so their
+# values for every atelier.* option machine.nix and the core modules own, so their
 # activation scripts (empty/absent under the harness's default fixture,
 # since these are user-declared and default to empty) actually render
 # something to assert on. Lives inside the repo's own tree for the same
