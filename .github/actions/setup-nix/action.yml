@@ -1,0 +1,53 @@
+name: Set up Nix
+description: >-
+  Install Nix and restore a per-job store cache. The caller checks the
+  repository out first, because a local action is only resolvable from a
+  checked-out workspace.
+
+inputs:
+  cache-key:
+    description: >-
+      Unique name for this job's cache. Must not be a prefix of any other
+      job's name: the purge below deletes every cache whose key starts with
+      "nix-<cache-key>-". Empty skips the cache entirely.
+    default: ""
+  max-store-size:
+    description: Store size in bytes above which the saved cache is garbage-collected.
+    default: "2147483648"
+  save:
+    description: Set to "false" for a restore-only job that borrows another job's cache.
+    default: "true"
+  root:
+    description: >-
+      Directory prefix (with trailing slash) of the checkout whose flake.lock
+      and Nix files key the cache.
+    default: ""
+  install-nix:
+    description: Set to "false" where the job's own subject is installing Nix.
+    default: "true"
+  extra-nix-config:
+    description: Extra lines for nix.conf, passed to the installer.
+    default: ""
+
+runs:
+  using: composite
+  steps:
+    - if: inputs.install-nix == 'true'
+      uses: cachix/install-nix-action@v32.1.0
+      with:
+        extra_nix_config: ${{ inputs.extra-nix-config }}
+    - if: inputs.cache-key != ''
+      uses: nix-community/cache-nix-action@v7.0.2
+      with:
+        primary-key: nix-${{ inputs.cache-key }}-${{ hashFiles(format('{0}flake.lock', inputs.root), format('{0}**/*.nix', inputs.root)) }}
+        restore-prefixes-first-match: nix-${{ inputs.cache-key }}-
+        gc-max-store-size-linux: ${{ inputs.max-store-size }}
+        gc-max-store-size-macos: ${{ inputs.max-store-size }}
+        save: ${{ inputs.save }}
+        # Keep only the newest generation: otherwise every commit's cache
+        # accumulates until GitHub's global LRU evicts an arbitrary one.
+        # "never" spares the generation this job just saved.
+        purge: ${{ inputs.save }}
+        purge-prefixes: nix-${{ inputs.cache-key }}-
+        purge-created: 0
+        purge-primary-key: never

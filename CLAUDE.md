@@ -71,8 +71,10 @@ Claude Code and Neovim configs are submodules under `config/`, provisioned autom
   tests/
     fixtures/                  # nixos-hardware-stub.nix: synthetic hardware-configuration.nix for build-verify only
     nmt/                       # nmt module tests; wired into `checks` via flake.nix
+  .github/actions/
+    setup-nix/                 # Composite action: Nix install + per-job store cache (callers check out first)
   .github/workflows/
-    check.yml                  # get-profiles, flake-check matrix (incl. formatting), eval-all, build matrices
+    check.yml                  # get-profiles, flake-check matrix (incl. formatting), eval-all, build matrices, ci-ok (the only required check)
     bootstrap-smoke-test.yml   # Documented bootstrap (template scaffold), from scratch, in a container
     security.yml               # gitleaks
     update-flake-lock.yml      # Weekly atomic `just update` PR
