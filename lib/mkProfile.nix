@@ -176,6 +176,7 @@ in
       ''
       (
         [
+          ../modules/atelier-lib.nix
           ../modules/base.nix
           ../modules/env.nix
           ../modules/machine.nix

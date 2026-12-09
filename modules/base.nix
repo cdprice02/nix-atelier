@@ -4,13 +4,14 @@
   pkgs,
   lib,
   user,
+  atelierLib,
   ...
 }:
 let
   # Names the Home Manager options that master renamed in one place. See
   # modules/lib/hm-compat.nix.
   compat = import ./lib/hm-compat.nix { inherit lib options; };
-  failures = import ./lib/activation-failures.nix;
+  inherit (atelierLib) failures;
 
   # The vendor scripts can't be relied on to put Nix on PATH: nix-daemon.sh
   # returns early on the exported __ETC_PROFILE_NIX_SOURCED, so a nested

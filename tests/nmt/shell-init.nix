@@ -96,13 +96,12 @@
     '';
   };
 
-  no-kiro-cli-alias-without-nativeinstaller = {
+  no-installer-aliases-by-default = {
     nmt.description = ''
-      Under this instance's default fixture, atelier.nativeInstallers is
-      empty, so machine.nix's kiro-cli shellAliases guard must not fire:
-      no dangling alias for a binary nothing here installs. See
-      machine-integration.nix's kiro-cli-alias-only-when-declared for the
-      positive case, under its own fixture that actually declares kiro-cli.
+      Under this instance's default fixture only claude is a native
+      installer and it declares no aliases, so the framework adds no vendor
+      alias to the shell. See machine-integration.nix's
+      installer-aliases-only-when-declared for the positive case.
     '';
     nmt.script = ''
       assertFileNotRegex home-files/.zshrc 'kiro-cli'

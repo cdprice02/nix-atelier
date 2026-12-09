@@ -2,10 +2,11 @@
   pkgs,
   lib,
   user,
+  atelierLib,
   ...
 }:
 let
-  failures = import ../lib/activation-failures.nix;
+  inherit (atelierLib) failures;
 in
 {
   home.packages = with pkgs; [
