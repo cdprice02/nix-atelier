@@ -2,6 +2,7 @@
   config,
   lib,
   user,
+  atelierLib,
   ...
 }:
 let
@@ -9,7 +10,7 @@ let
   # modules/gui.nix); the system side only applies it, so one setting reaches
   # both halves.
   chosen = config.home-manager.users.${user.username}.atelier.gui.defaultBrowser;
-  failures = import ../modules/lib/activation-failures.nix;
+  inherit (atelierLib) failures doctorChecks;
 
   # The cask that installs each browser (null for Safari, which ships with
   # macOS).
@@ -51,7 +52,7 @@ in
     # The doctor lives in the user's Home Manager config, which cannot see
     # this module's handler, so the check is declared here beside it.
     home-manager.users.${user.username}.atelier.doctor.checks.default-browser =
-      (import ../lib/doctorChecks.nix { inherit lib; }).defaultBrowser
+      doctorChecks.defaultBrowser
         {
           tool = db;
           inherit handler;

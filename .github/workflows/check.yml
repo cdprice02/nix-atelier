@@ -12,20 +12,30 @@ concurrency:
 
 permissions:
   contents: read
-  # cache-nix-action's purge (every job below) deletes old cache
-  # generations via the Actions API, which needs this scope explicitly --
-  # confirmed against the action's own README, not assumed. A fork PR's
-  # GITHUB_TOKEN is capped to read-only by GitHub regardless of what a
-  # workflow requests, so this only takes effect for same-repo runs.
+  # The setup-nix action's cache purge deletes old cache generations through
+  # the Actions API. A fork PR's token is read-only whatever is requested, so
+  # this only takes effect for same-repo runs.
   actions: write
 
+# Timeouts, by class:
+#   10  evaluation, and builds of x86_64-linux closures that Hydra caches
+#   30  anything on macOS (cold runners are slow), and the closure diff, which
+#       builds two closures
+#   60  native arm64 Linux builds, which may compile a package Hydra has not
+#       cached for aarch64
+#
+# Cache keys: every job passes its own cache-key to setup-nix, and no key is a
+# prefix of another, so one job's purge never deletes another's cache. Matrix
+# legs of one job share its key by design: their closures overlap heavily.
+#
+# Build jobs run on push, dispatch and the lock-update PR only. A relock is the
+# one PR that can break a build with no .nix change (an input pulling in a
+# package Hydra has not cached), so it faces the full matrix before merge.
+# Every other PR gets eval-all and flake-check. Because those jobs are skipped
+# on PRs, branch protection requires only ci-ok.
+
 jobs:
-  # ── Evaluate the flake and output profile name lists for downstream matrices ──
-  # Feeds the build-* jobs below, which run at the push/dispatch gate and on
-  # update-flake-lock's PR, so this is gated the same way. A relock is the one
-  # PR that can break a build with no .nix change at all (an input pulling in
-  # a package Hydra hasn't cached for some system), so it faces the full
-  # matrix before merge rather than first failing on main.
+  # Lists profiles for the build matrices below.
   get-profiles:
     if: github.event_name != 'pull_request' || github.head_ref == 'update-flake-lock'
     runs-on: ubuntu-latest
@@ -40,37 +50,13 @@ jobs:
       - uses: actions/checkout@v7.0.1
         with:
           submodules: recursive
-      - uses: cachix/install-nix-action@v32.1.0
-      - uses: nix-community/cache-nix-action@v7.0.2
+      - uses: ./.github/actions/setup-nix
         with:
-          primary-key: nix-linux-eval-${{ hashFiles('flake.lock', '**/*.nix') }}
-          restore-prefixes-first-match: nix-linux-eval-
-          gc-max-store-size-linux: 2147483648
-          # Keeps only the newest generation of this prefix: without this,
-          # every commit's hash-keyed cache accumulates until GitHub's global
-          # 10 GB LRU evicts something, and what it evicts isn't necessarily
-          # this cache. purge-primary-key: never protects the
-          # generation this same job just saved from its own purge pass.
-          #
-          # This prefix is still shared with eval-all's identical block below
-          # (unlike nix-linux-build-*, which got split by architecture in the
-          # same pass -- see build-linux-x86_64's comment): both jobs run
-          # concurrently with no needs: between them, so one job's purge can
-          # in principle beat the other's restore to the punch and cost that
-          # run a cache miss it would otherwise have had. Accepted rather
-          # than split: unlike the build pair, both jobs run the same
-          # architecture and do pure `nix eval`, so there's no wrong-content
-          # risk, only an occasional slower eval-all run.
-          purge: true
-          purge-prefixes: nix-linux-eval-
-          purge-created: 0
-          purge-primary-key: never
+          cache-key: get-profiles
       - id: list
         run: |
-          # _list-linux-profiles-x86_64/-aarch64 each re-run _list-linux-profiles
-          # (a full nix eval) internally, only to jq-filter the identical result
-          # two different ways. Evaluated once here instead, so the arch split
-          # is two jq filters over one eval rather than two.
+          # The linux lister runs a full nix eval, so evaluate once and filter
+          # the result by architecture with jq.
           LINUX=$(nix shell nixpkgs#just -c just _list-linux-profiles)
           echo "linux-x86_64=$(echo "$LINUX" | jq -c '[.[] | select(endswith("-aarch64") | not)]')" >> "$GITHUB_OUTPUT"
           echo "linux-aarch64=$(echo "$LINUX" | jq -c '[.[] | select(endswith("-aarch64"))]')" >> "$GITHUB_OUTPUT"
@@ -80,26 +66,12 @@ jobs:
           echo "nixos-x86_64=$(echo "$NIXOS" | jq -c '[.[] | select(endswith("-aarch64") | not)]')" >> "$GITHUB_OUTPUT"
           echo "nixos-aarch64=$(echo "$NIXOS" | jq -c '[.[] | select(endswith("-aarch64"))]')" >> "$GITHUB_OUTPUT"
 
-  # ── nix flake check, per system ───────────────────────────────────────────────
-  # A matrix, not a single x86_64-linux job: `checks` (flake.nix) no longer
-  # builds any real profile closure (the old `activation-*` entries were
-  # removed as dead weight once build-linux-x86_64 below covers the same 4
-  # profiles under a better name) -- it's nmt (assertion-level content checks
-  # + a handful of small real builds like fzf/zoxide/direnv) plus two trivial
-  # pure-eval/diff checks. That makes `nix flake check --system
-  # <system>` cheap and safe on every system, including darwin and
-  # aarch64-linux (no arch-conditional logic in this repo's modules today,
-  # but that's exactly the kind of gap that reopens silently later -- cheap
-  # enough to just always check).
-  #
-  # `--system` is passed explicitly for every entry, for uniformity with
-  # `just flake-check`, which otherwise defaults to the runner's own system.
-  #
-  # aarch64-linux runs on a native arm64 runner (see build-linux-aarch64).
+  # nix flake check on every system. `--system` is explicit for every entry so
+  # the job matches `just flake-check`. The formatting check runs once per
+  # entry although its output does not vary by system.
   flake-check:
     name: flake-check (${{ matrix.system }})
     runs-on: ${{ matrix.os }}
-    # A cold macOS runner can take past 15 minutes to build every check.
     timeout-minutes: 30
     strategy:
       fail-fast: false
@@ -115,50 +87,17 @@ jobs:
       - uses: actions/checkout@v7.0.1
         with:
           submodules: recursive
-      - uses: cachix/install-nix-action@v32.1.0
-      - uses: nix-community/cache-nix-action@v7.0.2
+      - uses: ./.github/actions/setup-nix
         with:
-          primary-key: nix-checks-${{ matrix.system }}-${{ hashFiles('flake.lock', '**/*.nix') }}
-          restore-prefixes-first-match: nix-checks-${{ matrix.system }}-
-          gc-max-store-size-linux: 2147483648
-          gc-max-store-size-macos: 2147483648
-          # Per-system prefix, so this only prunes this matrix entry's own
-          # old generations, never another system's.
-          purge: true
-          purge-prefixes: nix-checks-${{ matrix.system }}-
-          purge-created: 0
-          purge-primary-key: never
-      # `flake-check` runs `checks.formatting` (treefmt.nix: nixfmt +
-      # statix + deadnix + mdformat) as part of `nix flake check`, once per
-      # matrix entry, even though the check's own output doesn't vary by
-      # system -- the same redundancy `docs-drift` already accepts. Pulling it
-      # into a dedicated single-system job would need `checks` restructured to
-      # separate the system-invariant entries from the ones that genuinely
-      # need a per-system derivation (the nmt builds), which is a bigger
-      # change than this job's own cost justifies at three cheap systems.
-      # Accepted, not fixed.
+          cache-key: flake-check-${{ matrix.system }}
       - run: nix shell nixpkgs#just -c just flake-check ${{ matrix.system }}
 
-  # ── Fast: eval every profile's derivation path without building ──────────────
-  # Runs on every push/PR: catches type errors, missing options, and
-  # assertion failures in seconds. Not redundant with the nmt-based
-  # flake-check matrix above: nmt reconstructs a module list by calling
-  # mkProfile directly, never through the real mkHomeConfig/mkDarwinConfig
-  # wrappers (home-manager-lib.homeManagerConfiguration / darwinSystem, the
-  # release-pairing assert, extraSpecialArgs), and only ever builds the `full`
-  # tier (+ variants) -- `minimal` is never evaluated through nmt at all. This
-  # is the only check that evaluates every *actual* named flake outputs
-  # exactly as a user would reference them. No matrix: `just eval-all` loops
-  # over all profiles internally. No QEMU: evaluating a foreign-arch
-  # derivation needs no emulation, only building one does.
-  #
-  # Deliberately doesn't consume get-profiles' outputs even though both list
-  # the same profiles: get-profiles is gated to push/dispatch only (its sole
-  # consumers are the build-* matrices below), while this job has to run on
-  # every PR. Depending on a job that's skipped on PRs would skip this one
-  # too unless every step grew an `if: needs.get-profiles.result == ...`
-  # guard, for a saving of two small `nix eval --json` list calls against the
-  # ten real config evals this job actually does. Not worth the coupling.
+  # Evaluates every named output exactly as a user references it, without
+  # building. The nmt checks in flake-check call mkProfile directly and skip
+  # the real mkHomeConfig/mkDarwinConfig wrappers, so this is the only job
+  # covering them. No QEMU: evaluating a foreign-arch derivation needs no
+  # emulation. It does not use get-profiles because that job is skipped on PRs
+  # and this one must run on every PR.
   eval-all:
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -166,25 +105,11 @@ jobs:
       - uses: actions/checkout@v7.0.1
         with:
           submodules: recursive
-      - uses: cachix/install-nix-action@v32.1.0
-      - uses: nix-community/cache-nix-action@v7.0.2
+      - uses: ./.github/actions/setup-nix
         with:
-          primary-key: nix-linux-eval-${{ hashFiles('flake.lock', '**/*.nix') }}
-          restore-prefixes-first-match: nix-linux-eval-
-          gc-max-store-size-linux: 2147483648
-          # See get-profiles' identical block above: same prefix, same
-          # generation-pruning reasoning.
-          purge: true
-          purge-prefixes: nix-linux-eval-
-          purge-created: 0
-          purge-primary-key: never
+          cache-key: eval-all
       - run: nix shell nixpkgs#just -c just eval-all
 
-  # ── Full activation-package build, native x86_64 Linux profiles ──────────────
-  # Gated to push-to-main, manual dispatch and the lock-update PR (see
-  # get-profiles), same as the other build-* jobs: none is a required check, and eval-all
-  # plus flake-check's nmt checks already give every PR real coverage without
-  # a full build. Real build coverage stays at the merge gate.
   build-linux-x86_64:
     if: github.event_name != 'pull_request' || github.head_ref == 'update-flake-lock'
     needs: get-profiles
@@ -198,39 +123,20 @@ jobs:
       - uses: actions/checkout@v7.0.1
         with:
           submodules: recursive
-      - uses: cachix/install-nix-action@v32.1.0
-      - uses: nix-community/cache-nix-action@v7.0.2
+      - uses: ./.github/actions/setup-nix
         with:
-          # Arch-scoped, not shared with build-linux-aarch64 below: this key
-          # used to be identical across both jobs (nix-linux-build-<hash>,
-          # no arch in it), which isn't the same kind of sharing that made sense
-          # for eval/build caches -- that was about profiles within one
-          # target system overlapping heavily in Nix's content-addressed
-          # store, not two different target systems. Because these two jobs
-          # ran in parallel under the same key, whichever job's save landed
-          # first silently won it, so the other job's own architecture never
-          # actually persisted; adding purge on the old shared key
-          # would also have raced restore against a sibling job's purge for
-          # no good reason once that was noticed. Splitting by arch removes
-          # both problems: each job now owns its key outright.
-          primary-key: nix-linux-build-x86_64-${{ hashFiles('flake.lock', '**/*.nix') }}
-          restore-prefixes-first-match: nix-linux-build-x86_64-
-          gc-max-store-size-linux: 4294967296
-          purge: true
-          purge-prefixes: nix-linux-build-x86_64-
-          purge-created: 0
-          purge-primary-key: never
+          cache-key: build-linux-x86_64
+          max-store-size: "4294967296"
       - run: nix shell nixpkgs#just -c just _build-linux ${{ matrix.profile }}
 
-  # ── Closure diff for the lock-update PR ──────────────────────────────────────
-  # Comments what a relock changes (package versions, closure size) on its PR,
-  # so judging the merge needs no local build. full-gui on x86_64-linux: the
+  # Comments what a relock changes (versions, closure size) on its PR, so
+  # judging the merge needs no local build. full-gui on x86_64-linux is the
   # broadest profile on the cheapest runner. Base is the PR's base commit, so
   # the diff is exactly what merging brings in.
   closure-diff:
     if: github.head_ref == 'update-flake-lock'
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     permissions:
       contents: read
       pull-requests: write
@@ -244,13 +150,12 @@ jobs:
           submodules: recursive
           ref: ${{ github.event.pull_request.base.sha }}
           path: base
-      - uses: cachix/install-nix-action@v32.1.0
-      - uses: nix-community/cache-nix-action@v7.0.2
+      # Restore-only: build-linux-x86_64 owns this cache.
+      - uses: ./head/.github/actions/setup-nix
         with:
-          # Restore-only: build-linux-x86_64 owns this key.
-          primary-key: nix-linux-build-x86_64-${{ hashFiles('head/flake.lock', 'head/**/*.nix') }}
-          restore-prefixes-first-match: nix-linux-build-x86_64-
-          save: false
+          cache-key: build-linux-x86_64
+          root: head/
+          save: "false"
       - run: |
           attr='homeConfigurations.full-gui.activationPackage'
           nix build "./base#$attr" -o base-result
@@ -269,15 +174,8 @@ jobs:
           -R ${{ github.repository }} --body-file diff.md
           --edit-last --create-if-none
 
-  # ── Full activation-package build, native aarch64 Linux profiles ────────────
   # Native arm64 runners (free for public repos), not QEMU: emulation made
-  # these the slowest jobs in the workflow, and a package Hydra hasn't cached
-  # for aarch64 (duckdb once) couldn't compile within any usable timeout.
-  # The 60-minute limit leaves room for one such from-source build natively;
-  # the cache saved afterwards makes the following runs short again.
-  # Gated to push-to-main + manual dispatch, same as build-linux-x86_64: every
-  # PR still gets full eval coverage (eval-all) and assertion-level content
-  # coverage for this arch (flake-check's aarch64-linux nmt entry).
+  # these the slowest jobs and could not finish a from-source build.
   build-linux-aarch64:
     if: github.event_name != 'pull_request' || github.head_ref == 'update-flake-lock'
     needs: get-profiles
@@ -291,25 +189,14 @@ jobs:
       - uses: actions/checkout@v7.0.1
         with:
           submodules: recursive
-      - uses: cachix/install-nix-action@v32.1.0
-      - uses: nix-community/cache-nix-action@v7.0.2
+      - uses: ./.github/actions/setup-nix
         with:
-          # Arch-scoped, mirroring build-linux-x86_64 above: see that job's
-          # comment for why this no longer shares a key with it.
-          primary-key: nix-linux-build-aarch64-${{ hashFiles('flake.lock', '**/*.nix') }}
-          restore-prefixes-first-match: nix-linux-build-aarch64-
-          gc-max-store-size-linux: 4294967296
-          purge: true
-          purge-prefixes: nix-linux-build-aarch64-
-          purge-created: 0
-          purge-primary-key: never
+          cache-key: build-linux-aarch64
+          max-store-size: "4294967296"
       - run: nix shell nixpkgs#just -c just _build-linux ${{ matrix.profile }}
 
-  # ── Full system.build.toplevel, native x86_64 NixOS profiles ─────────────────
-  # Build-verified only: full-nixos/full-nixos-aarch64 build against a
-  # synthetic hardware fixture (tests/fixtures/nixos-hardware-stub.nix), not
-  # real hardware -- there is none in this loop. Same gating and cache-key
-  # reasoning as build-linux-x86_64 above.
+  # Build-verified only: the NixOS profiles build against a synthetic hardware
+  # fixture (tests/fixtures/nixos-hardware-stub.nix), not real hardware.
   build-nixos-x86_64:
     if: github.event_name != 'pull_request' || github.head_ref == 'update-flake-lock'
     needs: get-profiles
@@ -323,21 +210,12 @@ jobs:
       - uses: actions/checkout@v7.0.1
         with:
           submodules: recursive
-      - uses: cachix/install-nix-action@v32.1.0
-      - uses: nix-community/cache-nix-action@v7.0.2
+      - uses: ./.github/actions/setup-nix
         with:
-          primary-key: nix-nixos-build-x86_64-${{ hashFiles('flake.lock', '**/*.nix') }}
-          restore-prefixes-first-match: nix-nixos-build-x86_64-
-          gc-max-store-size-linux: 4294967296
-          purge: true
-          purge-prefixes: nix-nixos-build-x86_64-
-          purge-created: 0
-          purge-primary-key: never
+          cache-key: build-nixos-x86_64
+          max-store-size: "4294967296"
       - run: nix shell nixpkgs#just -c just _build-nixos ${{ matrix.profile }}
 
-  # ── Full system.build.toplevel, native aarch64 NixOS profiles ───────────────
-  # Same native runner and gating as build-linux-aarch64 above; same
-  # build-verified-only scope as build-nixos-x86_64 above.
   build-nixos-aarch64:
     if: github.event_name != 'pull_request' || github.head_ref == 'update-flake-lock'
     needs: get-profiles
@@ -351,68 +229,61 @@ jobs:
       - uses: actions/checkout@v7.0.1
         with:
           submodules: recursive
-      - uses: cachix/install-nix-action@v32.1.0
-      - uses: nix-community/cache-nix-action@v7.0.2
+      - uses: ./.github/actions/setup-nix
         with:
-          primary-key: nix-nixos-build-aarch64-${{ hashFiles('flake.lock', '**/*.nix') }}
-          restore-prefixes-first-match: nix-nixos-build-aarch64-
-          gc-max-store-size-linux: 4294967296
-          purge: true
-          purge-prefixes: nix-nixos-build-aarch64-
-          purge-created: 0
-          purge-primary-key: never
+          cache-key: build-nixos-aarch64
+          max-store-size: "4294967296"
       - run: nix shell nixpkgs#just -c just _build-nixos ${{ matrix.profile }}
 
-  # ── Full system build for every Darwin profile ────────────────────────────────
-  # Builds run on macos-15 (Apple Silicon). Gated to push-to-main + manual dispatch, same reasoning as
-  # build-linux-aarch64 above: real build coverage stays at the merge gate,
-  # while flake-check's darwin nmt entry gives every PR
-  # assertion-level coverage of the darwin system.
   build-darwin:
     if: github.event_name != 'pull_request' || github.head_ref == 'update-flake-lock'
     needs: get-profiles
     runs-on: macos-15
-    # A cold macOS runner can take past 15 minutes to build the full config.
     timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
         include: ${{ fromJSON(needs.get-profiles.outputs.darwin) }}
     steps:
-      # Two full checkout attempts, not one: actions/checkout's own
-      # submodule fetch has no retry option, and it has failed transiently
-      # on this job's macos-15 runners with a spurious TLS error on the
-      # public gitalias submodule. A bare retried `git submodule
-      # update` isn't enough here: checkout's own submodule step rewrites
-      # the private config/claude submodule's git@
-      # remotes to token-authenticated https ones internally, and that
-      # rewrite doesn't happen for a submodule fetch run outside the action
-      # (confirmed directly -- it fails with "Permission denied (publickey)"
-      # against the private repos). Retrying the whole step is what actually
-      # preserves that auth setup on the second attempt.
+      # Checkout runs twice on failure: its submodule fetch has no retry
+      # option and fails transiently on macOS runners. Retrying the action,
+      # not a bare `git submodule update`, keeps its token-authenticated
+      # rewrite of the private submodule remotes.
       - id: checkout-1
         uses: actions/checkout@v7.0.1
         continue-on-error: true
         with:
           submodules: recursive
       - if: steps.checkout-1.outcome == 'failure'
-        run: |
-          echo "First checkout attempt failed; retrying." >&2
-      - if: steps.checkout-1.outcome == 'failure'
         uses: actions/checkout@v7.0.1
         with:
           submodules: recursive
-      - uses: cachix/install-nix-action@v32.1.0
-      - uses: nix-community/cache-nix-action@v7.0.2
+      - uses: ./.github/actions/setup-nix
         with:
-          primary-key: nix-macos-build-${{ hashFiles('flake.lock', '**/*.nix') }}
-          restore-prefixes-first-match: nix-macos-build-
-          gc-max-store-size-macos: 4294967296
-          # The single biggest contributor to the cache quota pressure:
-          # two full generations of this cache alone measured ~4.7 GB before
-          # this. Same generation-pruning reasoning as the other caches here.
-          purge: true
-          purge-prefixes: nix-macos-build-
-          purge-created: 0
-          purge-primary-key: never
+          cache-key: build-darwin
+          max-store-size: "4294967296"
       - run: nix shell nixpkgs#just -c just _build-darwin ${{ matrix.config }}
+
+  # The only required check. Skipped jobs (the build jobs on ordinary PRs) are
+  # fine; a failed or cancelled one is not. Runs always so a failure upstream
+  # reports as a failed check instead of a skipped one, which branch
+  # protection would accept as passing.
+  ci-ok:
+    if: always()
+    needs:
+      - get-profiles
+      - flake-check
+      - eval-all
+      - build-linux-x86_64
+      - closure-diff
+      - build-linux-aarch64
+      - build-nixos-x86_64
+      - build-nixos-aarch64
+      - build-darwin
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
+        run: |
+          echo "A required job failed or was cancelled." >&2
+          exit 1

@@ -6,7 +6,7 @@
 # write under the store and fail with EACCES. This module points each tool at a
 # writable per-user directory and puts those directories on PATH.
 #
-# Imported universally alongside base.nix (see mkProfile in flake.nix): the
+# Imported universally alongside the core modules (see mkProfile in flake.nix): the
 # variables and bin dirs are harmless on tiers that don't install the tool, and
 # PATH policy is inherently profile-wide.
 {
@@ -17,9 +17,19 @@
 }:
 let
   homeDir = config.home.homeDirectory;
+  caBundle = config.atelier.env.caBundle;
 in
 {
-  home = {
+  options.atelier.env.caBundle = lib.mkOption {
+    type = lib.types.nullOr lib.types.str;
+    default = if pkgs.stdenv.hostPlatform.isDarwin then null else "/etc/ssl/certs/ca-certificates.crt";
+    defaultText = lib.literalExpression ''
+      if pkgs.stdenv.hostPlatform.isDarwin then null else "/etc/ssl/certs/ca-certificates.crt"
+    '';
+    description = "System CA bundle that Nix-managed tools are pointed at (SSL_CERT_FILE, NIX_SSL_CERT_FILE, REQUESTS_CA_BUNDLE, NODE_EXTRA_CA_CERTS). The default is the Debian path on Linux/WSL2; set it on hosts that keep the bundle elsewhere (RHEL: /etc/pki/tls/certs/ca-bundle.crt). null on darwin, where Security.framework supplies trust, and null disables the variables everywhere.";
+  };
+
+  config.home = {
     sessionVariables = {
       # npm: `npm install -g` writes here instead of the read-only Nix prefix.
       NPM_CONFIG_PREFIX = "${homeDir}/.npm-global";
@@ -38,13 +48,13 @@ in
       # write into the read-only Nix Python prefix. Use uv or an explicit venv.
       PIP_REQUIRE_VIRTUALENV = "true";
     }
-    // lib.optionalAttrs (!pkgs.stdenv.hostPlatform.isDarwin) {
+    // lib.optionalAttrs (caBundle != null) {
       # Nix-managed tools can't find the system CA bundle without an explicit
-      # pointer. macOS uses Security.framework; Linux/WSL2 needs the env var.
-      SSL_CERT_FILE = "/etc/ssl/certs/ca-certificates.crt";
-      NIX_SSL_CERT_FILE = "/etc/ssl/certs/ca-certificates.crt";
-      REQUESTS_CA_BUNDLE = "/etc/ssl/certs/ca-certificates.crt";
-      NODE_EXTRA_CA_CERTS = "/etc/ssl/certs/ca-certificates.crt";
+      # pointer.
+      SSL_CERT_FILE = caBundle;
+      NIX_SSL_CERT_FILE = caBundle;
+      REQUESTS_CA_BUNDLE = caBundle;
+      NODE_EXTRA_CA_CERTS = caBundle;
     };
 
     # Writable per-user bin dirs. On standalone Linux/WSL2, these end up after

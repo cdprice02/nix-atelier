@@ -43,7 +43,7 @@ Hand-maintained, not generated (below the per-profile tables).
 
 | Module | Included when |
 |--------|--------------|
-| `base.nix` ("core") | always |
+| `core/*.nix` | always |
 | `env.nix` | always |
 | every `features/*.nix` | tier = full (unless opt-in), or named in `features.extra`, minus anything in `features.exclude` |
 | `features.extraModulePaths` entries | always, if set in a mkConfigs call (private, machine-specific modules) |

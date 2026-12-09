@@ -606,7 +606,7 @@
             !perConfigFeaturesConfigs.homeConfigurations.without-tmux.config.programs.tmux.enable;
 
           # Per-config username: the override reaches home.username and
-          # homeDirectory without the consumer fighting base.nix's mkForce,
+          # homeDirectory without the consumer fighting modules/core/home.nix's mkForce,
           # a sibling config keeps identity.username, and the darwin kind
           # keys its Home Manager user and system user by the override too.
           perConfigUsernameConfigs = mkConfigsLib.mkConfigs {
@@ -862,6 +862,33 @@
             && (templateWorkGit.name or null) == "Your Work Name"
             && (templateWorkGit.email or null) == "you@work.example.com";
 
+          # atelier.env.caBundle: the default must keep today's exports
+          # (Debian path on Linux, none on darwin), and setting it must
+          # reach every variable that points tools at the bundle.
+          caBundleVars = [
+            "SSL_CERT_FILE"
+            "NIX_SSL_CERT_FILE"
+            "REQUESTS_CA_BUNDLE"
+            "NODE_EXTRA_CA_CERTS"
+          ];
+          mkCaBundleVars =
+            system: extra:
+            (mkConfigsLib.mkConfigs {
+              identity = mkConfigsTestIdentity;
+              configs.home.ca-bundle-check = {
+                inherit system;
+                extraConfig = extra;
+              };
+            }).homeConfigurations.ca-bundle-check.config.home.sessionVariables;
+          caBundleDefaultLinux = mkCaBundleVars "x86_64-linux" { };
+          caBundleDefaultDarwin = mkCaBundleVars "aarch64-darwin" { };
+          caBundleCustom = "/etc/pki/tls/certs/ca-bundle.crt";
+          caBundleSetLinux = mkCaBundleVars "x86_64-linux" { atelier.env.caBundle = caBundleCustom; };
+          caBundleOk =
+            builtins.all (v: caBundleDefaultLinux.${v} == "/etc/ssl/certs/ca-certificates.crt") caBundleVars
+            && builtins.all (v: !(caBundleDefaultDarwin ? ${v})) caBundleVars
+            && builtins.all (v: caBundleSetLinux.${v} == caBundleCustom) caBundleVars;
+
           # modules/secrets-sops.nix coverage: no fixture, test, or CI
           # path had ever set atelier.sops.file, so the module was
           # unreachable code as far as CI was concerned. A pure eval-level
@@ -871,9 +898,10 @@
           # secrets-sops.nix's own job -- translating atelier.sops.file/
           # .secrets into the right sops.* options -- is exactly an
           # eval-level concern, checkable directly against `.config.sops`.
+          hasSubstr = needle: haystack: builtins.match ".*${needle}.*" haystack != null;
           secretsSopsHomeDir = "/home/testuser";
           secretsSopsFixtureFile = "/absolute/path/to/laptop.yaml";
-          mkSecretsSopsEval =
+          mkSecretsSopsHome =
             atelierSops:
             (mkConfigsLib.mkConfigs {
               identity = mkConfigsTestIdentity;
@@ -881,16 +909,20 @@
                 system = "x86_64-linux";
                 extraConfig.atelier.sops = atelierSops;
               };
-            }).homeConfigurations.secrets-sops-check.config.sops;
+            }).homeConfigurations.secrets-sops-check.config;
+          mkSecretsSopsEval = atelierSops: (mkSecretsSopsHome atelierSops).sops;
 
-          # On: file set, two secret names declared.
-          secretsSopsOn = mkSecretsSopsEval {
+          # On: file set, one secret left at the default mode (file) and one
+          # opted in to export.
+          secretsSopsOnHome = mkSecretsSopsHome {
             file = secretsSopsFixtureFile;
-            secrets = [
-              "GITHUB_PERSONAL_ACCESS_TOKEN"
-              "CONTEXT7_API_KEY"
-            ];
+            secrets = {
+              GITHUB_PERSONAL_ACCESS_TOKEN.mode = "export";
+              CONTEXT7_API_KEY = { };
+            };
           };
+          secretsSopsOn = secretsSopsOnHome.sops;
+          secretsSopsOnEnv = secretsSopsOn.templates."secrets-env".content;
           secretsSopsOnOk =
             secretsSopsOn.age.keyFile == "${secretsSopsHomeDir}/.config/sops/age/keys.txt"
             && !secretsSopsOn.validateSopsFiles
@@ -902,13 +934,22 @@
               ]
             && secretsSopsOn.templates."secrets-env".path == "${secretsSopsHomeDir}/.config/secrets/env"
             && secretsSopsOn.templates."secrets-env".mode == "0400"
+            && hasSubstr "export GITHUB_PERSONAL_ACCESS_TOKEN=" secretsSopsOnEnv
+            && !(hasSubstr "CONTEXT7_API_KEY" secretsSopsOnEnv)
             &&
-              (builtins.match ".*export GITHUB_PERSONAL_ACCESS_TOKEN=.*"
-                secretsSopsOn.templates."secrets-env".content
-              ) != null
+              secretsSopsOnHome.atelier.sops.secrets.CONTEXT7_API_KEY.path
+              == "${secretsSopsOn.defaultSymlinkPath}/CONTEXT7_API_KEY"
             &&
-              (builtins.match ".*export CONTEXT7_API_KEY=.*" secretsSopsOn.templates."secrets-env".content)
-              != null;
+              secretsSopsOnHome.atelier.sops.secrets.GITHUB_PERSONAL_ACCESS_TOKEN.path
+              == secretsSopsOn.secrets.GITHUB_PERSONAL_ACCESS_TOKEN.path;
+
+          secretsSopsFileOnly = mkSecretsSopsEval {
+            file = secretsSopsFixtureFile;
+            secrets.CONTEXT7_API_KEY = { };
+          };
+          secretsSopsFileOnlyOk =
+            builtins.attrNames secretsSopsFileOnly.secrets == [ "CONTEXT7_API_KEY" ]
+            && secretsSopsFileOnly.templates."secrets-env".content == "";
 
           # Off: file unset (the module's actual on/off switch), same as
           # every real config's default. sops.secrets should be untouched by
@@ -928,7 +969,7 @@
           # oversight) rather than merely re-testing the same default state
           # secretsSopsOff already covers.
           secretsSopsOffWithSecretsDeclared = mkSecretsSopsEval {
-            secrets = [ "GITHUB_PERSONAL_ACCESS_TOKEN" ];
+            secrets.GITHUB_PERSONAL_ACCESS_TOKEN = { };
           };
           secretsSopsOffWithSecretsDeclaredOk = secretsSopsOffWithSecretsDeclared.secrets == { };
 
@@ -945,14 +986,13 @@
                 system = "x86_64-linux";
                 extraConfig.atelier.sops = {
                   file = secretsSopsFixtureFile;
-                  secrets = [ "GITHUB_PERSONAL_ACCESS_TOKEN" ];
+                  secrets.GITHUB_PERSONAL_ACCESS_TOKEN = { };
                   inherit userSystemd;
                 };
               };
             }).homeConfigurations.secrets-sops-systemd-check.config;
           secretsSopsNoSystemd = mkSecretsSopsConfig false;
           secretsSopsWithSystemd = mkSecretsSopsConfig true;
-          hasSubstr = needle: haystack: builtins.match ".*${needle}.*" haystack != null;
           secretsSopsNoSystemdOk =
             !(hasSubstr "systemctl" secretsSopsNoSystemd.home.activation.sops-nix.data)
             && hasSubstr "run " secretsSopsNoSystemd.home.activation.sops-nix.data
@@ -1139,9 +1179,22 @@
                 MY_WORK_ONLY_VAR, the forced git identity override).
               '';
 
+          ca-bundle =
+            if caBundleOk then
+              pkgs.runCommand "check-ca-bundle" { } "touch $out"
+            else
+              throw ''
+                ca-bundle: atelier.env.caBundle no longer drives the CA bundle
+                variables (Linux default, darwin default, or an override).
+              '';
+
           secrets-sops =
             if
-              secretsSopsOnOk && secretsSopsOffOk && secretsSopsOffWithSecretsDeclaredOk && secretsSopsNoSystemdOk
+              secretsSopsOnOk
+              && secretsSopsFileOnlyOk
+              && secretsSopsOffOk
+              && secretsSopsOffWithSecretsDeclaredOk
+              && secretsSopsNoSystemdOk
             then
               pkgs.runCommand "check-secrets-sops" { } "touch $out"
             else
@@ -1149,6 +1202,7 @@
                 secrets-sops: modules/secrets-sops.nix isn't translating
                 atelier.sops.file/.secrets into sops.* the way it's supposed
                 to (on=${builtins.toJSON secretsSopsOnOk}
+                fileOnly=${builtins.toJSON secretsSopsFileOnlyOk}
                 off=${builtins.toJSON secretsSopsOffOk}
                 offWithSecretsDeclared=${builtins.toJSON secretsSopsOffWithSecretsDeclaredOk}
                 noSystemd=${builtins.toJSON secretsSopsNoSystemdOk}).
@@ -1162,6 +1216,22 @@
           # The real generated script against a throwaway checkout: one case
           # per problem it must name, plus the clean case that must pass.
           atelier-doctor = import ./tests/doctor.nix { inherit pkgs; };
+
+          # The sha256 contract of atelier.nativeInstallers, by running the
+          # rendered activation scripts.
+          native-installer-sha256 = import ./tests/native-installers.nix {
+            inherit pkgs;
+            activationFor =
+              installers:
+              (mkConfigsLib.mkConfigs {
+                identity = mkConfigsTestIdentity;
+                configs.home.native-installers = {
+                  inherit system;
+                  tier = "minimal";
+                  extraConfig.atelier.nativeInstallers = installers;
+                };
+              }).homeConfigurations.native-installers.config.home.activation;
+          };
 
           formatting = treefmtEval.${system}.config.build.check self;
         }
