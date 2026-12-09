@@ -686,6 +686,7 @@
               system = "x86_64-linux";
               withGui = true;
               tier = "minimal";
+              features.extra = [ "bitwarden" ];
             };
             configs.home.browser-headless = {
               system = "x86_64-linux";
@@ -695,6 +696,7 @@
               system = "aarch64-linux";
               withGui = true;
               tier = "minimal";
+              features.extra = [ "bitwarden" ];
             };
           };
           browserDarwin = name: defaultBrowserConfigs.darwinConfigurations.${name}.config;
@@ -703,11 +705,7 @@
           browserHandler =
             name: (browserLinux name).xdg.mimeApps.defaultApplications."x-scheme-handler/https";
           defaultBrowserOk =
-            builtins.elem "bitwarden" (caskNames (browserDarwin "browser-default"))
-            && builtins.elem "bitwarden-desktop" (browserPkgNames "browser-x86")
-            && builtins.elem "bitwarden-desktop" (browserPkgNames "browser-arm")
-            && !(builtins.elem "bitwarden-desktop" (browserPkgNames "browser-headless"))
-            && builtins.elem "duckduckgo" (caskNames (browserDarwin "browser-default"))
+            builtins.elem "duckduckgo" (caskNames (browserDarwin "browser-default"))
             && builtins.elem "google-chrome" (caskNames (browserDarwin "browser-default"))
             && builtins.elem "defaultbrowser" (map (b: b.name) (browserDarwin "browser-default").homebrew.brews)
             && (browserDarwin "browser-default").atelier.gui.defaultBrowser == "duckduckgo"
@@ -724,6 +722,63 @@
             && builtins.elem "chromium" (browserPkgNames "browser-arm")
             && !(builtins.elem "google-chrome" (browserPkgNames "browser-arm"))
             && browserHandler "browser-arm" == [ "chromium-browser.desktop" ];
+
+          # The bitwarden feature: the CLI wherever it is selected, the
+          # desktop app only with a GUI (Linux package, darwin cask), and
+          # nothing at all in a Config that leaves it out.
+          bitwardenConfigs = mkConfigsLib.mkConfigs {
+            identity = mkConfigsTestIdentity;
+            configs.home = {
+              bw-minimal = {
+                system = "x86_64-linux";
+                tier = "minimal";
+              };
+              bw-minimal-gui = {
+                system = "x86_64-linux";
+                tier = "minimal";
+                withGui = true;
+              };
+              bw-full = {
+                system = "x86_64-linux";
+              };
+              bw-full-gui = {
+                system = "x86_64-linux";
+                withGui = true;
+              };
+              bw-full-excluded = {
+                system = "x86_64-linux";
+                withGui = true;
+                features.exclude = [ "bitwarden" ];
+              };
+            };
+            configs.darwin = {
+              bw-darwin.system = "aarch64-darwin";
+              bw-darwin-excluded = {
+                system = "aarch64-darwin";
+                features.exclude = [ "bitwarden" ];
+              };
+            };
+          };
+          bwHome =
+            name: map (p: p.pname or p.name) bitwardenConfigs.homeConfigurations.${name}.config.home.packages;
+          bwHas = names: builtins.any (n: nixpkgs.lib.hasInfix "bitwarden" n) names;
+          bwDarwinHm =
+            name:
+            map (p: p.pname or p.name)
+              bitwardenConfigs.darwinConfigurations.${name}.config.home-manager.users.${mkConfigsTestIdentity.username}.home.packages;
+          bwCasks = name: caskNames bitwardenConfigs.darwinConfigurations.${name}.config;
+          bitwardenOk =
+            !(bwHas (bwHome "bw-minimal"))
+            && !(bwHas (bwHome "bw-minimal-gui"))
+            && !(bwHas (bwHome "bw-full-excluded"))
+            && builtins.elem "bitwarden-cli" (bwHome "bw-full")
+            && !(builtins.elem "bitwarden-desktop" (bwHome "bw-full"))
+            && builtins.elem "bitwarden-cli" (bwHome "bw-full-gui")
+            && builtins.elem "bitwarden-desktop" (bwHome "bw-full-gui")
+            && builtins.elem "bitwarden-cli" (bwDarwinHm "bw-darwin")
+            && builtins.elem "bitwarden" (bwCasks "bw-darwin")
+            && !(bwHas (bwDarwinHm "bw-darwin-excluded"))
+            && !(builtins.elem "bitwarden" (bwCasks "bw-darwin-excluded"));
 
           # extraSystemModulePaths extends system/darwin.nix or
           # system/nixos.nix, so only systemModulesFor (darwin/nixos) reads
@@ -1089,6 +1144,15 @@
               throw ''
                 default-browser: atelier.gui.defaultBrowser isn't selecting
                 casks, packages and the Linux per-arch fallback as designed.
+              '';
+
+          bitwarden =
+            if bitwardenOk then
+              pkgs.runCommand "check-bitwarden" { } "touch $out"
+            else
+              throw ''
+                bitwarden: the feature isn't gating the CLI, the Linux desktop
+                package and the darwin cask as designed.
               '';
 
           template-default =

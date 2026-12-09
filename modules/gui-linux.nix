@@ -38,7 +38,6 @@ in
     home.packages = lib.unique (
       guiBase.packages
       ++ [
-        pkgs.bitwarden-desktop
         browsers.${fallbackBrowser}.package
         chosen.package
       ]

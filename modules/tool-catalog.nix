@@ -740,7 +740,7 @@
       key = "bitwarden-desktop";
       matches = [ "bitwarden-desktop" ];
       category = "GUI (gui-linux / gui-darwin profiles only)";
-      description = "Bitwarden desktop app, the GUI counterpart to the `bw` CLI. Installed on every Linux GUI config; darwin installs the `bitwarden` cask instead (macOS 12 or newer).";
+      description = "Bitwarden desktop app, the GUI counterpart to the `bw` CLI. Installed with the bitwarden feature on Linux GUI configs; darwin installs the `bitwarden` cask instead (macOS 12 or newer).";
       link = "[bitwarden.com/download](https://bitwarden.com/download/)";
     }
     {

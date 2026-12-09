@@ -63,14 +63,6 @@ let
     '';
   };
 
-  # The official Bitwarden CLI. nixpkgs builds it from source; on macOS this
-  # wraps Bitwarden's own prebuilt release binary instead, and Linux keeps
-  # nixpkgs' build. The `oss` build is the GPL-only one nixpkgs also
-  # packages. Bump on darwin: version plus the hash (set it to "" and build;
-  # Nix prints the right one).
-  # Held at 2026.8.0: 2026.9.x runs a user-key-id backfill on unlock that
-  # dies on any API error, including bitwarden.com's 400 "User key id is
-
   envLocalInit = ''
     if [ -f "$HOME/.config/secrets/env" ]; then
       source "$HOME/.config/secrets/env"
