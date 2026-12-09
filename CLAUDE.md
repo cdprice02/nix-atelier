@@ -29,11 +29,10 @@ Claude Code, Neovim and gitalias configs are pinned non-flake inputs, linked rea
     core/                       # always on, one job per file: shell.nix (shells, caret, vim), ssh.nix (config, key, host key), git.nix (identity, ignores, delta), packages.nix (baseline tools), home.nix (username, homeDirectory, stateVersion)
     env.nix                    # Always on: PATH / writable-prefix policy for Nix-managed runtimes
     dotfiles.nix                # atelier.dotfiles: config trees linked into HOME, pinned input by default, a local path for live editing
-    machine.nix                 # Always on: atelier.* options (aws, nativeInstallers, sops, obsidianVault)
-    features.nix                # Feature name -> module path registry; `full` tier is every key in it
+    machine.nix                 # Always on: atelier.* machine facts (nativeInstallers)
+    atelier.nix                 # atelier.tier and atelier.gui.enable: the selectors features read
     tool-catalog.nix           # Package -> description, for the generated docs/tools.md
     docs-gen.nix                # Generates docs/profiles.md + docs/tools.md
-    secrets-sops.nix            # Always imported, inert unless atelier.sops.file is set
     lib/
       hm-compat.nix              # Option-name helpers for renamed home-manager options
       native-installer.nix       # Shared curl-piped-installer runner, used by claude.nix and machine.nix
@@ -42,7 +41,7 @@ Claude Code, Neovim and gitalias configs are pinned non-flake inputs, linked rea
       lang-rust.nix             # rustup toolchains + cargo tools
       lang-node.nix              # node, fnm, bun
       lang-python.nix            # python3, uv, jupyterlab
-      cloud.nix                 # AWS tooling; reads atelier.aws.profile
+      cloud.nix                 # AWS tooling; reads atelier.features.cloud.aws.profile
       claude.nix                 # claude-code (native installer), .claude symlink
       neovim.nix                  # nvim + treesitter build deps, ~/.config/nvim symlink, EDITOR=nvim
       k8s.nix                    # kubectl, helm, helmfile
@@ -51,8 +50,8 @@ Claude Code, Neovim and gitalias configs are pinned non-flake inputs, linked rea
       nix-tools.nix               # nixd, nixfmt
       data.nix                    # duckdb
       qmk.nix                     # qmk
-      bitwarden.nix               # bw CLI (prebuilt binary on darwin, pkgs/); the Linux desktop app is bitwarden-gui-linux.nix (GUI only), the darwin cask is system/features/bitwarden-darwin.nix
-      tailscale.nix               # no-op on Home Manager; real install is the system half in system/features/
+      bitwarden.nix               # bw CLI (prebuilt binary on darwin, pkgs/); the Linux desktop app with a GUI, the darwin cask as its system half
+      tailscale.nix               # no-op on Home Manager; the real install is its darwin and nixos system halves
     gui.nix                     # Shared GUI module (packages, alacritty, vscode, difftool) and the atelier.gui.defaultBrowser option
     gui-linux.nix               # Linux GUI: obsidian, alacritty, vscode
     gui-darwin.nix               # macOS GUI: obsidian, alacritty, vscode, osxkeychain
@@ -68,7 +67,7 @@ Claude Code, Neovim and gitalias configs are pinned non-flake inputs, linked rea
   tests/
     fixtures/                  # nixos-hardware-stub.nix: synthetic hardware-configuration.nix for build-verify only
     default.nix                # The explicit list of check files; mk-eval-check.nix is the helper
-    schema.nix features.nix gui.nix secrets.nix env.nix doctor.nix template.nix native-installers.nix  # eval checks, one file per area
+    schema.nix feature-contract.nix gui.nix secrets.nix env.nix doctor.nix template.nix native-installers.nix  # eval checks, one file per area
     nmt/                       # nmt module tests; nmt-instances.nix wires each harness variant into `checks`
   .github/actions/
     setup-nix/                 # Composite action: Nix install + per-job store cache (callers check out first)
@@ -119,7 +118,7 @@ A real machine's config lives in its own flake.nix, not in this repo:
 }
 ```
 
-`nix flake init -t github:cdprice02/nix-atelier` scaffolds exactly this (`templates/default/flake.nix`). `lib/mkConfigs.nix`'s schema (`lib.evalModules`, so a misspelled field is a real error, not a silent no-op) documents every field `configs.home`/`.darwin`/`.nixos` accepts. Machine-level integration that isn't part of the schema (AWS profile, native installers, sops secrets) is set per-config via `extraConfig`, targeting the `atelier.*` options `modules/machine.nix` declares; see that file and `modules/secrets-sops.nix`.
+`nix flake init -t github:cdprice02/nix-atelier` scaffolds exactly this (`templates/default/flake.nix`). `lib/mkConfigs.nix`'s schema (`lib.evalModules`, so a misspelled field is a real error, not a silent no-op) documents every field `configs.home`/`.darwin`/`.nixos` accepts. Machine-level integration that isn't part of the schema is set per-config via `extraConfig`: native installers via the `atelier.*` options `modules/machine.nix` declares, and feature options (AWS profile, sops secrets) via `atelier.features.<name>.*`.
 
 ## Architecture
 
@@ -156,19 +155,19 @@ Outputs:
 
 ### Profile compositor
 
-`mkProfile { tier, withGui, system, userData, featuresOverride }` produces the module list for a profile:
+`mkProfile { tier, withGui, system, userData }` produces the module list for a profile:
 
-- `tier`: `minimal` | `full`, both derived from `modules/features.nix` (`minimal = []`, `full = builtins.attrNames features`), so a new feature joins `full` automatically with no list to maintain
+- `tier`: `minimal` | `full`, derived from the declarations in `modules/features/` (`lib/features.nix`: `minimal` none, `full` every feature that is not opt-in), so a new feature joins `full` automatically with no list to maintain; `atelier.tier` only sets each `atelier.features.<name>.enable` default
 - `withGui`: bool, auto-selects `gui-linux.nix` or `gui-darwin.nix`
 
-Every profile starts with `core/*.nix` + `env.nix` + `machine.nix` + `secrets-sops.nix` + caret (all always-on), then the tier's features (`userData.extraFeatures`/`features.extra` in a mkConfigs call, added) and `excludeFeatures`/`features.exclude` (subtracted), then any `extraModulePaths`/`features.extraModulePaths` entries (private, machine-specific modules outside this repo, imported by absolute path), then GUI. `homeConfigurations`/`darwinConfigurations` names for this repo's own configs are generated from tier × gui × arch in `flake.nix`, not hand-listed.
+Every profile starts with `core/*.nix` + `env.nix` + `machine.nix` + caret (all always-on), then every feature declaration (each gated by its own enable; `userData.extraFeatures`/`features.extra` in a mkConfigs call set enables true and `excludeFeatures`/`features.exclude` set them false), then any `extraModulePaths`/`features.extraModulePaths` entries (private, machine-specific modules outside this repo, imported by absolute path), then GUI. `homeConfigurations`/`darwinConfigurations` names for this repo's own configs are generated from tier × gui × arch in `flake.nix`, not hand-listed.
 
 ### Secrets
 
 Two tiers:
 
-- **Profile vars** (known at build time): set via `home.sessionVariables` in Nix. `AWS_PROFILE` is opt-in this way, via `atelier.aws.profile` (unset by default: a hardcoded default risks hitting the wrong account).
-- **API keys**: stored in `~/.config/secrets/env` (gitignored, never committed). Shell init sources this file on every session. See `secrets.env.example` at the repo root for the manual-copy template. Optionally populated via sops-nix instead: set `atelier.sops.secrets` (name to `{ mode = "file" | "export"; }`, default `file`; the option's description defines both modes) and `atelier.sops.file` (an absolute path to your own, private secrets.yaml, never this repo's own `secrets/secrets.yaml.example`, which is encrypted for a placeholder recipient nobody holds). `atelier.sops.file`'s presence is the on/off switch, no separate flag. Both are per-machine, so a token that genuinely differs by machine gets its own file per machine rather than one shared file. See `modules/secrets-sops.nix`, `modules/machine.nix`, and `docs/bootstrap.md`.
+- **Profile vars** (known at build time): set via `home.sessionVariables` in Nix. `AWS_PROFILE` is opt-in this way, via `atelier.features.cloud.aws.profile` (unset by default: a hardcoded default risks hitting the wrong account).
+- **API keys**: stored in `~/.config/secrets/env` (gitignored, never committed). Shell init sources this file on every session. See `secrets.env.example` at the repo root for the manual-copy template. Optionally populated via sops-nix instead: set `atelier.features.secrets.secrets` (name to `{ mode = "file" | "export"; }`, default `file`; the option's description defines both modes) and `atelier.features.secrets.file` (an absolute path to your own, private secrets.yaml, never this repo's own `secrets/secrets.yaml.example`, which is encrypted for a placeholder recipient nobody holds). The feature stays inert until `file` is set. Both are per-machine, so a token that genuinely differs by machine gets its own file per machine rather than one shared file. See `modules/features/secrets.nix`, `modules/machine.nix`, and `docs/bootstrap.md`.
 
 ### VS Code
 

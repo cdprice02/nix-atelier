@@ -20,8 +20,8 @@
       url = "github:cdprice02/caret";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-    # Always imported, inert unless atelier.sops.file is set: see
-    # modules/secrets-sops.nix.
+    # Imported with every config, inert unless atelier.features.secrets.file is set: see
+    # modules/features/secrets.nix.
     sops-nix = {
       url = "github:Mic92/sops-nix";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -165,11 +165,6 @@
           };
         };
 
-      # features.nix's raw registry: mkProfile and tiers both come from
-      # mkConfigsLib below (the one, single definition), but the
-      # platform-filtering check further down needs the registry itself to
-      # layer a synthetic entry onto for its own test.
-      features = import ./modules/features.nix;
       toolCatalog = import ./modules/tool-catalog.nix;
 
       # ── Docs generation ────────────────────────────────────────────────────
@@ -248,7 +243,7 @@
           inherit gitalias skills;
         };
       };
-      inherit (mkConfigsLib) mkProfile tiers;
+      inherit (mkConfigsLib) mkProfile tiers declarations;
 
       # ── Test harness (nmt) ───────────────────────────────────────────────────
       # See tests/nmt/harness.nix for the harness itself: scrubbed,
@@ -460,7 +455,7 @@
             mkConfigsLib
             mkProfile
             mkNmtTests
-            features
+            declarations
             tiers
             testUser
             nixosHardwareStub

@@ -66,7 +66,7 @@ let
       dotfileInputs
       ;
   };
-  inherit (mkProfileLib) mkProfile mkSystemModules tiers;
+  inherit (mkProfileLib) mkProfile systemModules tiers;
 
   # The feature-selection options, shared by the call-level `features`
   # option and each configs.<kind>.<name> entry's own `features` option, so
@@ -263,7 +263,7 @@ let
 
         features = lib.mkOption {
           default = { };
-          description = "Which named features (modules/features.nix) get pulled in, and any additional modules beyond this repo's own, shared across every config in this call. A configs.<kind>.<name> entry's own features field adds to this rather than replacing it; see mkConfigs' userDataFor/systemModulesFor.";
+          description = "Which named features (modules/features/) get pulled in, and any additional modules beyond this repo's own, shared across every config in this call. A configs.<kind>.<name> entry's own features field adds to this rather than replacing it; see mkConfigs' userDataFor/systemModulesFor.";
           type = systemFeaturesType;
         };
       };
@@ -302,18 +302,6 @@ let
       systemModulesFor =
         entry: map import (cfg.features.extraSystemModulePaths ++ entry.features.extraSystemModulePaths);
 
-      # The system-level half of the selected features (modules/features.nix's
-      # `system`), resolved with the same tier/exclude/extra as the Home
-      # Manager half so a feature dropped by features.exclude drops both.
-      featureSystemModulesFor =
-        kind: entry:
-        mkSystemModules {
-          inherit kind;
-          inherit (entry) system;
-          tier = "full";
-          userData = userDataFor entry;
-        };
-
       mkHomeConfigFor =
         _name: entry:
         assert pairOk;
@@ -347,7 +335,7 @@ let
             macAppUtilModules.darwin
             nixHomebrewModule
           ]
-          ++ featureSystemModulesFor "darwin" entry
+          ++ systemModules "darwin"
           ++ systemModulesFor entry
           ++ [
             hmDarwinModule
@@ -382,7 +370,7 @@ let
             ../system/nixos.nix
             (import entry.hardwareModule)
           ]
-          ++ featureSystemModulesFor "nixos" entry
+          ++ systemModules "nixos"
           ++ systemModulesFor entry
           ++ [
             nixosHmModule
@@ -424,7 +412,13 @@ in
   # need the compositor and the tier registry directly, not just the
   # finished mkConfigs entry point. One import (this file) is now the whole
   # surface; neither has to reach into lib/mkProfile.nix separately.
-  inherit (mkProfileLib) mkProfile mkSystemModules tiers;
+  inherit (mkProfileLib)
+    mkProfile
+    systemModules
+    tiers
+    declarations
+    mkFeature
+    ;
 
   # Schema validation only, no kind-building: exposed for flake.nix's own
   # checks to prove a misspelled or cross-kind field is rejected, via

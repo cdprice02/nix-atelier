@@ -11,27 +11,28 @@ more current on file-level detail since they're read on every task.
 A config is a plain list of Home Manager modules, assembled by one function:
 
 ```nix
-mkProfile { tier, withGui, system, userData, featuresOverride }
+mkProfile { tier, withGui, system, userData }
 ```
 
 Every config starts from the same always-on base, regardless of `tier`:
 
 - `core/*.nix`: shell init, SSH config and keys, git identity, the baseline package list, home identity
 - `env.nix`: PATH and writable-prefix policy for Nix-managed runtimes
-- `machine.nix`: the `atelier.*` option namespace (AWS profile, native
-  installers, sops secrets)
+- `machine.nix`: per-machine facts (native installers); feature-owned
+  options live under `atelier.features.<name>`
 - `dotfiles.nix`: `atelier.dotfiles`: config trees linked into HOME, the
   pinned flake input by default, a local clone for live editing
-- `secrets-sops.nix`: inert unless `atelier.sops.file` is set
 - `caret`: the shell prompt, always on, no opt-out (see "Decisions worth
   knowing" below)
 
-On top of that, `tier` selects a feature set from `modules/features.nix`'s
-registry: `minimal` is the empty list, `full` is every key in that registry
-(`builtins.attrNames features`), which is why a new feature joins `full`
-automatically and there's no second list to keep in sync. A `mkConfigs` call
-can layer `features.extra` on top of a tier and drop items with
-`features.exclude`, independent of which tier they came from.
+On top of that, every file in `modules/features/` is one feature declaration
+(`lib/features.nix`): its `atelier.features.<name>.enable` option, its own
+options, its Home Manager config, its system halves and its unsupported
+systems. `atelier.tier` only sets the enable defaults: `minimal` turns none
+on, `full` every feature that is not opt-in. A `mkConfigs` call can layer
+`features.extra` on top of a tier and drop items with `features.exclude`;
+both translate to enables, and a Config's own
+`atelier.features.<name>.enable` wins over them.
 
 `withGui` swaps in `gui-linux.nix` or `gui-darwin.nix` based on `system`.
 darwin configs are always full tier and always GUI; there's no
@@ -75,15 +76,13 @@ entry, or catalogued but not actually installed anywhere.
 
 ### Adding a new feature
 
-A feature is a Home Manager module file plus one line in
-`modules/features.nix` mapping a name to that file's path. Nothing else
-needs updating: `full` picks it up automatically (it's every registered
-key), and `minimal` never includes it unless a consumer explicitly asks via
-`features.extra`. If a feature genuinely doesn't build on some system (rare;
-`modules/features.nix` supports an `unsupported = [ system ... ]` list per
-entry), it's dropped from that system's module list and kept everywhere
-else; checked directly by one of this repo's own eval-time tests, not just
-asserted in a comment.
+A feature is one file in `modules/features/` calling `mkFeature` (see
+`lib/features.nix` for the fields). Nothing else needs updating: `full`
+picks it up automatically, and `minimal` never includes it unless a consumer
+enables it. A feature that doesn't build on some system declares
+`unsupported = [ system ... ]`: tier defaults skip it there and enabling it
+fails an assertion. `tests/feature-contract.nix` checks every declaration
+from one table, so a new feature is covered without an edit.
 
 ### Adding a new config
 
@@ -120,10 +119,10 @@ package" above.
 
 **Unknown feature names.** A typo in `features.extra`/`features.exclude`
 (or, in the pre-v3 `user.nix` shape, its equivalent fields) is looked up against
-`modules/features.nix`'s registry and fails rather than silently doing
-nothing. Tiers themselves can't have this problem: `full` is derived from
-the registry, not hand-listed, so there's no second file that could
-disagree with it.
+the declarations in `modules/features/` and fails rather than silently doing
+nothing. Tiers themselves can't have this problem: they are derived from
+the declarations, not hand-listed, so there's no second file that could
+disagree with them.
 
 **Schema validation.** One level up from the previous check, `mkConfigs`'s
 own `lib.evalModules` schema catches a misspelled field anywhere in a
@@ -135,24 +134,24 @@ option does; see "The entry point" above.
 Two tiers, deliberately not one:
 
 - **Profile variables** known at build time (an AWS profile name, say) are
-  plain `home.sessionVariables`, set via `atelier.aws.profile`. Left unset
+  plain `home.sessionVariables`, set via `atelier.features.cloud.aws.profile`. Left unset
   by default: a hardcoded default here risks a command silently hitting the
   wrong AWS account.
 - **API keys and other real secrets** are never committed, not even
   encrypted, unless you opt in. The default path is a manually-maintained
   `~/.config/secrets/env` file (gitignored, sourced by every shell);
-  `secrets.env.example` at the repo root is the template. `atelier.sops`
+  `secrets.env.example` at the repo root is the template. `atelier.features.secrets`
   (set via a config's `extraConfig`) is an entirely optional upgrade to
-  sops-nix: point `atelier.sops.file` at your own encrypted `secrets.yaml`
-  and declare the secrets you want decrypted in `atelier.sops.secrets`, each
+  sops-nix: point `atelier.features.secrets.file` at your own encrypted `secrets.yaml`
+  and declare the secrets you want decrypted in `atelier.features.secrets.secrets`, each
   `file` (the default) or `export`; the option's description defines both.
-  `atelier.sops.file`'s presence is the on/off switch for the whole
+  `atelier.features.secrets.file`'s presence is the on/off switch for the whole
   mechanism, no separate boolean, and it's deliberately a per-machine
   setting rather than one shared file, since the same secret name can carry
   a genuinely different value on a work machine than on a personal one.
-  `atelier.sops.userSystemd = false` is for Linux hosts with no user systemd
+  `atelier.features.secrets.userSystemd = false` is for Linux hosts with no user systemd
   manager: activation runs sops-nix's install script directly. See
-  `modules/secrets-sops.nix`.
+  `modules/features/secrets.nix`.
 
 ## Decisions worth knowing
 

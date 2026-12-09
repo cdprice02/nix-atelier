@@ -16,7 +16,7 @@
 
       # One entry per machine, named however you like: the name is what you
       # switch to (`nh home switch -c full .`). Delete the ones you don't
-      # need. See modules/features.nix in nix-atelier for the feature list,
+      # need. See modules/features/ in nix-atelier for the feature list,
       # and lib/mkConfigs.nix for every field configs.home/.darwin/.nixos
       # accepts.
       configs = {
@@ -39,7 +39,7 @@
               })
             ];
             # Secrets: see secrets/work.yaml.example and .sops.yaml.example.
-            # atelier.sops = {
+            # atelier.features.secrets = {
             #   file = "${self}/secrets/work.yaml";
             #   # mode "file" (default): decrypted to its own file only.
             #   # mode "export": also exported into every shell.

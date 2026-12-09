@@ -12,7 +12,7 @@ only the base tools needed to get Nix and home-manager working. Once
 stable, switch to `full` for the complete dev toolchain.
 
 **Daily driver?** Use `full`: Rust, Node, Python, AWS, Kubernetes, tmux,
-Claude Code, and everything else in `modules/features.nix`.
+Claude Code, and everything else in `modules/features/`.
 
 **Desktop Linux?** Add `-gui`: adds Obsidian, Alacritty, and VS Code.
 
@@ -31,7 +31,7 @@ system  : x86_64-linux | aarch64-linux | aarch64-darwin
 ```
 
 `tier` expands into a set of named features: `minimal` is `[]`, `full` is
-every key in `modules/features.nix` except the opt-in ones, so a new
+every feature in `modules/features/` except the opt-in ones, so a new
 feature joins `full` automatically with no list to maintain. A
 `lib.mkConfigs` caller can add
 features beyond a config's tier via `features.extra`, or drop specific
@@ -131,7 +131,7 @@ The framework makes most decisions for you; three escape hatches in a
 `lib.mkConfigs` call's `features` argument cover the rest (see
 `templates/default/flake.nix` for the exact syntax):
 
-- `features.extra`: add named features (see `modules/features.nix`) on
+- `features.extra`: add named features (see `modules/features/`) on
   top of a config's tier, e.g. `minimal` plus just `tmux`. It is the
   only way to get an opt-in feature: `nix-index` adds comma
   (`, cowsay` runs a tool without installing it) and names the

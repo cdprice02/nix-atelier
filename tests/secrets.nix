@@ -1,4 +1,4 @@
-# modules/secrets-sops.nix: how atelier.sops.* translates into sops.*. Pure
+# modules/features/secrets.nix: how atelier.features.secrets.* translates into sops.*. Pure
 # eval, not nmt: decryption is an activation-time concern (on darwin a
 # launchd agent nmt cannot see), but the option translation is checkable
 # directly against `.config.sops`.
@@ -23,7 +23,8 @@ let
         inherit extraConfig;
       };
     }).homeConfigurations.${name}.config;
-  evalSopsHome = atelierSops: evalHome "secrets-sops-check" { atelier.sops = atelierSops; };
+  evalSopsHome =
+    atelierSops: evalHome "secrets-sops-check" { atelier.features.secrets = atelierSops; };
   evalSops = atelierSops: (evalSopsHome atelierSops).sops;
 
   # One secret left at the default mode (file), one opted in to export.
@@ -54,7 +55,7 @@ let
   withUserSystemd =
     userSystemd:
     evalHome "secrets-sops-systemd-check" {
-      atelier.sops = {
+      atelier.features.secrets = {
         file = fixtureFile;
         secrets.GITHUB_PERSONAL_ACCESS_TOKEN = { };
         inherit userSystemd;
@@ -72,7 +73,7 @@ let
       identity = testIdentity;
       configs.home.sops-package-check = {
         inherit system;
-        extraConfig.atelier.sops.file = fixtureFile;
+        extraConfig.atelier.features.secrets.file = fixtureFile;
       };
     }).homeConfigurations.sops-package-check.config.sops.package;
 in
@@ -91,9 +92,10 @@ in
     on-env-template-exports-token = hasSubstr "export GITHUB_PERSONAL_ACCESS_TOKEN=" envTemplate.content;
     on-env-template-omits-file-mode-secret = !(hasSubstr "CONTEXT7_API_KEY" envTemplate.content);
     on-file-mode-secret-path =
-      onHome.atelier.sops.secrets.CONTEXT7_API_KEY.path == "${on.defaultSymlinkPath}/CONTEXT7_API_KEY";
+      onHome.atelier.features.secrets.secrets.CONTEXT7_API_KEY.path
+      == "${on.defaultSymlinkPath}/CONTEXT7_API_KEY";
     on-export-mode-secret-path =
-      onHome.atelier.sops.secrets.GITHUB_PERSONAL_ACCESS_TOKEN.path
+      onHome.atelier.features.secrets.secrets.GITHUB_PERSONAL_ACCESS_TOKEN.path
       == on.secrets.GITHUB_PERSONAL_ACCESS_TOKEN.path;
     file-only-declares-secret = builtins.attrNames fileOnly.secrets == [ "CONTEXT7_API_KEY" ];
     file-only-env-template-is-empty = fileOnly.templates."secrets-env".content == "";

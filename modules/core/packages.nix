@@ -35,7 +35,7 @@
     htop
 
     # Secrets: sops/age for the opt-in sops-nix secrets management
-    # (modules/secrets-sops.nix; the age private key itself is placed
+    # (modules/features/secrets.nix; the age private key itself is placed
     # manually, not retrieved automatically: see that module's own
     # comment for why).
     sops

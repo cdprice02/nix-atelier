@@ -1,5 +1,5 @@
 # Coverage for the user-declared atelier.* activation mechanisms
-# (machine.nix, core/ssh.nix): nativeInstallers, rust, tmux.sshSessions. These
+# (machine.nix, tmux): nativeInstallers, rust, tmux.sshSessions. These
 # render nothing extra under the harness's default fixture (user-declared,
 # not framework defaults), so this runs against its own nmt instance layering
 # in fixtures/machine-integration.nix via extraModulePaths, the same real
@@ -59,7 +59,7 @@
 
   rustup-toolchains-follow-declared-channels = {
     nmt.description = ''
-      atelier.rust (machine.nix) as a consumer sets it: every declared
+      atelier.features.lang-rust as a consumer sets it: every declared
       channel is installed when missing, and `rustup default` follows
       defaultToolchain rather than stable.
     '';
@@ -71,7 +71,7 @@
 
   ssh-sessions-get-connection-multiplexing = {
     nmt.description = ''
-      atelier.tmux.sshSessions (machine.nix): every pane of an ssh session is
+      atelier.features.tmux.sshSessions: every pane of an ssh session is
       its own connection (the sessionizer sets the session's default-command),
       so the same hosts get one multiplexed ssh_config block rather than a
       login per pane. The sessionizer entries themselves are asserted in
