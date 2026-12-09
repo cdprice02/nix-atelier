@@ -354,7 +354,7 @@ demo:
     chmod +x "$work/demo.sh"
     echo "Recording..." >&2
     TERM=xterm-256color SHELL=/bin/sh asciinema rec --overwrite -q \
-        --cols 100 --rows 30 -i 1.5 -c "$work/demo.sh" "$work/raw.cast" > /dev/null
+        --window-size 120x30 -i 1.5 -c "$work/demo.sh" "$work/raw.cast" > /dev/null
     # Plays the evaluation phase at 5x, and shows the scratch HOME as ~.
     python3 -I - "$work/raw.cast" "$work/demo.cast" "$HOME" <<'EOF'
     import json, sys
