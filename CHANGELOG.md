@@ -13,6 +13,12 @@ upgrading.
 
 ## Unreleased
 
+- The skills submodule is rebased onto upstream `mattpocock/skills` main: its
+  54 newer commits are in (new `wayfinder`, `implement-spec`, `retro`
+  revisions, `to-tickets` and `domain-modeling` changes, among others) and
+  the fork's eight own commits sit on top; none was made unnecessary.
+  `just link-skills` promotes the same set of skills under the same names.
+
 ## [v5.1.0](https://github.com/cdprice02/nix-atelier/releases/tag/v5.1.0) -- checkup
 
 2026-12-09
