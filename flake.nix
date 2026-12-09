@@ -41,6 +41,12 @@
       url = "github:numtide/treefmt-nix";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    # Installs the pre-commit hook from `nix develop` and exposes the same hook
+    # set as a flake check, so the hook and CI cannot disagree.
+    git-hooks = {
+      url = "github:cachix/git-hooks.nix";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
     # home-manager's own module test framework (see tests/nmt/harness.nix).
     # Test-only, no runtime footprint in any real config, but a real flake
     # input rather than a hand-pinned fetchTarball so it rides `just update`
@@ -66,6 +72,7 @@
       mac-app-util,
       nix-homebrew,
       treefmt-nix,
+      git-hooks,
       nmt,
       ...
     }:
@@ -112,6 +119,27 @@
       treefmtEval = nixpkgs.lib.genAttrs allSystems (
         system: treefmt-nix.lib.evalModule nixpkgs.legacyPackages.${system} ./treefmt.nix
       );
+
+      # One hook set, two consumers: the devShell installs it as a git hook and
+      # `checks.pre-commit` runs it in CI. gitleaks scans the staged diff, which
+      # a sandboxed check has no git repo to read, so only the hook enables it;
+      # security.yml scans the full history with the devShell's gitleaks.
+      preCommitFor =
+        system: withGitleaks:
+        git-hooks.lib.${system}.run {
+          src = ./.;
+          hooks = {
+            treefmt = {
+              enable = true;
+              package = treefmtEval.${system}.config.build.wrapper;
+            };
+            trim-trailing-whitespace.enable = true;
+            end-of-file-fixer.enable = true;
+            check-merge-conflicts.enable = true;
+            check-added-large-files.enable = true;
+            gitleaks.enable = withGitleaks;
+          };
+        };
 
       # features.nix's raw registry: mkProfile and tiers both come from
       # mkConfigsLib below (the one, single definition), but the
@@ -345,28 +373,27 @@
       inherit (thisRepoConfigs) nixosConfigurations;
 
       # ── devShells ────────────────────────────────────────────────────────────
-      # `nix develop`: the treefmt wrapper (nixfmt + statix + deadnix
-      # + mdformat, see treefmt.nix) plus pre-commit, matching
-      # .pre-commit-config.yaml's single treefmt hook.
+      # `nix develop`: the treefmt wrapper and gitleaks, with the pre-commit
+      # hook installed from the same hook set `checks.pre-commit` runs in CI.
+      # The tools come from this flake's nixpkgs, so there is no separately
+      # pinned version to drift.
       devShells = nixpkgs.lib.genAttrs allSystems (
         system:
         let
           pkgs = pkgsFor system;
+          hooks = preCommitFor system true;
         in
         {
           default = pkgs.mkShell {
-            packages = [
-              treefmtEval.${system}.config.build.wrapper
-              pkgs.pre-commit
-            ];
+            inherit (hooks) shellHook;
+            packages = [ treefmtEval.${system}.config.build.wrapper ] ++ hooks.enabledPackages;
           };
         }
       );
 
       # ── formatter ────────────────────────────────────────────────────────────
-      # `nix fmt`: the treefmt wrapper, matching .pre-commit-config.yaml and
-      # the formatting entry in `checks` below so all three (editor,
-      # pre-commit, CI) agree.
+      # `nix fmt`: the treefmt wrapper, the same one the pre-commit hook and
+      # the `pre-commit` check below run, so editor, hook and CI agree.
       formatter = nixpkgs.lib.genAttrs allSystems (system: treefmtEval.${system}.config.build.wrapper);
 
       # ── packages ─────────────────────────────────────────────────────────────
@@ -427,7 +454,7 @@
               touch $out
             '';
 
-          formatting = treefmtEval.${system}.config.build.check self;
+          pre-commit = preCommitFor system false;
         }
       );
     };

@@ -165,7 +165,7 @@ in
       assertFileContains activate 'toolchain install "$_tc" --profile minimal'
       assertFileContains activate ' --component clippy,rustfmt,rust-src,rust-analyzer'
       assertFileContains activate '/usr/bin/sudo -u yourusername env HOME="$HOME"'
-      assertFileContains activate '  - rustup toolchain install $_tc: switch again to retry' 
+      assertFileContains activate '  - rustup toolchain install $_tc: switch again to retry'
       assertFileContains activate '_rustup default "stable" >/dev/null'
       assertFileNotRegex activate 'rustup[^ ]* update'
     '';
