@@ -43,12 +43,13 @@
   config,
   lib,
   pkgs,
+  atelierLib,
   ...
 }:
 let
   sopsFile = config.atelier.sops.file;
   secretNames = config.atelier.sops.secrets;
-  doctorChecks = import ../lib/doctorChecks.nix { inherit lib; };
+  inherit (atelierLib) doctorChecks;
   withoutSystemd = pkgs.stdenv.hostPlatform.isLinux && !config.atelier.sops.userSystemd;
 
   # The service's own Environment, so plugins and gpg still resolve. Empty

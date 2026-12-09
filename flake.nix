@@ -1135,6 +1135,22 @@
           # per problem it must name, plus the clean case that must pass.
           atelier-doctor = import ./tests/doctor.nix { inherit pkgs; };
 
+          # The sha256 contract of atelier.nativeInstallers, by running the
+          # rendered activation scripts.
+          native-installer-sha256 = import ./tests/native-installers.nix {
+            inherit pkgs;
+            activationFor =
+              installers:
+              (mkConfigsLib.mkConfigs {
+                identity = mkConfigsTestIdentity;
+                configs.home.native-installers = {
+                  inherit system;
+                  tier = "minimal";
+                  extraConfig.atelier.nativeInstallers = installers;
+                };
+              }).homeConfigurations.native-installers.config.home.activation;
+          };
+
           formatting = treefmtEval.${system}.config.build.check self;
         }
       );

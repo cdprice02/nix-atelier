@@ -339,6 +339,7 @@ let
           inherit (entry) system;
           specialArgs = specialArgsFor entry;
           modules = [
+            ../modules/atelier-lib.nix
             ../system/darwin.nix
             ../system/darwin-browser.nix
             entry.systemConfig
@@ -376,6 +377,7 @@ let
           inherit (entry) system;
           specialArgs = specialArgsFor entry;
           modules = [
+            ../modules/atelier-lib.nix
             ../system/nixos.nix
             (import entry.hardwareModule)
           ]

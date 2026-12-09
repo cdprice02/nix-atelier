@@ -1,6 +1,6 @@
 # Activation script coverage: core/ssh.nix's sshKey hook, and the
 # mkNativeInstaller/awsConfigSkeleton hooks already exercised by the default
-# full/headless fixture (claude.nix's claudeCode entry, cloud.nix's
+# full/headless fixture (claude.nix's native installer entry, cloud.nix's
 # awsConfigSkeleton -- cloud is part of the full tier, so both are already
 # present with no extra fixture needed). The generic atelier.nativeInstallers/
 # configRepos/submodules mechanisms (machine.nix, core/ssh.nix) are user-declared
@@ -61,7 +61,7 @@ in
       # Position of each entry's "Activating" line, by name.
       line() { grep -n "Activating %s\" \"$1\"" "$TESTED/activate" | head -n1 | cut -d: -f1; }
       report=$(line atelierFailureReport)
-      for step in linkGeneration installPackages sshKey claudeCode awsConfigSkeleton rustupToolchains; do
+      for step in linkGeneration installPackages sshKey nativeInstaller-claude awsConfigSkeleton rustupToolchains; do
         n=$(line "$step")
         if [ -z "$n" ] || [ "$n" -ge "$report" ]; then
           fail "$step must run before the failure report"
@@ -120,7 +120,7 @@ in
       asserted on. Both branches are static bash text in the rendered
       script regardless of which one a real switch takes at runtime, so
       both are checkable here without actually running as root. Exercised
-      via claude.nix's claudeCode entry, the same mkNativeInstaller call
+      via claude.nix's native installer entry, the same mkNativeInstaller call
       atelier.nativeInstallers (machine-integration.nix) also goes through.
     '';
     nmt.script = ''

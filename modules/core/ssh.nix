@@ -4,11 +4,12 @@
   pkgs,
   lib,
   user,
+  atelierLib,
   ...
 }:
 let
   compat = import ../lib/hm-compat.nix { inherit lib options; };
-  failures = import ../lib/activation-failures.nix;
+  inherit (atelierLib) failures;
 in
 {
   home.activation = {
