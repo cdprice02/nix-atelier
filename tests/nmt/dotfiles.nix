@@ -15,7 +15,7 @@
       [[ "$(readlink "$hop1")" == /home/live/nvim-config ]] \
         || fail ".config/nvim should resolve to /home/live/nvim-config, got: $(readlink "$hop1") (via $hop1)"
 
-      assertFileExists home-files/.claude/settings.json
+      assertFileExists home-files/.claude/marker
     '';
   };
 
@@ -27,6 +27,20 @@
     nmt.script = ''
       assertLinkExists home-files/.config/extra/marker
       assertFileContains home-files/.config/extra/marker 'extra dotfile'
+    '';
+  };
+
+  claude-config-source-swap-keeps-skills = {
+    nmt.description = ''
+      Setting atelier.claude.configSource replaces the claude-config files
+      and keeps the composed skills: the fixture's own file lands at
+      ~/.claude and its relative skill link resolves.
+    '';
+    nmt.script = ''
+      assertFileContains home-files/.claude/marker fixture
+      assertFileExists home-files/.claude/skills/tdd/SKILL.md
+      [[ -z "$(find "$(_abs home-files/.claude/skills)" -xtype l)" ]] \
+        || fail "dangling skill link under .claude/skills"
     '';
   };
 }
