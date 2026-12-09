@@ -79,14 +79,17 @@ let
       github = {
         url = "https://github.test";
         tokenVar = "GITHUB_PERSONAL_ACCESS_TOKEN";
+        tokenFile = null;
       };
       gitlab = {
         url = "https://gitlab.test";
         tokenVar = "GITLAB_ACCESS_TOKEN";
+        tokenFile = null;
       };
       jira = {
         url = "https://jira.test";
         tokenVar = "JIRA_PAT";
+        tokenFile = null;
       };
     };
   };
@@ -101,6 +104,18 @@ let
       };
     };
   };
+  doctorWithFile =
+    file:
+    doctorFor {
+      pinnedRev = null;
+      online = onlyGithub // {
+        services = onlyGithub.services // {
+          github = onlyGithub.services.github // {
+            tokenFile = file;
+          };
+        };
+      };
+    };
   # Hash of the fixture's fixed-date empty commit, so the config can pin it.
   fixtureRev = "c3b7ee6e39b0495eb71690b88e38066f5825526b";
   noPin = doctorFor { pinnedRev = null; };
@@ -229,6 +244,20 @@ pkgs.runCommand "check-atelier-doctor"
     online_ok GITHUB_PERSONAL_ACCESS_TOKEN=gh-none GITLAB_ACCESS_TOKEN=gl-none
     online_ok JIRA_PAT=jira-nolist
     online_ok
+    # tokenFile: read before the variable, and enough on its own
+    echo gh-soon > $fx/gh-token
+    : > $fx/empty-token
+    : > "$STUB_CURL_LOG"
+    expect_fail ${doctorWithFile "@fixture@/gh-token"} "github (GITHUB_PERSONAL_ACCESS_TOKEN): expires in 2 day(s)"
+    # the file wins over a variable that would pass
+    GITHUB_PERSONAL_ACCESS_TOKEN=gh-far expect_fail ${doctorWithFile "@fixture@/gh-token"} "expires in 2 day(s)"
+    # an empty file falls back to the variable
+    GITHUB_PERSONAL_ACCESS_TOKEN=gh-far $(fixed ${doctorWithFile "@fixture@/empty-token"}) 2>/dev/null
+    # neither resolves: exits 0 but warns, and makes no call
+    : > "$STUB_CURL_LOG"
+    got=$($(fixed ${doctorWithFile "@fixture@/absent-token"}) 2>&1)
+    case "$got" in *"github: no token to check"*"GITHUB_PERSONAL_ACCESS_TOKEN is unset"*) ;; *) echo "no warning for unresolved token: $got"; exit 1;; esac
+    [ ! -s "$STUB_CURL_LOG" ] || { echo "unresolved token called curl: $(cat "$STUB_CURL_LOG")"; exit 1; }
     # no URL, no check: a service the machine did not name is skipped even with its token set
     : > "$STUB_CURL_LOG"
     GITLAB_ACCESS_TOKEN=gl-dead JIRA_PAT=jira-dead $(fixed ${
