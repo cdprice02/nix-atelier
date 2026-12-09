@@ -152,7 +152,7 @@ let
   # fixture supplying pkgs/user via _module.args -- nmt's own
   # evalModules call has no specialArgs passthrough, so anything a module
   # destructures as a function argument (pkgs included) has to arrive this
-  # way instead. base.nix's own mkForce on home.homeDirectory (keyed off
+  # way instead. core/home.nix's own mkForce on home.homeDirectory (keyed off
   # testUser.username and the target system) supersedes any default nmt
   # would otherwise pick, so no separate override is needed here.
   #

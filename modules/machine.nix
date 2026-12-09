@@ -1,4 +1,4 @@
-# Framework-level, always-on (like base.nix/env.nix): machine-specific
+# Framework-level, always-on (like the core modules and env.nix): machine-specific
 # integration that isn't tied to any one feature. Previously
 # nativeInstallers/configRepos lived entirely inside claude.nix, the first
 # and only consumer, which meant excludeFeatures = ["claude"] silently
@@ -40,7 +40,7 @@ let
   # a private submodule would break every CI job's `submodules: recursive`
   # checkout (no credentials for a private repo there), and the URL would
   # otherwise have to live in this public repo's .gitmodules. Guarded like
-  # the SSH-key activation hook in base.nix: write-once, never re-clones over
+  # the SSH-key activation hook in core/ssh.nix: write-once, never re-clones over
   # local changes. A failed clone is recorded rather than aborting: on a fresh
   # machine the SSH key is often not on GitHub yet, and nothing later in
   # activation depends on the clone. BatchMode makes a missing key or host
@@ -68,7 +68,7 @@ let
   # confirmed there is no persistent way to opt in besides this). Only added
   # when a config actually declares kiro-cli as a nativeInstaller, so a
   # config that never installs it gets no dangling alias for a binary that
-  # doesn't exist. Lives here rather than in base.nix's always-on shell
+  # doesn't exist. Lives here rather than in core/shell.nix's always-on shell
   # config: this is one specific nativeInstaller's own opinion about how it
   # should be invoked, not a framework-wide default.
   hasKiroCli = lib.any (spec: spec.binary == "kiro-cli") config.atelier.nativeInstallers;
@@ -128,7 +128,7 @@ in
     submodules = lib.mkOption {
       type = lib.types.attrsOf lib.types.str;
       default = { };
-      description = "Private remote overrides for config/ submodules, keyed by submodule name. See base.nix's submoduleOverrides activation script.";
+      description = "Private remote overrides for config/ submodules, keyed by submodule name. See core/ssh.nix's submoduleOverrides activation script.";
     };
 
     rust = {

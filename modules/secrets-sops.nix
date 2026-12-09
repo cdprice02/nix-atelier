@@ -98,7 +98,7 @@ in
 
           secrets = lib.genAttrs secretNames (_: { });
 
-          # Renders straight to the same path envLocalInit (base.nix) already
+          # Renders straight to the same path envLocalInit (core/shell.nix) already
           # sources on every shell: nothing downstream needs to change to pick
           # this up once atelier.sops.file is set.
           templates."secrets-env" = {
