@@ -359,8 +359,26 @@
         "nixpkgs": "nixpkgs_3",
         "nmt": "nmt",
         "nvim-config": "nvim-config",
+        "skills": "skills",
         "sops-nix": "sops-nix",
         "treefmt-nix": "treefmt-nix_2"
+      }
+    },
+    "skills": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1796835188,
+        "narHash": "sha256-g2f2uEyNN5dQ5KF8DlqTyw+fHXVA072GefhluKfoVq8=",
+        "owner": "cdprice02",
+        "repo": "skills",
+        "rev": "43803b2b41657b3540160cb72004ae435e25711f",
+        "type": "github"
+      },
+      "original": {
+        "owner": "cdprice02",
+        "repo": "skills",
+        "rev": "43803b2b41657b3540160cb72004ae435e25711f",
+        "type": "github"
       }
     },
     "sops-nix": {

@@ -21,11 +21,11 @@
 
   dotfile-of-its-own-lands-at-its-target = {
     nmt.description = ''
-      A Config's own entry links its source at its target under the home
-      directory, a store source directly.
+      A Config's own entry links its source's files at its target under the
+      home directory.
     '';
     nmt.script = ''
-      assertLinkExists home-files/.config/extra
+      assertLinkExists home-files/.config/extra/marker
       assertFileContains home-files/.config/extra/marker 'extra dotfile'
     '';
   };

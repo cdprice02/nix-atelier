@@ -47,11 +47,37 @@ let
   input = name: toString self.inputs.${name};
   # mkOutOfStoreSymlink names its store symlink hm_<basename of the target>.
   linkedLive = name: target: lib.hasInfix "-hm_" (builtins.baseNameOf (source name target));
+  recursive = name: target: (files name).${target}.recursive;
+
+  # What the old layout gave: `just link-skills` linked every skill (a
+  # directory holding a SKILL.md) of these buckets of the skills repo into
+  # claude-config's skills/.
+  promotedSkills =
+    lib.concatMap
+      (
+        bucket:
+        let
+          dir = "${self.inputs.skills}/skills/${bucket}";
+        in
+        lib.optionals (builtins.pathExists dir) (
+          lib.filter (name: builtins.pathExists "${dir}/${name}/SKILL.md") (
+            builtins.attrNames (builtins.readDir dir)
+          )
+        )
+      )
+      [
+        "engineering"
+        "productivity"
+        "atelier"
+      ];
+  linkedSkills = builtins.attrNames (builtins.readDir "${self.inputs.claude-config}/skills");
   gitConfig = name: (cfg name).xdg.configFile."git/config".text;
 in
 {
   dotfiles = mkEvalCheck "dotfiles" {
-    claude-defaults-to-pinned-input = source "fresh" ".claude" == input "claude-config";
+    claude-defaults-to-pinned-input-composed-with-skills = lib.hasSuffix "-claude-config/claude" (
+      source "fresh" ".claude"
+    );
     nvim-defaults-to-pinned-input = source "fresh" ".config/nvim" == input "nvim-config";
     gitalias-defaults-to-pinned-input = source "fresh" ".config/git/gitalias" == input "gitalias";
     pinned-inputs-link-without-a-live-checkout =
@@ -60,8 +86,16 @@ in
         ".config/nvim"
         ".config/git/gitalias"
       ]);
+    store-source-is-a-directory-of-per-file-links = builtins.all (n: recursive "fresh" n) [
+      ".claude"
+      ".config/nvim"
+      ".config/git/gitalias"
+    ];
+    live-source-is-one-link = !(recursive "live" ".config/nvim");
+    claude-links-the-skills-the-old-layout-gave =
+      lib.sort lib.lessThan linkedSkills == lib.sort lib.lessThan promotedSkills;
     local-source-links-that-path-live = linkedLive "live" ".config/nvim";
-    local-source-leaves-other-entries-pinned = source "live" ".claude" == input "claude-config";
+    local-source-leaves-other-entries-pinned = source "live" ".claude" == source "fresh" ".claude";
     target-moves-the-link = (files "moved") ? ".config/claude" && !(files "moved") ? ".claude";
     config-declares-its-own-entry = linkedLive "own" "notes";
     relative-source-is-rejected = !(builtins.tryEval (source "relative" ".config/nvim")).success;

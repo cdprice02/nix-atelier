@@ -3,6 +3,10 @@
 # flake input as the default source, so a fresh Config gets it read-only from
 # the store with no clone and no key. Pointing `source` at a local clone
 # links that clone instead, which keeps it editable in place.
+#
+# A store source becomes a real directory holding a link per file, not one
+# link to the read-only store directory: the tools that own these trees (Claude
+# Code under ~/.claude) write new files beside the linked ones.
 { config, lib, ... }:
 let
   # A store path is already immutable and must be linked as is; anything else
@@ -39,6 +43,7 @@ in
           dotfile.source
         else
           config.lib.file.mkOutOfStoreSymlink (toString dotfile.source);
+      recursive = inStore dotfile.source;
     }
   ) config.atelier.dotfiles;
 }

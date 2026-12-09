@@ -1,7 +1,32 @@
-{ lib, dotfileInputs, ... }:
+{
+  lib,
+  pkgs,
+  dotfileInputs,
+  ...
+}:
+let
+  # claude-config's skills/ entries are relative links into
+  # ../../skills/skills/<bucket>/<name>, written for a checkout where the
+  # skills repo sits beside it. Copying (not linking) both under one root
+  # keeps that geometry in the store. The links are then made absolute:
+  # Home Manager re-creates each file under ~/.claude as its own link, and a
+  # relative one would resolve from there instead.
+  claudeWithSkills = pkgs.runCommand "claude-config" { inherit (dotfileInputs) claude skills; } ''
+    mkdir -p $out
+    cp -rP --no-preserve=mode "$claude" $out/claude
+    cp -rP --no-preserve=mode "$skills" $out/skills
+    find $out/claude -type l | while read -r link; do
+      target=$(readlink "$link")
+      case $target in
+        /*) ;;
+        *) ln -sfn "$(realpath -m "$(dirname "$link")/$target")" "$link" ;;
+      esac
+    done
+  '';
+in
 {
   atelier.dotfiles.claude = {
-    source = lib.mkDefault dotfileInputs.claude;
+    source = lib.mkDefault "${claudeWithSkills}/claude";
     target = lib.mkDefault ".claude";
   };
 

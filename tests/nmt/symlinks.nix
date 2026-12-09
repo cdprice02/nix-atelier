@@ -11,18 +11,39 @@
       resolves to the input's real content rather than a dangling path.
     '';
     nmt.script = ''
-      assertLinkExists home-files/.claude
-      [[ "$(readlink "$(_abs home-files/.claude)")" == /nix/store/* ]] \
-        || fail ".claude should link into the Nix store, got: $(readlink "$(_abs home-files/.claude)")"
+      # A real directory holding a link per file, so the tool that owns the
+      # tree can write beside the linked files.
+      for dir in .claude .config/nvim .config/git/gitalias; do
+        [[ -d "$(_abs home-files/$dir)" && ! -L "$(_abs home-files/$dir)" ]] \
+          || fail "$dir should be a real directory, not a link to the store"
+      done
+      assertLinkExists home-files/.claude/settings.json
+      [[ "$(readlink "$(_abs home-files/.claude/settings.json)")" == /nix/store/* ]] \
+        || fail "settings.json should link into the Nix store"
       assertFileExists home-files/.claude/settings.json
-
-      assertLinkExists home-files/.config/nvim
-      [[ "$(readlink "$(_abs home-files/.config/nvim)")" == /nix/store/* ]] \
-        || fail ".config/nvim should link into the Nix store"
+      assertLinkExists home-files/.config/nvim/init.lua
       assertFileExists home-files/.config/nvim/init.lua
-
-      assertLinkExists home-files/.config/git/gitalias
       assertFileExists home-files/.config/git/gitalias/gitalias.txt
+    '';
+  };
+
+  dotfile-claude-skills-all-resolve = {
+    nmt.description = ''
+      claude-config's skills/ entries are relative links into a sibling
+      skills tree. With the default source none dangles, and each skill
+      resolves to a directory holding a SKILL.md.
+    '';
+    nmt.script = ''
+      skills="$(_abs home-files/.claude/skills)"
+      [[ -d "$skills" ]] || fail ".claude/skills should exist"
+      dangling="$(find "$skills" -xtype l)"
+      [[ -z "$dangling" ]] || fail "dangling skill links: $dangling"
+      count=0
+      for skill in "$skills"/*; do
+        [[ -f "$skill/SKILL.md" ]] || fail "$skill has no SKILL.md"
+        count=$((count + 1))
+      done
+      (( count > 0 )) || fail "no skills linked"
     '';
   };
 }
