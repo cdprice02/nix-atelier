@@ -662,7 +662,7 @@
       key = "atelier-doctor";
       matches = [ "atelier-doctor" ];
       category = "Environment Management";
-      description = "Reports drift between this machine and its config: a checkout that is missing, off the rev the config pins, or dirty, and links into the checkout (`~/.claude`, `~/.config/nvim`, the gitalias include) that no longer resolve; a native-installer binary that is missing, a declared sops secret that was not decrypted (checked for presence only, never printed), and on macOS a default browser that is not the configured one. It also asks GitHub, GitLab and Jira whether each configured token is valid and warns before it expires; `--offline` skips those network checks. One line per problem, non-zero exit if any. Generated per config from the same options that set the links up.";
+      description = "Reports drift between this machine and its config: a checkout that is missing, off the rev the config pins, or dirty, and links into the checkout (`~/.claude`, `~/.config/nvim`, the gitalias include) that no longer resolve; a native-installer binary that is missing, a declared sops secret that was not decrypted (checked for presence only, never printed), and on macOS a default browser that is not the configured one. It also asks GitHub, GitLab and Jira whether each configured token (read from its token file, else its environment variable; a warning if neither has one) is valid and warns before it expires; `--offline` skips those network checks. One line per problem, non-zero exit if any. Generated per config from the same options that set the links up.";
       link = "[ADR 0004](adr/0004-atelier-doctor-is-generated-from-the-config.md)";
     }
 
