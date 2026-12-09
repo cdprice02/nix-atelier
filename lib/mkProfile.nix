@@ -185,6 +185,7 @@ in
       ''
       (
         [
+          ../modules/atelier-lib.nix
           ../modules/core/home.nix
           ../modules/core/shell.nix
           ../modules/core/ssh.nix

@@ -12,14 +12,13 @@
         binary = "examplebin";
         url = "https://example.com/install.sh";
       }
-      # A second entry alongside examplebin, specifically to exercise
-      # machine.nix's kiro-cli shellAliases guard: examplebin proves the
-      # generic mechanism works for an arbitrary binary, kiro-cli proves the
-      # alias is keyed on binary name and not on nativeInstallers being
-      # non-empty at all (see kiro-cli-alias-only-when-declared below).
+      # A second entry alongside examplebin, to exercise per-entry aliases:
+      # only a declared entry's aliases reach the shell (see
+      # installer-aliases-only-when-declared below).
       {
         binary = "kiro-cli";
         url = "https://example.com/kiro-install.sh";
+        aliases.kiro-cli = "kiro-cli --v3";
       }
     ];
     configRepos = {

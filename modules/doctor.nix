@@ -5,6 +5,10 @@
 # A feature that links into the checkout declares the link in
 # atelier.doctor.checkoutLinks beside the link itself; a new kind of check
 # goes in atelier.doctor.checks.
+#
+# Scope: a check is for a fact only the running machine knows (a decrypted
+# secret, an installed binary, a token's expiry). A fact knowable at
+# evaluation is an assertion or a flake check, never a doctor check.
 {
   config,
   lib,
@@ -50,7 +54,17 @@ in
             jira = "JIRA_PAT";
           }
           .${service};
-        description = "Environment variable holding the ${service} token (the secret name the machine exports). The check is skipped when it is unset.";
+        description = "Environment variable holding the ${service} token (the secret name the machine exports). Read when tokenFile has no content.";
+      };
+      tokenFile = lib.mkOption {
+        type = lib.types.nullOr lib.types.str;
+        default =
+          let
+            name = config.atelier.doctor.online.${service}.tokenVar;
+          in
+          if config.sops.secrets ? ${name} then config.sops.secrets.${name}.path else null;
+        defaultText = lib.literalMD "the path of the sops secret named by `tokenVar` when one is declared, otherwise `null`";
+        description = "File holding the ${service} token. Read before tokenVar, so a secret decrypted to a file needs no exported variable. When neither yields a token the check warns and skips.";
       };
     });
 

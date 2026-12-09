@@ -18,19 +18,19 @@
   lib,
   pkgs,
   user,
+  atelierLib,
   ...
 }:
 let
-  mkNativeInstaller = import ./lib/native-installer.nix { inherit pkgs user; };
-  failures = import ./lib/activation-failures.nix;
-  doctorChecks = import ../lib/doctorChecks.nix { inherit lib; };
+  inherit (atelierLib) failures doctorChecks;
+  mkNativeInstaller = import ./lib/native-installer.nix { inherit pkgs user failures; };
 
   # Keyed by binary name so two entries can't collide silently.
   nativeInstallerMods = lib.listToAttrs (
     map (spec: {
       name = "nativeInstaller-${spec.binary}";
-      value = lib.hm.dag.entryAfter [ "writeBoundary" ] (mkNativeInstaller {
-        inherit (spec) binary url;
+      value = lib.hm.dag.entryAfter spec.after (mkNativeInstaller {
+        inherit (spec) binary url sha256;
       });
     }) config.atelier.nativeInstallers
   );
@@ -63,15 +63,7 @@ let
     )
   ) config.atelier.configRepos;
 
-  # Default bare `kiro-cli` invocations to v3: `--v3` is a per-invocation
-  # flag, not a separate install or a settings.json key (kiro-cli 2.14.2
-  # confirmed there is no persistent way to opt in besides this). Only added
-  # when a config actually declares kiro-cli as a nativeInstaller, so a
-  # config that never installs it gets no dangling alias for a binary that
-  # doesn't exist. Lives here rather than in core/shell.nix's always-on shell
-  # config: this is one specific nativeInstaller's own opinion about how it
-  # should be invoked, not a framework-wide default.
-  hasKiroCli = lib.any (spec: spec.binary == "kiro-cli") config.atelier.nativeInstallers;
+  installerAliases = lib.foldl' (acc: spec: acc // spec.aliases) { } config.atelier.nativeInstallers;
 in
 {
   options.atelier = {
@@ -85,8 +77,32 @@ in
       type = lib.types.listOf (
         lib.types.submodule {
           options = {
-            binary = lib.mkOption { type = lib.types.str; };
-            url = lib.mkOption { type = lib.types.str; };
+            binary = lib.mkOption {
+              type = lib.types.str;
+              description = "Name of the installed binary. The installer is skipped when ~/.local/bin/<binary> exists, and the doctor checks that path.";
+            };
+            url = lib.mkOption {
+              type = lib.types.str;
+              description = "URL of the vendor install script.";
+            };
+            sha256 = lib.mkOption {
+              type = lib.types.nullOr lib.types.str;
+              default = null;
+              description = "Hex sha256 of the install script. When set, the script is downloaded to a file, verified, and only then run; a mismatch records an activation failure and nothing runs. When null the script is piped into bash unverified, as for vendors whose installer URL is not versioned.";
+            };
+            after = lib.mkOption {
+              type = lib.types.listOf lib.types.str;
+              default = [ "writeBoundary" ];
+              description = "Home Manager activation steps this installer runs after.";
+            };
+            aliases = lib.mkOption {
+              type = lib.types.attrsOf lib.types.str;
+              default = { };
+              example = {
+                mytool = "mytool --flag";
+              };
+              description = "Shell aliases (zsh and bash) installed with this tool, name to command.";
+            };
           };
         }
       );
@@ -107,9 +123,35 @@ in
         description = "Absolute path to a real secrets.yaml. Presence is the on/off switch for sops-nix; unset means the manual ~/.config/secrets/env path, which stays fully supported.";
       };
       secrets = lib.mkOption {
-        type = lib.types.listOf lib.types.str;
-        default = [ ];
-        description = "Secret names to decrypt from atelier.sops.file. Only meaningful when file is set.";
+        type = lib.types.attrsOf (
+          lib.types.submodule (
+            { name, ... }:
+            {
+              options = {
+                mode = lib.mkOption {
+                  type = lib.types.enum [
+                    "file"
+                    "export"
+                  ];
+                  default = "file";
+                  description = "Where the secret is available. `file`: decrypted to a file of its own (see `path`) for whatever needs it to read; the value is never in a shell environment, so child processes, tmux panes and agents do not inherit it. `export`: also exported as an environment variable from ~/.config/secrets/env in every shell, for a tool that insists on finding it in its environment. ~/.config/secrets/env is rendered whenever atelier.sops.file is set, and holds only the `export` secrets.";
+                };
+                path = lib.mkOption {
+                  type = lib.types.str;
+                  readOnly = true;
+                  description = "Path of the decrypted file, whatever the mode.";
+                };
+              };
+              config.path = config.sops.secrets.${name}.path;
+            }
+          )
+        );
+        default = { };
+        example = {
+          GITHUB_PERSONAL_ACCESS_TOKEN.mode = "export";
+          SERVICE_TOKEN = { };
+        };
+        description = "Secrets to decrypt from atelier.sops.file, keyed by their name in that file. Only meaningful when file is set.";
       };
       userSystemd = lib.mkOption {
         type = lib.types.bool;
@@ -189,9 +231,7 @@ in
       OBSIDIAN_VAULT = config.atelier.obsidianVault;
     };
 
-    programs.zsh.shellAliases = lib.mkIf hasKiroCli { kiro-cli = "kiro-cli --v3"; };
-    # Kept in sync with the zsh line above deliberately rather than factored
-    # out for one alias; bash is the fallback shell on every profile here.
-    programs.bash.shellAliases = lib.mkIf hasKiroCli { kiro-cli = "kiro-cli --v3"; };
+    programs.zsh.shellAliases = installerAliases;
+    programs.bash.shellAliases = installerAliases;
   };
 }

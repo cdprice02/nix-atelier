@@ -2,10 +2,11 @@
   lib,
   pkgs,
   user,
+  atelierLib,
   ...
 }:
 let
-  failures = import ../modules/lib/activation-failures.nix;
+  inherit (atelierLib) failures;
 in
 {
   # Late enough to follow the Home Manager activation and every step a
