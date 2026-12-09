@@ -220,7 +220,7 @@ Background code checker: reruns `cargo check`/`test`/`clippy` on file change, in
 ## Node
 
 ### nodejs
-JavaScript runtime, pinned to Node 24; use fnm for per-project switching. [nodejs.org](https://nodejs.org)
+JavaScript runtime; use fnm for per-project switching. [nodejs.org](https://nodejs.org)
 
 ### pnpm
 Fast, disk-efficient package manager with a content-addressed store. [pnpm.io](https://pnpm.io)

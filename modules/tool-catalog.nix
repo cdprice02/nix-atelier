@@ -476,7 +476,7 @@
       key = "nodejs";
       matches = [ "nodejs" ];
       category = "Node";
-      description = "JavaScript runtime, pinned to Node 24; use fnm for per-project switching.";
+      description = "JavaScript runtime; use fnm for per-project switching.";
       link = "[nodejs.org](https://nodejs.org)";
     }
     {

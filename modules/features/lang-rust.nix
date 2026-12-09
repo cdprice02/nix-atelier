@@ -3,6 +3,7 @@
   lib,
   pkgs,
   user,
+  atelierLib,
   ...
 }:
 let
@@ -41,7 +42,7 @@ let
   # Quoted by hand rather than with lib.escapeShellArgs, which leaves safe
   # words unquoted.
   shellWords = lib.concatMapStringsSep " " (w: "\"${w}\"");
-  failures = import ../lib/activation-failures.nix;
+  inherit (atelierLib) failures;
   # `just switch` would apply this repo's own example config on a consumer
   # machine, so the detail only says to switch again.
   record =

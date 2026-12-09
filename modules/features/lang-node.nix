@@ -2,17 +2,16 @@
   pkgs,
   lib,
   user,
+  atelierLib,
   ...
 }:
 let
-  failures = import ../lib/activation-failures.nix;
+  inherit (atelierLib) failures;
 in
 {
   home.packages = with pkgs; [
-    # Node ecosystem. Pinned to a major rather than the nixpkgs `nodejs`
-    # alias, so a lock update can't silently move it; fnm still switches
-    # per project.
-    nodejs_24
+    # Node ecosystem. fnm switches versions per project.
+    nodejs
     pnpm
     fnm
     bun
@@ -33,7 +32,7 @@ in
 
   # fnm with no `default` alias leaves every shell's multishell link pointing
   # at a missing path, so `node` is unresolved in a fresh shell. The alias is
-  # a symlink to the pinned store node, which has the bin/ layout fnm expects.
+  # a symlink to the store node, which has the bin/ layout fnm expects.
   # Only absent or store-pointing aliases are rewritten, so a version the user
   # chose with `fnm default` survives a switch while a nodejs bump still lands.
   home.activation.fnmDefaultAlias = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
@@ -49,7 +48,7 @@ in
         fi
         if [ ! -e "$_fnm_default" ] || [ -L "$_fnm_default" ]; then
           { $DRY_RUN_CMD _fnm_as mkdir -p "$_fnm_aliases" \
-            && $DRY_RUN_CMD _fnm_as ln -sfn ${pkgs.nodejs_24} "$_fnm_default"; } || {
+            && $DRY_RUN_CMD _fnm_as ln -sfn ${pkgs.nodejs} "$_fnm_default"; } || {
             ${failures.record {
               step = "fnm default alias";
               detail = "switch again to retry";

@@ -1,5 +1,5 @@
 # Fixture for machine-integration.nix's nmt instance: sets non-default
-# values for every atelier.* option machine.nix/base.nix own, so their
+# values for every atelier.* option machine.nix and the core modules own, so their
 # activation scripts (empty/absent under the harness's default fixture,
 # since these are user-declared and default to empty) actually render
 # something to assert on. Lives inside the repo's own tree for the same
@@ -12,14 +12,13 @@
         binary = "examplebin";
         url = "https://example.com/install.sh";
       }
-      # A second entry alongside examplebin, specifically to exercise
-      # machine.nix's kiro-cli shellAliases guard: examplebin proves the
-      # generic mechanism works for an arbitrary binary, kiro-cli proves the
-      # alias is keyed on binary name and not on nativeInstallers being
-      # non-empty at all (see kiro-cli-alias-only-when-declared below).
+      # A second entry alongside examplebin, to exercise per-entry aliases:
+      # only a declared entry's aliases reach the shell (see
+      # installer-aliases-only-when-declared below).
       {
         binary = "kiro-cli";
         url = "https://example.com/kiro-install.sh";
+        aliases.kiro-cli = "kiro-cli --v3";
       }
     ];
     configRepos = {

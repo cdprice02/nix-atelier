@@ -16,7 +16,7 @@ mkProfile { tier, withGui, system, userData, featuresOverride }
 
 Every config starts from the same always-on base, regardless of `tier`:
 
-- `base.nix` -- shell init, git identity, SSH config, submodule overrides
+- `core/*.nix`: shell init, SSH config and keys, git identity, the baseline package list, home identity
 - `env.nix` -- PATH and writable-prefix policy for Nix-managed runtimes
 - `machine.nix` -- the `atelier.*` option namespace (AWS profile, native
   installers, private config repo clones, sops secrets, submodule remote
@@ -143,7 +143,8 @@ Two tiers, deliberately not one:
   `secrets.env.example` at the repo root is the template. `atelier.sops`
   (set via a config's `extraConfig`) is an entirely optional upgrade to
   sops-nix: point `atelier.sops.file` at your own encrypted `secrets.yaml`
-  and list the names you want decrypted in `atelier.sops.secrets`.
+  and declare the secrets you want decrypted in `atelier.sops.secrets`, each
+  `file` (the default) or `export`; the option's description defines both.
   `atelier.sops.file`'s presence is the on/off switch for the whole
   mechanism, no separate boolean, and it's deliberately a per-machine
   setting rather than one shared file, since the same secret name can carry
@@ -159,7 +160,7 @@ of them are written down anywhere outside code comments today:
 
 - **`caret` is always the shell prompt, with no opt-out.** It isn't a
   feature you can exclude; it's part of the always-on base, the same tier
-  as `base.nix` itself.
+  as the core modules themselves.
 - **The `full` tier runs a vendor `curl | bash` install script on first
   activation**, unconditionally, for Claude Code (`modules/features/claude.nix`)
   and for any `atelier.nativeInstallers` you declare yourself. See

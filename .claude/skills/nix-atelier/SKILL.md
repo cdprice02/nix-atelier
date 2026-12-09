@@ -90,7 +90,7 @@ lib/
   systems.nix           checkReleasePair, pkgsFor, and the resolved home-manager/nix-darwin, one definition
 templates/default/      `nix flake init -t` scaffold: a minimal consumer flake.nix
 modules/
-  base.nix             always on: shell, git, ssh, submodule overrides, noreply git email
+  core/                always on, one job per file: shell, ssh, git, packages, home identity
   env.nix              always on: PATH / writable-prefix policy
   machine.nix           always on: atelier.* options (aws, nativeInstallers, configRepos, sops, submodules, obsidianVault)
   features.nix         feature name -> module path registry; full tier = every key in it
@@ -176,13 +176,13 @@ either a top-level `features.*` argument (feature selection: which modules
 get imported) or an `atelier.*` option set via a config's `extraConfig`
 (machine-level integration: configuring an already-imported module). `sshKey`
 is derived from the `email` prefix in `lib/mkConfigs.nix`, not set directly.
-`github` feeds the noreply commit email `base.nix` builds (see `gitEmail`
+`github` feeds the noreply commit email `modules/core/git.nix` builds (see `gitEmail`
 there); `email` itself stays required regardless, since `sshKey` still
 derives from it. sops-nix is opt-in per config, triggered by
 `atelier.sops.file` being set, with no separate boolean; see
 `modules/secrets-sops.nix`.
 
-`atelier.submodules` wires a private remote per submodule: `base.nix`'s
+`atelier.submodules` wires a private remote per submodule: `modules/core/ssh.nix`'s
 `submoduleOverrides` adds a `private` remote and checks out a local `work` branch
 tracking `private/main`. This is how a private Claude config overlay stays out
 of the public repo. Needs a real local checkout to work against, at
