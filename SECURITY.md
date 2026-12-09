@@ -29,7 +29,7 @@ What's relevant to report here:
   call, to execute attacker-controlled code beyond what's already inherent to
   Nix (arbitrary flake evaluation is a known, accepted risk of using flakes at
   all; this is about anything beyond that baseline).
-- A flaw in the activation scripts (`sshKey`, `submoduleOverrides`, the
+- A flaw in the activation scripts (`sshKey`, the
   native-installer hooks in `features/claude.nix`) that could leak a secret,
   overwrite unrelated files, or run with unintended privilege.
 - Note on the native-installer hooks specifically: the `full` tier runs a

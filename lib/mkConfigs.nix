@@ -27,8 +27,9 @@
   macAppUtilModules,
   nixHomebrewModule,
   featureInputModules ? { },
-  # This framework's own flake rev: what a consumer's checkout must be on.
-  rev ? null,
+  # Default source of each atelier.dotfiles entry, by name: the framework's
+  # pinned non-flake inputs.
+  dotfileInputs ? { },
 }:
 let
   inherit (systems)
@@ -62,7 +63,7 @@ let
       sopsNixModule
       caretModule
       featureInputModules
-      rev
+      dotfileInputs
       ;
   };
   inherit (mkProfileLib) mkProfile mkSystemModules tiers;

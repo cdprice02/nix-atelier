@@ -8,7 +8,7 @@ A Nix framework, consumed rather than forked. `lib.mkConfigs` (`lib/mkConfigs.ni
 
 This repo's own `flake.nix` is the first real caller of `lib.mkConfigs`, using a placeholder identity (not meant to be switched to on a real machine) to prove the entry point works standalone rather than as a special-cased internal path.
 
-Claude Code and Neovim configs are submodules under `config/`, provisioned automatically by Home Manager on first activation for a machine that has this repo checked out locally, at `atelier.checkoutPath` (default `~/.nix-atelier`). A pure flake-input-only consumer with no local checkout should drop `claude`/`neovim`/`git-tools` via `features.exclude` instead. `config/skills` is a further submodule, not symlinked anywhere: `just link-skills` promotes its skills into `config/claude/skills/` as plain unnamespaced user skills.
+Claude Code, Neovim and gitalias configs are pinned non-flake inputs, linked read-only from the Nix store through `atelier.dotfiles.<name>` (`modules/dotfiles.nix`): a fresh Config needs no clone and no key. Set an entry's `source` to a local clone to edit it live; a fork swaps an input with `follows`.
 
 ## Repo Layout
 
@@ -26,9 +26,10 @@ Claude Code and Neovim configs are submodules under `config/`, provisioned autom
   templates/
     default/                    # `nix flake init -t github:cdprice02/nix-atelier` scaffold: consumer flake.nix, a machine module, sops examples
   modules/
-    core/                       # always on, one job per file: shell.nix (shells, caret, vim), ssh.nix (config, key, host key, submodule overrides), git.nix (identity, ignores, delta), packages.nix (baseline tools), home.nix (username, homeDirectory, stateVersion)
+    core/                       # always on, one job per file: shell.nix (shells, caret, vim), ssh.nix (config, key, host key), git.nix (identity, ignores, delta), packages.nix (baseline tools), home.nix (username, homeDirectory, stateVersion)
     env.nix                    # Always on: PATH / writable-prefix policy for Nix-managed runtimes
-    machine.nix                 # Always on: atelier.* options (aws, nativeInstallers, configRepos, sops, submodules, obsidianVault)
+    dotfiles.nix                # atelier.dotfiles: config trees linked into HOME, pinned input by default, a local path for live editing
+    machine.nix                 # Always on: atelier.* options (aws, nativeInstallers, sops, obsidianVault)
     features.nix                # Feature name -> module path registry; `full` tier is every key in it
     tool-catalog.nix           # Package -> description, for the generated docs/tools.md
     docs-gen.nix                # Generates docs/profiles.md + docs/tools.md
@@ -59,12 +60,6 @@ Claude Code and Neovim configs are submodules under `config/`, provisioned autom
   system/
     darwin.nix                 # macOS system settings + Homebrew
     nixos.nix                  # NixOS system settings; referenced by lib/mkConfigs.nix's nixos kind
-  config/
-    git/
-      gitalias/                # git submodule (fork of GitAlias/gitalias)
-    claude/                    # git submodule, symlinked to ~/.claude by Home Manager
-    nvim/                      # git submodule (cdprice02/nvim-config), symlinked to ~/.config/nvim
-    skills/                    # git submodule (fork of mattpocock/skills); `just link-skills` symlinks promoted skills into config/claude/skills/
   docs/                        # profiles.md and tools.md are GENERATED; edit docs-gen.nix
     bootstrap.md               # First-time setup per target
     profiles.md                # Profile reference (generated)
@@ -124,7 +119,7 @@ A real machine's config lives in its own flake.nix, not in this repo:
 }
 ```
 
-`nix flake init -t github:cdprice02/nix-atelier` scaffolds exactly this (`templates/default/flake.nix`). `lib/mkConfigs.nix`'s schema (`lib.evalModules`, so a misspelled field is a real error, not a silent no-op) documents every field `configs.home`/`.darwin`/`.nixos` accepts. Machine-level integration that isn't part of the schema (AWS profile, native installers, private config repo clones, sops secrets, submodule remote overrides) is set per-config via `extraConfig`, targeting the `atelier.*` options `modules/machine.nix` declares; see that file and `modules/secrets-sops.nix`.
+`nix flake init -t github:cdprice02/nix-atelier` scaffolds exactly this (`templates/default/flake.nix`). `lib/mkConfigs.nix`'s schema (`lib.evalModules`, so a misspelled field is a real error, not a silent no-op) documents every field `configs.home`/`.darwin`/`.nixos` accepts. Machine-level integration that isn't part of the schema (AWS profile, native installers, sops secrets) is set per-config via `extraConfig`, targeting the `atelier.*` options `modules/machine.nix` declares; see that file and `modules/secrets-sops.nix`.
 
 ## Architecture
 
@@ -174,10 +169,6 @@ Two tiers:
 
 - **Profile vars** (known at build time): set via `home.sessionVariables` in Nix. `AWS_PROFILE` is opt-in this way, via `atelier.aws.profile` (unset by default: a hardcoded default risks hitting the wrong account).
 - **API keys**: stored in `~/.config/secrets/env` (gitignored, never committed). Shell init sources this file on every session. See `secrets.env.example` at the repo root for the manual-copy template. Optionally populated via sops-nix instead: set `atelier.sops.secrets` (name to `{ mode = "file" | "export"; }`, default `file`; the option's description defines both modes) and `atelier.sops.file` (an absolute path to your own, private secrets.yaml, never this repo's own `secrets/secrets.yaml.example`, which is encrypted for a placeholder recipient nobody holds). `atelier.sops.file`'s presence is the on/off switch, no separate flag. Both are per-machine, so a token that genuinely differs by machine gets its own file per machine rather than one shared file. See `modules/secrets-sops.nix`, `modules/machine.nix`, and `docs/bootstrap.md`.
-
-### Submodule overrides
-
-`atelier.submodules` (set via a config's `extraConfig`) accepts an optional attrset. For each key matching a submodule name, Home Manager activation adds a `private` remote and checks out a tracking branch automatically; no manual git setup needed after a switch. Leave the block empty to use the default public submodule remotes.
 
 ### VS Code
 

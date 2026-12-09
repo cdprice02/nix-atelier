@@ -3,8 +3,7 @@
 # path (hm-compat.nix's sshBlocks) produced it.
 #
 # UseKeychain is darwin-only (core/ssh.nix gates it on pkgs.stdenv.hostPlatform.isDarwin), so
-# `system` decides which assertions apply, the same pattern symlinks.nix
-# uses for its own darwin-conditional expected path.
+# `system` decides which assertions apply.
 { system }:
 let
   isDarwin = builtins.match ".*-darwin" system != null;

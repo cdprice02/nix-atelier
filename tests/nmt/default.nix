@@ -5,7 +5,7 @@
 # here, not by editing the harness in flake.nix.
 #
 # `system` is threaded through to any file whose assertions depend on it
-# (e.g. symlinks.nix's expected home directory, which differs between darwin
+# (e.g. ssh-config.nix's expected home directory, which differs between darwin
 # and Linux); files that don't need it just ignore the argument, matching
 # shell-init.nix/dotfile-content.nix's plain-attrset shape below.
 { system }:
@@ -26,7 +26,7 @@
 }
 // import ./shell-init.nix
 // import ./dotfile-content.nix
-// import ./symlinks.nix { inherit system; }
+// import ./symlinks.nix
 // import ./tmux.nix
 // import ./gui-absent.nix
 // import ./activation.nix

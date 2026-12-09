@@ -1,24 +1,23 @@
-# Neovim, with its config as the config/nvim submodule (cdprice02/nvim-config)
-# symlinked to ~/.config/nvim; the same live-editable pattern as claude.nix. Plugins are the config's own business (lazy.nvim, pinned
+# Neovim, with its config (cdprice02/nvim-config) linked to ~/.config/nvim as
+# the nvim dotfile. Plugins are the config's own business (lazy.nvim, pinned
 # by its committed lazy-lock.json); everything a plugin shells out to
 # (language servers, formatters, tree-sitter, a C compiler) comes from Nix
 # here instead, so there is no Mason.
 #
 # Plain home.packages rather than programs.neovim deliberately: that module
 # generates its own init.lua under ~/.config/nvim, which would collide with
-# the symlinked directory.
+# the linked directory.
 {
-  config,
   lib,
   pkgs,
+  dotfileInputs,
   ...
 }:
 {
-  home.file.".config/nvim" = {
-    source = config.lib.file.mkOutOfStoreSymlink "${config.atelier.checkoutPath}/config/nvim";
+  atelier.dotfiles.nvim = {
+    source = lib.mkDefault dotfileInputs.nvim;
+    target = lib.mkDefault ".config/nvim";
   };
-
-  atelier.doctor.checkoutLinks.nvim = "${config.home.homeDirectory}/.config/nvim";
 
   home.packages =
     with pkgs;

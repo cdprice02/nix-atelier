@@ -1,18 +1,9 @@
 # Coverage for the user-declared atelier.* activation mechanisms
-# (machine.nix, core/ssh.nix): nativeInstallers, configRepos, submodules. All
-# three render nothing under the harness's default fixture (empty by
-# default; user-declared, not framework defaults), so this runs against
-# its own nmt instance layering in fixtures/machine-integration.nix via
-# extraModulePaths, the same real mechanism a private machine module uses.
-#
-# `system` is needed for the submodule-override assertion below: atelier.
-# checkoutPath defaults to a Nix-computed homeDirectory, which
-# differs between darwin and Linux, same reason symlinks.nix takes it.
-{ system }:
-let
-  isDarwin = builtins.match ".*-darwin" system != null;
-  homeDir = if isDarwin then "/Users/yourusername" else "/home/yourusername";
-in
+# (machine.nix, core/ssh.nix): nativeInstallers, rust, tmux.sshSessions. These
+# render nothing extra under the harness's default fixture (user-declared,
+# not framework defaults), so this runs against its own nmt instance layering
+# in fixtures/machine-integration.nix via extraModulePaths, the same real
+# mechanism a private machine module uses.
 {
   generic-native-installer-renders-for-declared-binary = {
     nmt.description = ''
@@ -30,36 +21,10 @@ in
     '';
   };
 
-  config-repo-clone-guarded-on-existing-checkout = {
-    nmt.description = ''
-      atelier.configRepos (machine.nix): a private repo clone, keyed by the
-      path under $HOME to clone into, guarded so a real switch never
-      re-clones over local changes.
-    '';
-    nmt.script = ''
-      assertFileContains activate 'Activating %s" "configRepo-repos/private-notes"'
-      assertFileContains activate 'if [ ! -d "$HOME/repos/private-notes/.git" ]; then'
-      assertFileContains activate 'clone "git@example.com:you/private-notes.git" "$HOME/repos/private-notes"'
-    '';
-  };
-
-  config-repo-clone-failure-is-recorded-not-fatal = {
-    nmt.description = ''
-      A failing configRepos clone (no SSH key on GitHub yet) must not abort
-      activation: it is the left side of `||` into the shared failure
-      record, and BatchMode keeps it from waiting on a prompt.
-    '';
-    nmt.script = ''
-      assertFileContains activate 'ssh -o BatchMode=yes"'
-      assertFileContains activate '  - configRepo repos/private-notes clone: ensure your SSH key is added to GitHub, then switch again'
-      assertFileContains activate 'warning: configRepo repos/private-notes clone failed'
-    '';
-  };
-
   github-host-key-seeded-before-ssh-steps = {
     nmt.description = ''
       github.com's host key is written to known_hosts when absent, and
-      is declared before the clone and the private submodule fetch.
+      is declared before any step that reaches GitHub over ssh.
     '';
     nmt.script = ''
       assertFileContains activate 'ssh-keygen -F github.com'
@@ -89,23 +54,6 @@ in
     nmt.script = ''
       assertFileContains activate 'Activating %s" "nativeInstaller-claude"'
       assertFileContains activate '"$HOME/.local/bin/claude" ]'
-    '';
-  };
-
-  submodule-override-wires-private-remote = {
-    nmt.description = ''
-      atelier.submodules (core/ssh.nix): adds a private remote to the named
-      config/ submodule and tracks its work branch, idempotent (skips if
-      the private remote already exists). Empty by default under the
-      harness's baseline fixture (see the submoduleOverrides marker in
-      activation.nix, present but content-free there); this asserts the
-      real per-name script once one is actually declared.
-    '';
-    nmt.script = ''
-      assertFileContains activate '_sm_dir="${homeDir}/.nix-atelier/config/claude"'
-      assertFileContains activate 'remote add private "git@example.com:you/private-claude.git"'
-      assertFileContains activate 'checkout -b work --track private/main'
-      assertFileContains activate '  - submodule claude private remote fetch: ensure your SSH key'
     '';
   };
 

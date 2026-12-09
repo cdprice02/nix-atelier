@@ -57,6 +57,27 @@
       url = "git+https://git.sr.ht/~rycee/nmt?ref=refs/tags/v0.5.1";
       flake = false;
     };
+    # The default source of each atelier.dotfiles entry: pinned here, linked
+    # read-only from the store. A fork swaps one with `follows`; a Config
+    # edits its own copy live by pointing `source` at a local clone.
+    claude-config = {
+      url = "github:cdprice02/claude-config";
+      flake = false;
+    };
+    nvim-config = {
+      url = "github:cdprice02/nvim-config";
+      flake = false;
+    };
+    gitalias = {
+      url = "github:GitAlias/gitalias";
+      flake = false;
+    };
+    # The skills claude-config's skills/ links point into: see
+    # modules/features/claude.nix for where it is placed.
+    skills = {
+      url = "github:cdprice02/skills/43803b2b41657b3540160cb72004ae435e25711f";
+      flake = false;
+    };
   };
 
   outputs =
@@ -73,6 +94,10 @@
       treefmt-nix,
       git-hooks,
       nmt,
+      claude-config,
+      nvim-config,
+      gitalias,
+      skills,
       ...
     }:
     let
@@ -217,7 +242,11 @@
         };
         nixHomebrewModule = nix-homebrew.darwinModules.nix-homebrew;
         featureInputModules.nix-index = [ nix-index-database.homeModules.nix-index ];
-        rev = self.rev or null;
+        dotfileInputs = {
+          claude = claude-config;
+          nvim = nvim-config;
+          inherit gitalias skills;
+        };
       };
       inherit (mkConfigsLib) mkProfile tiers;
 

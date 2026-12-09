@@ -23,6 +23,7 @@ let
     ./secrets.nix
     ./env.nix
     ./native-installers.nix
+    ./dotfiles.nix
     ./doctor.nix
     ./template.nix
     ./style.nix

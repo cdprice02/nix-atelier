@@ -19,8 +19,9 @@ Every config starts from the same always-on base, regardless of `tier`:
 - `core/*.nix`: shell init, SSH config and keys, git identity, the baseline package list, home identity
 - `env.nix`: PATH and writable-prefix policy for Nix-managed runtimes
 - `machine.nix`: the `atelier.*` option namespace (AWS profile, native
-  installers, private config repo clones, sops secrets, submodule remote
-  overrides)
+  installers, sops secrets)
+- `dotfiles.nix`: `atelier.dotfiles`: config trees linked into HOME, the
+  pinned flake input by default, a local clone for live editing
 - `secrets-sops.nix`: inert unless `atelier.sops.file` is set
 - `caret`: the shell prompt, always on, no opt-out (see "Decisions worth
   knowing" below)

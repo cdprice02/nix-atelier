@@ -21,9 +21,6 @@
         aliases.kiro-cli = "kiro-cli --v3";
       }
     ];
-    configRepos = {
-      "repos/private-notes" = "git@example.com:you/private-notes.git";
-    };
     rust = {
       toolchains = [
         "stable"
@@ -36,8 +33,5 @@
       "hosta"
       "hostb"
     ];
-    submodules = {
-      claude = "git@example.com:you/private-claude.git";
-    };
   };
 }

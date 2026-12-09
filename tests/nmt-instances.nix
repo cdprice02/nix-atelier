@@ -33,11 +33,16 @@ instance "nmt" { tests = import ./nmt { inherit system; }; }
   tests = import ./nmt/composition.nix;
 }
 # The same extraModulePaths mechanism a private machine module uses, giving
-# atelier.nativeInstallers/configRepos/submodules (inert under every other
-# instance's fixture) something to render and assert on.
+# atelier.nativeInstallers (inert under every other instance's fixture)
+# something to render and assert on.
 // instance "nmt-machine" {
   userDataOverrides.extraModulePaths = [ (toString ./nmt/fixtures/machine-integration.nix) ];
-  tests = import ./nmt/machine-integration.nix { inherit system; };
+  tests = import ./nmt/machine-integration.nix;
+}
+# A dotfile pointed at a local clone, and one a Config declares itself.
+// instance "nmt-dotfiles" {
+  userDataOverrides.extraModulePaths = [ (toString ./nmt/fixtures/dotfiles.nix) ];
+  tests = import ./nmt/dotfiles.nix;
 }
 # Every other instance defaults to tier = "full"; this is the only one that
 # evaluates tiers.minimal's empty feature list through the harness.
