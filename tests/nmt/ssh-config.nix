@@ -3,8 +3,7 @@
 # path (hm-compat.nix's sshBlocks) produced it.
 #
 # UseKeychain is darwin-only (core/ssh.nix gates it on pkgs.stdenv.hostPlatform.isDarwin), so
-# `system` decides which assertions apply, the same pattern symlinks.nix
-# uses for its own darwin-conditional expected path.
+# `system` decides which assertions apply.
 { system }:
 let
   isDarwin = builtins.match ".*-darwin" system != null;
@@ -15,7 +14,7 @@ in
       core/ssh.nix's programs.ssh: the unmanaged-stub include, the wildcard
       block's IdentityFile/AddKeysToAgent (keyed off user.sshKey, "you" for
       the harness's placeholder identity) and IdentitiesOnly (so every host is
-      offered only that key), and github.com's User -- plus UseKeychain on darwin only, the one line hm-compat.nix's
+      offered only that key), and github.com's User; plus UseKeychain on darwin only, the one line hm-compat.nix's
       sshBlocks has to plumb through despite not being a directive-name
       rename at all.
     '';

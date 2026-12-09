@@ -17,13 +17,13 @@ mkProfile { tier, withGui, system, userData, featuresOverride }
 Every config starts from the same always-on base, regardless of `tier`:
 
 - `core/*.nix`: shell init, SSH config and keys, git identity, the baseline package list, home identity
-- `env.nix` -- PATH and writable-prefix policy for Nix-managed runtimes
-- `machine.nix` -- the `atelier.*` option namespace (AWS profile, native
+- `env.nix`: PATH and writable-prefix policy for Nix-managed runtimes
+- `machine.nix`: the `atelier.*` option namespace (AWS profile, native
   installers, sops secrets)
-- `dotfiles.nix` -- `atelier.dotfiles`: config trees linked into HOME, the
+- `dotfiles.nix`: `atelier.dotfiles`: config trees linked into HOME, the
   pinned flake input by default, a local clone for live editing
-- `secrets-sops.nix` -- inert unless `atelier.sops.file` is set
-- `caret` -- the shell prompt, always on, no opt-out (see "Decisions worth
+- `secrets-sops.nix`: inert unless `atelier.sops.file` is set
+- `caret`: the shell prompt, always on, no opt-out (see "Decisions worth
   knowing" below)
 
 On top of that, `tier` selects a feature set from `modules/features.nix`'s
@@ -34,7 +34,7 @@ can layer `features.extra` on top of a tier and drop items with
 `features.exclude`, independent of which tier they came from.
 
 `withGui` swaps in `gui-linux.nix` or `gui-darwin.nix` based on `system`.
-darwin configs are always full tier and always GUI -- there's no
+darwin configs are always full tier and always GUI; there's no
 `minimal-darwin`, because a headless Mac isn't a real use case this
 framework targets.
 
@@ -50,8 +50,8 @@ rather than one attrset with a `kind` field, so a field that only makes sense
 for one kind (`tier` is home-only; `hardwareModule` is nixos-only) can't leak
 into another and silently do nothing. The whole `identity`/`configs`/
 `features` argument is validated through `lib.evalModules` with no
-`freeformType` declared anywhere, so a misspelled field --
-`configs.home.laptop.tierr`, say -- is a real "option does not exist" error
+`freeformType` declared anywhere, so a misspelled field,
+`configs.home.laptop.tierr`, say, is a real "option does not exist" error
 naming the option you probably meant, not a typo that quietly gets ignored.
 
 Home and darwin configs are built by handing `mkProfile`'s module list to
@@ -59,7 +59,7 @@ Home and darwin configs are built by handing `mkProfile`'s module list to
 respectively; the nixos kind calls `nixpkgs.lib.nixosSystem` directly. None
 of this repo's own dogfooding matrix (this repo's `flake.nix` builds every
 tier × GUI × architecture combination of its own placeholder identity) is
-imposed on a real consumer -- `mkConfigs` itself does no matrix generation.
+imposed on a real consumer; `mkConfigs` itself does no matrix generation.
 You name exactly the configs you want.
 
 ## Extension points
@@ -82,7 +82,7 @@ key), and `minimal` never includes it unless a consumer explicitly asks via
 `features.extra`. If a feature genuinely doesn't build on some system (rare;
 `modules/features.nix` supports an `unsupported = [ system ... ]` list per
 entry), it's dropped from that system's module list and kept everywhere
-else -- checked directly by one of this repo's own eval-time tests, not just
+else; checked directly by one of this repo's own eval-time tests, not just
 asserted in a comment.
 
 ### Adding a new config
@@ -115,7 +115,7 @@ only half the pair).
 **Tool catalog drift.** `modules/tool-catalog.nix` maps every installed
 package to a description, checked both directions: installed but
 uncatalogued fails, catalogued but not installed also fails. This is the
-most common surprise when touching a feature module -- see "Adding a
+most common surprise when touching a feature module; see "Adding a
 package" above.
 
 **Unknown feature names.** A typo in `features.extra`/`features.exclude`
@@ -128,7 +128,7 @@ disagree with it.
 **Schema validation.** One level up from the previous check, `mkConfigs`'s
 own `lib.evalModules` schema catches a misspelled field anywhere in a
 `mkConfigs` call itself, the same way any NixOS or Home Manager module
-option does -- see "The entry point" above.
+option does; see "The entry point" above.
 
 ## The secrets story
 
@@ -140,7 +140,7 @@ Two tiers, deliberately not one:
   wrong AWS account.
 - **API keys and other real secrets** are never committed, not even
   encrypted, unless you opt in. The default path is a manually-maintained
-  `~/.config/secrets/env` file (gitignored, sourced by every shell) --
+  `~/.config/secrets/env` file (gitignored, sourced by every shell);
   `secrets.env.example` at the repo root is the template. `atelier.sops`
   (set via a config's `extraConfig`) is an entirely optional upgrade to
   sops-nix: point `atelier.sops.file` at your own encrypted `secrets.yaml`
@@ -177,10 +177,10 @@ of them are written down anywhere outside code comments today:
 
 ## Where to go next
 
-- [CONTRIBUTING.md](CONTRIBUTING.md) -- what kind of change belongs in a PR
+- [CONTRIBUTING.md](CONTRIBUTING.md): what kind of change belongs in a PR
   here versus in your own flake.nix, and how to validate one locally
-- [docs/profiles.md](docs/profiles.md) -- the generated reference for every
+- [docs/profiles.md](docs/profiles.md): the generated reference for every
   tier/GUI/architecture combination this repo builds of itself
-- [docs/bootstrap.md](docs/bootstrap.md) -- first-time setup, per target
-- `CLAUDE.md` / `.claude/skills/nix-atelier/SKILL.md` -- the same material
+- [docs/bootstrap.md](docs/bootstrap.md): first-time setup, per target
+- `CLAUDE.md` / `.claude/skills/nix-atelier/SKILL.md`; the same material
   this document covers, kept current for an AI agent working in this repo

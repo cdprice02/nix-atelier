@@ -16,6 +16,7 @@ let
   };
   files = [
     ./schema.nix
+    ./options.nix
     ./features.nix
     ./gui.nix
     ./bitwarden.nix
@@ -25,6 +26,7 @@ let
     ./dotfiles.nix
     ./doctor.nix
     ./template.nix
+    ./style.nix
     ./nmt-instances.nix
   ];
 in

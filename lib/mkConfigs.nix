@@ -3,11 +3,11 @@
 # nixosConfigurations; }, no getEnv, no --impure.
 #
 # Four dependencies, each a genuinely distinct concern: `lib` (the standard
-# library), `systems` (lib/systems.nix -- the resolved
+# library), `systems` (lib/systems.nix, the resolved
 # pkgs/home-manager/nix-darwin), and
 # `sopsNixModule`/`caretModule` (flake inputs' own outputs, needed by
 # mkProfile.nix below, which this file imports directly rather than
-# receiving as an injected function -- the entry point owns its own
+# receiving as an injected function; the entry point owns its own
 # compositor). The darwin-only `macAppUtilModules`/`nixHomebrewModule` are
 # injected the same way and used only by the darwin builder. Identity handling (mkUser) is self-contained here: it has no
 # real dependency on flake.nix beyond a source file this module is exactly
@@ -55,7 +55,7 @@ let
 
   # The one, single definition of the tier registry and the compositor that
   # resolves it: imported here rather than each kept as a separate
-  # copy the way flake.nix and this file previously did independently.
+  # copy kept independently by flake.nix and this file.
   mkProfileLib = import ./mkProfile.nix {
     inherit
       lib
@@ -70,7 +70,7 @@ let
 
   # The feature-selection options, shared by the call-level `features`
   # option and each configs.<kind>.<name> entry's own `features` option, so
-  # two configs in the same call can diverge -- e.g. a laptop
+  # two configs in the same call can diverge; e.g. a laptop
   # with k8s access and a WSL work machine without it, sharing one identity,
   # without splitting into two mkConfigs calls just to get there. mkConfigs'
   # own userDataFor/systemModulesFor below is what treats call-level and
@@ -80,7 +80,7 @@ let
   # system/darwin.nix or system/nixos.nix, which a standalone Home Manager
   # config has no equivalent of at all, so only systemModulesFor
   # (darwin/nixos) ever reads it. Offering it on configs.home.<name> would
-  # accept a field that silently does nothing there -- both the cross-kind
+  # accept a field that silently does nothing there; both the cross-kind
   # leak the configs.home/.darwin/.nixos split exists to prevent, and the
   # silent no-op this whole lib.evalModules-with-no-freeformType schema
   # exists to turn into a real error.
@@ -197,7 +197,7 @@ let
                       };
                       features = lib.mkOption {
                         default = { };
-                        description = "Extra/excluded features for this config only, concatenated with the call-level features option below -- not a replacement for it. A per-config exclude cannot un-exclude something the call level already excluded.";
+                        description = "Extra/excluded features for this config only, concatenated with the call-level features option below; not a replacement for it. A per-config exclude cannot un-exclude something the call level already excluded.";
                         type = homeFeaturesType;
                       };
                     };
@@ -263,7 +263,7 @@ let
 
         features = lib.mkOption {
           default = { };
-          description = "Which named features (modules/features.nix) get pulled in, and any additional modules beyond this repo's own, shared across every config in this call. A configs.<kind>.<name> entry's own features field adds to this rather than replacing it -- see mkConfigs' userDataFor/systemModulesFor.";
+          description = "Which named features (modules/features.nix) get pulled in, and any additional modules beyond this repo's own, shared across every config in this call. A configs.<kind>.<name> entry's own features field adds to this rather than replacing it; see mkConfigs' userDataFor/systemModulesFor.";
           type = systemFeaturesType;
         };
       };
@@ -388,11 +388,10 @@ let
             nixosHmModule
             {
               # useGlobalPkgs means Home Manager uses NixOS's own pkgs, not a
-              # separately-instantiated one -- so that pkgs needs the same
+              # separately-instantiated one; so that pkgs needs the same
               # config (allowUnfree) pkgsFor already applies for home/darwin,
-              # set here the NixOS way (nixpkgs.pkgs). Found by an actual
-              # build, not eval alone: eval-only checks never force this
-              # option.
+              # set here the NixOS way (nixpkgs.pkgs). Only an actual build
+              # catches a miss: eval-only checks never force this option.
               nixpkgs.pkgs = pkgsFor entry.system;
               home-manager = {
                 useGlobalPkgs = true;

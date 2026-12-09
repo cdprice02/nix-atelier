@@ -6,10 +6,9 @@ name: Bootstrap smoke test
 on:
   push:
     branches: [main]
-  # Runs on every PR. This previously did not, on the stated grounds that a
-  # from-scratch container install can't reuse check.yml's nix store cache and
-  # "would slow every PR" -- but the job had never once completed, so that cost
-  # was never actually measured. Its first green run took 1.8 minutes, less
+  # Runs on every PR: the cost of a from-scratch container install that
+  # can't reuse check.yml's nix store cache was measured rather than assumed.
+  # Its first green run took 1.8 minutes, less
   # than flake-check (3 min) or eval-all (3-4 min), both of which already gate
   # every PR. There is no cost argument, and the three separate bugs found
   # getting it green were all things a new user would have hit first.
@@ -18,9 +17,9 @@ on:
   # genuinely are slow (up to 15 min for the aarch64 GUI profiles).
   pull_request:
   schedule:
-    # Weekly as well, to catch rot in things outside this repo's control --
-    # the Nix installer, the ubuntu:24.04 base image, upstream flake inputs --
-    # which a PR-triggered run wouldn't notice on a quiet week.
+    # Weekly as well, to catch rot in things outside this repo's control
+    # (the Nix installer, the ubuntu:24.04 base image, upstream flake
+    # inputs) which a PR-triggered run wouldn't notice on a quiet week.
     - cron: "17 6 * * 1"
   workflow_dispatch:
 
@@ -130,15 +129,15 @@ jobs:
 
   # Real activation, not just a closure build: check.yml's
   # build-darwin only proves darwinConfigurations.<name>.system builds,
-  # never that an activation script actually runs on a real macOS system --
+  # never that an activation script actually runs on a real macOS system,
   # the same gap the job above closed for Linux. No `needs:` between
   # the two jobs in this file: they run concurrently, same as the rest of
   # this workflow's jobs.
   #
   # Gated to push/dispatch only, unlike the Linux job above (which runs on
-  # every PR): this one is meaningfully more expensive -- Homebrew casks
+  # every PR): this one is meaningfully more expensive; Homebrew casks
   # actually install (system/darwin.nix's brews/casks are unconditional for
-  # every darwin config), real network calls, real disk usage -- matching
+  # every darwin config), real network calls, real disk usage; matching
   # build-darwin's own push/dispatch gating in check.yml.
   #
   # Scaffolds via templates.default with the runner's own real
@@ -168,8 +167,8 @@ jobs:
             access-tokens = github.com=${{ secrets.GITHUB_TOKEN }}
 
       # cleanup = "uninstall" makes the switch remove every package the config
-      # does not list, and brew aborts that pass on a formula that no longer
-      # exists upstream. The runner image ships one (openssl@1.1), which says
+      # does not list, and brew aborts that pass on a formula that has been
+      # removed upstream. The runner image ships one (openssl@1.1), which says
       # nothing about this repo's config, so remove it up front.
       - name: Remove unavailable preinstalled formulae
         run: /opt/homebrew/bin/brew uninstall --force --ignore-dependencies openssl@1.1

@@ -55,8 +55,8 @@
     # Linux nothing is guaranteed, so Nix provides gcc. On macOS the Xcode
     # Command Line Tools put clang at /usr/bin/cc, and shipping gcc here
     # cost 297 MB and shadowed that cc: the Nix profile precedes /usr/bin
-    # on PATH, so every `cc` invocation on the machine -- native Python
-    # wheels, node-gyp, cargo build scripts -- silently changed compiler
+    # on PATH, so every `cc` invocation on the machine; native Python
+    # wheels, node-gyp, cargo build scripts; silently changed compiler
     # family on a platform whose SDK expects clang. The tradeoff is that a
     # fresh macOS with no Command Line Tools installed has no compiler for
     # tree-sitter to call; `xcode-select --install` is the fix, and it is

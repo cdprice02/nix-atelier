@@ -1,8 +1,8 @@
 name: Security
 
 # Scoped the same way as check.yml. An unqualified `push:` fires on every
-# branch, so pushing a PR branch produced *two* `secrets` check runs per PR --
-# one for the push, one for the pull_request -- doing identical work and
+# branch, so pushing a PR branch produced *two* `secrets` check runs per PR
+# (one for the push, one for the pull_request), doing identical work and
 # presenting two check contexts with the same name, which a branch-protection
 # ruleset then has to disambiguate. Restricting push to main leaves exactly one
 # run per PR, plus one per merge.
@@ -18,6 +18,8 @@ concurrency:
 
 permissions:
   contents: read
+  # setup-nix purges old cache generations through the Actions API.
+  actions: write
 
 jobs:
   secrets:
@@ -27,10 +29,9 @@ jobs:
       - uses: actions/checkout@v7.0.1
         with:
           fetch-depth: 0
-      - uses: gitleaks/gitleaks-action@v3.0.0
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          # gitleaks-action fetches its own gitleaks binary independent of
-          # .pre-commit-config.yaml's pin, so the two can drift and scan with
-          # different detector rules. Pinned to match that file's rev exactly.
-          GITLEAKS_VERSION: 8.30.1
+      - uses: ./.github/actions/setup-nix
+        with:
+          cache-key: security
+      # The devShell's gitleaks, so the CI scan and the pre-commit hook run
+      # the version this flake's nixpkgs lock provides.
+      - run: nix develop -c gitleaks git --redact --verbose

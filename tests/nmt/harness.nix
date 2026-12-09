@@ -41,7 +41,7 @@ let
     };
 
   # Real, unscrubbed pkgs stay the default; only the specific packages this
-  # repo actually installs (installedPackageNames, below -- the same list
+  # repo actually installs (installedPackageNames, below, the same list
   # the docs/tool-catalog bidirectional check validates against) get
   # scrubbed. This is the inverse of scrubbing everything and clawing back
   # exceptions, and it is deliberate, not merely simpler: recursively
@@ -53,22 +53,22 @@ let
   # (tests/darwinScrublist.nix): start from real pkgs, scrub only a named
   # list of leaf application packages, never touch stdenv or anything not
   # explicitly named. Ported directly rather than rediscovered
-  # independently -- their own comment on it: "TODO: figure out stdenv
+  # independently; their own comment on it: "TODO: figure out stdenv
   # stubbing so we don't have to do this".
   #
   # A useful side effect: packages referenced only through option-value
   # string interpolation rather than home.packages (nix-direnv, this
   # repo's own kubernetes-helmPlugins.helm-diff) are never in
   # installedPackageNames, so they are never scrubbed and their
-  # interpolated paths stay real absolute paths automatically -- no
+  # interpolated paths stay real absolute paths automatically; no
   # separate exception list needed for that class of failure at all.
 
   # Packages that must stay real regardless of installedPackageNames
-  # membership, for two distinct reasons, both found by actually trying to
-  # build the smoke test rather than assumed up front -- the failure mode
+  # membership, for two distinct reasons, both learned by actually trying to
+  # build the smoke test rather than assumed up front; the failure mode
   # is identical either way: a real derivation ends up depending on the
   # fake "@name@" placeholder as one of its own build inputs, and the
-  # builder can't run at all (not "package missing" -- literally "build
+  # builder can't run at all (not "package missing", literally "build
   # input @jq-1.7.1@ does not exist").
   #
   #  - fzf/zoxide/direnv: shell-tools.nix's mkInit genuinely *executes*
@@ -88,7 +88,7 @@ let
   #
   #    This is home-manager's own darwinScrublist.nix whitelist in full
   #    (its comment: "Needed by pretty much all tests"), taken wholesale
-  #    rather than rediscovered one CI failure at a time -- upstream
+  #    rather than rediscovered one CI failure at a time; upstream
   #    already did the exhaustive enumeration once; the first two attempts
   #    at trimming it down here (assuming only a subset applied) each cost
   #    a full CI round-trip to find the next omission.
@@ -149,7 +149,7 @@ let
   # The module list nmt evaluates: home-manager's own modules (scrubbed
   # pkgs, check = false so HM's own option-type-mismatch warnings don't fire
   # against placeholder values) plus this repo's own profile, plus a
-  # fixture supplying pkgs/user via _module.args -- nmt's own
+  # fixture supplying pkgs/user via _module.args; nmt's own
   # evalModules call has no specialArgs passthrough, so anything a module
   # destructures as a function argument (pkgs included) has to arrive this
   # way instead. core/home.nix's own mkForce on home.homeDirectory (keyed off
@@ -189,7 +189,7 @@ let
         _module.args = {
           # mkForce: misc/nixpkgs.nix (pulled in by modules.nix above) also
           # sets _module.args.pkgs, from its own reimport of pkgsPath at the
-          # same default priority as a bare assignment here -- an outright
+          # same default priority as a bare assignment here; an outright
           # conflict, not merely a default to override. mkForce breaks the
           # tie in favor of the scrubbed pkgs, which is the one point of
           # this harness. pkgsPath itself is forced to abort, matching
@@ -204,7 +204,7 @@ let
         # programs.fish.generateCompletions builds one real runCommand
         # derivation per package in home.packages (reading each package's
         # /share/man to synthesize completions), regardless of whether the
-        # package itself is scrubbed -- unlike a string interpolation, this
+        # package itself is scrubbed; unlike a string interpolation, this
         # is home-manager's own module code constructing new, genuinely
         # buildable derivations from the package list, which defeats the
         # entire premise of a scrub-based, build-free harness. Off here
@@ -212,7 +212,7 @@ let
         programs.fish.generateCompletions = false;
         # manual.manpages.enable (on by default) builds an options.json and
         # a full manpage from the whole option tree, using python3 as a
-        # real build input -- python3 is also something this repo installs
+        # real build input; python3 is also something this repo installs
         # (lang-python.nix), so mkScrubbedPkgs scrubs it, and the manual
         # build then fails on a fake build input. Matches home-manager's
         # own test suite (tests/default.nix), whose comment is the reason

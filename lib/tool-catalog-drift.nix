@@ -9,7 +9,7 @@
 # this repo's own already-built home/darwin/nixos configs (flake.nix's
 # `self`), which only exist in flake.nix's own scope, and the nmt harness
 # needs that same list independently for its own package-scrubbing logic
-# (tests/nmt/harness.nix) -- so flake.nix keeps owning the one computation
+# (tests/nmt/harness.nix); so flake.nix keeps owning the one computation
 # and threads it to both consumers, rather than this file recomputing its
 # own copy.
 {

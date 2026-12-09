@@ -1,7 +1,7 @@
 # Default profile when `just switch` is called with no argument. This repo's
 # own configs are a placeholder identity: there is no per-machine
 # user.nix anymore to read a preferred default from, so "full" is simply the
-# literal default -- pass an explicit profile name to override it.
+# literal default; pass an explicit profile name to override it.
 default_profile := "full"
 
 # Recipes prefixed with `_` are CI-internal plumbing, hidden from `just
@@ -19,9 +19,9 @@ default:
 
 # Resolves a bare profile name (e.g. "full") to the config for THIS
 # machine's OS and CPU, so nobody has to know the naming scheme to apply their
-# own config. An explicit name is still honoured -- it is just checked against
+# own config. An explicit name is still honoured; it is just checked against
 # the machine first, and warned about rather than silently built for the wrong
-# platform, which is what a mismatched name used to do.
+# platform.
 #
 # Applies via `nh` rather than calling darwin-rebuild/home-manager directly:
 # nh prints a package/closure-size diff (build vs. running system) before
@@ -68,9 +68,8 @@ switch PROFILE=default_profile *NH_ARGS:
         nh darwin switch {{ NH_ARGS }} -H "$profile" .
     else
         # homeConfigurations: <profile> is x86_64-linux, <profile>-aarch64 is
-        # aarch64-linux. This half previously did no arch handling at all, so
-        # on an ARM machine `just switch full` resolved to the *x86_64*
-        # config and built for the wrong architecture.
+        # aarch64-linux. The arch is resolved here so that on an ARM machine
+        # `just switch full` does not build the *x86_64* config.
         case "$profile" in
             *-darwin)
                 echo "error: '$profile' is a macOS config; this is $(uname)." >&2
@@ -91,8 +90,7 @@ switch PROFILE=default_profile *NH_ARGS:
 # the pre-`just` `darwin-rebuild` era still works. It is NOT the macOS
 # counterpart to a Linux-only `switch`: `switch` dispatches by OS on its own
 # (see the uname branch above), so the two are the same recipe on every
-# platform. docs/troubleshooting.md used to present them as an OS split, which
-# was misleading; it now documents `switch` alone.
+# platform.
 alias rebuild := switch
 
 # Safe to run on any machine: every input moves together, so the
@@ -142,9 +140,10 @@ audit *VULNIX_ARGS:
 # using QEMU for the aarch64-linux entry.
 #
 # The whole local validation story, formatting included: `checks` carries
-# `formatting` (treefmt: nixfmt + statix + deadnix + actionlint +
-# yamllint + mdformat, see treefmt.nix), so a green `just check` already
-# covers it -- no separate lint recipe needed.
+# `pre-commit` (treefmt: nixfmt + statix + deadnix + nixf-diagnose +
+# actionlint + yamllint + mdformat, see treefmt.nix, plus the whitespace and
+# merge-conflict hooks), so a green `just check` already covers it; no
+# separate lint recipe needed.
 [group('check')]
 [doc('Full local validation (builds profiles for this system)')]
 check: flake-check
@@ -180,12 +179,9 @@ eval-all:
     total=$(( ${#linux[@]} + ${#darwin[@]} + ${#nixos[@]} ))
     echo "All $total profiles evaluated cleanly."
 
-# Wraps the run in `nix develop` because .pre-commit-config.yaml's treefmt
-# hook uses `language: system`; it resolves to whatever is on PATH, which is
-# only correct inside the devShell. Running `pre-commit run` bare either picks
-# up a different version of the tool or fails to find it, and the docs told
-# users to do exactly that (CONTRIBUTING.md, docs/bootstrap.md steps 9 and 8)
-# without mentioning the devShell.
+# Wraps the run in `nix develop` because the hook set and its tool versions
+# come from the devShell (flake.nix's preCommitFor), which also generates the
+# .pre-commit-config.yaml that `pre-commit` reads.
 [group('check')]
 [doc('Run every pre-commit hook over all files, inside the devShell')]
 precommit:
@@ -195,7 +191,7 @@ precommit:
 # discoverable from `just --list` alongside every other everyday command,
 # rather than being the one task you have to already know a different entry
 # point for. `nix fmt` resolves to the `formatter` output (treefmt: nixfmt-
-# rfc-style + statix + deadnix + mdformat, see treefmt.nix) -- auto-fixes,
+# rfc-style + statix + deadnix + mdformat, see treefmt.nix); auto-fixes,
 # not just reformats: statix/deadnix apply real fixes, not only whitespace.
 [group('generate')]
 [doc('Format everything (nixfmt, statix, deadnix, mdformat)')]
@@ -304,7 +300,7 @@ _list-linux-profiles:
 
 # Splits _list-linux-profiles by arch suffix rather than deriving a second
 # source of truth: CI's build-linux-x86_64/build-linux-aarch64 jobs need
-# separate matrices (x86_64 on every PR, aarch64 push-gated only -- see
+# separate matrices (x86_64 on every PR, aarch64 push-gated only; see
 # check.yml), and this is the one place that split has to happen.
 [private]
 _list-linux-profiles-x86_64:

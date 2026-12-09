@@ -1,12 +1,12 @@
 # nmt test registry: name -> module fragment (nmt.description / nmt.script),
 # evaluated against the module list flake.nix's mkNmtTests builds. One file
 # per area, folded together the same way home-manager's own tests/default.nix
-# folds its per-module test directories -- add a new area by adding a key
+# folds its per-module test directories; add a new area by adding a key
 # here, not by editing the harness in flake.nix.
 #
 # `system` is threaded through to any file whose assertions depend on it
-# (e.g. symlinks.nix's expected home directory, which differs between darwin
-# and Linux) -- files that don't need it just ignore the argument, matching
+# (e.g. ssh-config.nix's expected home directory, which differs between darwin
+# and Linux); files that don't need it just ignore the argument, matching
 # shell-init.nix/dotfile-content.nix's plain-attrset shape below.
 { system }:
 {

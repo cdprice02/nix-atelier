@@ -7,7 +7,7 @@ fallback. Upgrading an existing v1/v2 fork instead of starting fresh? See
 
 **Before you start:** the `full` tier runs a first-party-vendor-hosted
 `curl | bash` install script (`claude.ai/install.sh`) unconditionally on
-first activation, to install Claude Code -- and does the same for any
+first activation, to install Claude Code; and does the same for any
 `atelier.nativeInstallers` entry you declare yourself. This is a deliberate
 design choice (Nix's rebuild cycle can't track Claude Code's release pace),
 not an accident, but it's worth knowing before your first `switch`/apply
@@ -297,7 +297,7 @@ ______________________________________________________________________
 Supported as a config kind, build-verified only: this repo's own
 `nixosConfigurations.full-nixos`/`full-nixos-aarch64` build against a
 synthetic hardware fixture (`tests/fixtures/nixos-hardware-stub.nix`), not
-real hardware -- there is none in this loop to test against, and these two
+real hardware; there is none in this loop to test against, and these two
 were never meant to run `nixos-rebuild switch` anywhere. The script's NixOS
 path below has not been run on real hardware either.
 
@@ -450,25 +450,15 @@ script) so private submodule overlays check out over SSH.
 
 ### Pre-commit hooks (contributors to this framework only)
 
-Not part of consuming this framework: `pre-commit`/`.pre-commit-config.yaml`
-are this repo's own dev tooling, not something a scaffolded config directory
-has. Skip this unless you're also working inside a clone of nix-atelier
-itself, e.g. to submit a framework improvement (see CONTRIBUTING.md).
+Not part of consuming this framework: the hooks are this repo's own dev
+tooling, not something a scaffolded config directory has. Skip this unless
+you're also working inside a clone of nix-atelier itself, e.g. to submit a
+framework improvement (see CONTRIBUTING.md).
 
-`pre-commit` is installed by the `full` tier: no separate install needed.
-After the first switch inside a clone of this repo, wire up the
-hooks for that clone:
-
-```sh
-pre-commit install
-```
-
-This runs automatically on every `git commit` from that point on. To run all checks manually:
+Entering `nix develop` in a clone installs the git hook for it, with no
+separate install step. It runs the same hook set CI runs (`checks.pre-commit`),
+plus gitleaks, on every `git commit`. To run all checks manually:
 
 ```sh
 just precommit
 ```
-
-(`just precommit` wraps `pre-commit run --all-files` in `nix develop`: the
-treefmt hook resolves against the devShell's PATH, so a bare
-`pre-commit run` outside it uses the wrong tool version or fails to find it.)

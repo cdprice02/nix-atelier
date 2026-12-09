@@ -41,13 +41,18 @@
       url = "github:numtide/treefmt-nix";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    # Installs the pre-commit hook from `nix develop` and exposes the same hook
+    # set as a flake check, so the hook and CI cannot disagree.
+    git-hooks = {
+      url = "github:cachix/git-hooks.nix";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
     # home-manager's own module test framework (see tests/nmt/harness.nix).
     # Test-only, no runtime footprint in any real config, but a real flake
     # input rather than a hand-pinned fetchTarball so it rides `just update`
     # and Dependabot's lock-file visibility the same as everything else this
     # framework depends on. Has no flake.nix of its own (confirmed directly),
-    # so flake = false; pinned to its v0.5.1 tag, the same release the
-    # previous fetchTarball pin used.
+    # so flake = false; pinned to a release tag.
     nmt = {
       url = "git+https://git.sr.ht/~rycee/nmt?ref=refs/tags/v0.5.1";
       flake = false;
@@ -87,6 +92,7 @@
       mac-app-util,
       nix-homebrew,
       treefmt-nix,
+      git-hooks,
       nmt,
       claude-config,
       nvim-config,
@@ -104,7 +110,7 @@
       # not to be switched to on a real machine. A real identity, and any
       # real per-machine values (sopsFile, aws.profile, native installers,
       # private config repos), belong in a consumer's own flake.nix instead,
-      # set via lib.mkConfigs's identity/extraConfig arguments -- never here,
+      # set via lib.mkConfigs's identity/extraConfig arguments; never here,
       # since this repo is public and this value is committed.
       userBase = {
         username = "yourusername";
@@ -137,6 +143,27 @@
       treefmtEval = nixpkgs.lib.genAttrs allSystems (
         system: treefmt-nix.lib.evalModule nixpkgs.legacyPackages.${system} ./treefmt.nix
       );
+
+      # One hook set, two consumers: the devShell installs it as a git hook and
+      # `checks.pre-commit` runs it in CI. gitleaks scans the staged diff, which
+      # a sandboxed check has no git repo to read, so only the hook enables it;
+      # security.yml scans the full history with the devShell's gitleaks.
+      preCommitFor =
+        system: withGitleaks:
+        git-hooks.lib.${system}.run {
+          src = ./.;
+          hooks = {
+            treefmt = {
+              enable = true;
+              package = treefmtEval.${system}.config.build.wrapper;
+            };
+            trim-trailing-whitespace.enable = true;
+            end-of-file-fixer.enable = true;
+            check-merge-conflicts.enable = true;
+            check-added-large-files.enable = true;
+            gitleaks.enable = withGitleaks;
+          };
+        };
 
       # features.nix's raw registry: mkProfile and tiers both come from
       # mkConfigsLib below (the one, single definition), but the
@@ -195,7 +222,7 @@
       # ── mkConfigs ────────────────────────────────────────────────────────────
       # The pure, consumable entry point: see lib/mkConfigs.nix for the schema
       # and per-kind builders (it in turn imports lib/mkProfile.nix for the
-      # compositor and the tier registry -- neither is defined here
+      # compositor and the tier registry; neither is defined here
       # anymore). This repo's own homeConfigurations/darwinConfigurations
       # further down are built through it too (see "This repo's own configs"
       # below): the real proof it works standalone is this repo depending on
@@ -229,7 +256,7 @@
       # testUser and mkNmtTests cross back into this file; the rest
       # (nmtSrc, scrubDerivation, mustStayReal, mkScrubbedPkgs,
       # hmInputFor/hmModulesFor/hmLibFor, mkNmtModules itself) stays internal
-      # to the harness -- mkNmtModules is only ever called from mkNmtTests.
+      # to the harness; mkNmtModules is only ever called from mkNmtTests.
       nmtHarness = import ./tests/nmt/harness.nix {
         inherit
           nixpkgs
@@ -276,7 +303,7 @@
       );
 
       # Darwin always includes GUI: nix-darwin implies a graphical macOS
-      # environment, and it's always the `full` tier -- a headless or minimal
+      # environment, and it's always the `full` tier; a headless or minimal
       # Mac isn't a real use case this repo targets. mkConfigs's own darwin
       # kind already defaults to this; the entries below only need `system`.
       darwinConfigsAttrs = {
@@ -292,7 +319,7 @@
       # evaluate and build; it is never meant to boot anything. A real
       # consumer calling lib.mkConfigs points hardwareModule at their own
       # machine's real hardware-configuration.nix instead. toString, not a
-      # bare path, matching extraModulePaths' own string convention -- this
+      # bare path, matching extraModulePaths' own string convention; this
       # one happens to live in-repo, but the mechanism has to work for an
       # out-of-repo, impure path too.
       nixosHardwareStub = toString ./tests/fixtures/nixos-hardware-stub.nix;
@@ -368,34 +395,33 @@
       # ── nixosConfigurations ─────────────────────────────────────────────────
       # Build-verified only: see nixosConfigsAttrs above for why. No
       # bootstrap command here the way homeConfigurations/darwinConfigurations
-      # have one -- full-nixos/full-nixos-aarch64 build against a synthetic
+      # have one; full-nixos/full-nixos-aarch64 build against a synthetic
       # hardware fixture and were never meant to run `nixos-rebuild switch`
       # anywhere real.
       inherit (thisRepoConfigs) nixosConfigurations;
 
       # ── devShells ────────────────────────────────────────────────────────────
-      # `nix develop`: the treefmt wrapper (nixfmt + statix + deadnix
-      # + mdformat, see treefmt.nix) plus pre-commit, matching
-      # .pre-commit-config.yaml's single treefmt hook.
+      # `nix develop`: the treefmt wrapper and gitleaks, with the pre-commit
+      # hook installed from the same hook set `checks.pre-commit` runs in CI.
+      # The tools come from this flake's nixpkgs, so there is no separately
+      # pinned version to drift.
       devShells = nixpkgs.lib.genAttrs allSystems (
         system:
         let
           pkgs = pkgsFor system;
+          hooks = preCommitFor system true;
         in
         {
           default = pkgs.mkShell {
-            packages = [
-              treefmtEval.${system}.config.build.wrapper
-              pkgs.pre-commit
-            ];
+            inherit (hooks) shellHook;
+            packages = [ treefmtEval.${system}.config.build.wrapper ] ++ hooks.enabledPackages;
           };
         }
       );
 
       # ── formatter ────────────────────────────────────────────────────────────
-      # `nix fmt`: the treefmt wrapper, matching .pre-commit-config.yaml and
-      # the formatting entry in `checks` below so all three (editor,
-      # pre-commit, CI) agree.
+      # `nix fmt`: the treefmt wrapper, the same one the pre-commit hook and
+      # the `pre-commit` check below run, so editor, hook and CI agree.
       formatter = nixpkgs.lib.genAttrs allSystems (system: treefmtEval.${system}.config.build.wrapper);
 
       # ── packages ─────────────────────────────────────────────────────────────
@@ -456,7 +482,7 @@
               touch $out
             '';
 
-          formatting = treefmtEval.${system}.config.build.check self;
+          pre-commit = preCommitFor system false;
         }
       );
     };

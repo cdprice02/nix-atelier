@@ -46,7 +46,7 @@ let
   source = name: target: toString (files name).${target}.source;
   input = name: toString self.inputs.${name};
   # mkOutOfStoreSymlink names its store symlink hm_<basename of the target>.
-  linkedLive = name: target: lib.hasInfix "-hm_" (builtins.baseNameOf (source name target));
+  linkedLive = name: target: lib.hasInfix "-hm_" (baseNameOf (source name target));
   recursive = name: target: (files name).${target}.recursive;
 
   # What the old layout gave: `just link-skills` linked every skill (a

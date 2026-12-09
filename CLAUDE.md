@@ -119,7 +119,7 @@ A real machine's config lives in its own flake.nix, not in this repo:
 }
 ```
 
-`nix flake init -t github:cdprice02/nix-atelier` scaffolds exactly this (`templates/default/flake.nix`). `lib/mkConfigs.nix`'s schema (`lib.evalModules`, so a misspelled field is a real error, not a silent no-op) documents every field `configs.home`/`.darwin`/`.nixos` accepts. Machine-level integration that isn't part of the schema (AWS profile, native installers, sops secrets) is set per-config via `extraConfig`, targeting the `atelier.*` options `modules/machine.nix` declares -- see that file and `modules/secrets-sops.nix`.
+`nix flake init -t github:cdprice02/nix-atelier` scaffolds exactly this (`templates/default/flake.nix`). `lib/mkConfigs.nix`'s schema (`lib.evalModules`, so a misspelled field is a real error, not a silent no-op) documents every field `configs.home`/`.darwin`/`.nixos` accepts. Machine-level integration that isn't part of the schema (AWS profile, native installers, sops secrets) is set per-config via `extraConfig`, targeting the `atelier.*` options `modules/machine.nix` declares; see that file and `modules/secrets-sops.nix`.
 
 ## Architecture
 
