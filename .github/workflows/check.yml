@@ -372,7 +372,8 @@ jobs:
     if: github.event_name != 'pull_request' || github.head_ref == 'update-flake-lock'
     needs: get-profiles
     runs-on: macos-15
-    timeout-minutes: 15
+    # A cold macOS runner can take past 15 minutes to build the full config.
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
