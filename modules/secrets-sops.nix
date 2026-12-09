@@ -5,8 +5,10 @@
 # separate boolean -- set it via mkConfigs's per-config extraConfig.
 #
 # Generates sops.secrets and the ~/.config/secrets/env template purely from
-# atelier.sops.secrets (a list of names) and atelier.sops.file (an absolute
-# path). The framework has no opinion on what secrets anyone needs. file is
+# atelier.sops.secrets (name to mode) and atelier.sops.file (an absolute
+# path). Every secret is decrypted to a file of its own; only those with mode
+# "export" also land in the shell env file, because anything exported is
+# inherited by every child process, tmux pane and agent. The framework has no opinion on what secrets anyone needs. file is
 # deliberately a per-machine setting, not a single canonical path: if a
 # service's token genuinely differs per machine (personal laptop vs. a work
 # machine), point each machine at its own secrets.yaml with its own values
@@ -47,7 +49,10 @@
 }:
 let
   sopsFile = config.atelier.sops.file;
-  secretNames = config.atelier.sops.secrets;
+  secretNames = lib.attrNames config.atelier.sops.secrets;
+  exportedNames = lib.attrNames (
+    lib.filterAttrs (_: s: s.mode == "export") config.atelier.sops.secrets
+  );
   doctorChecks = import ../lib/doctorChecks.nix { inherit lib; };
   withoutSystemd = pkgs.stdenv.hostPlatform.isLinux && !config.atelier.sops.userSystemd;
 
@@ -99,14 +104,16 @@ in
           secrets = lib.genAttrs secretNames (_: { });
 
           # Renders straight to the same path envLocalInit (base.nix) already
-          # sources on every shell: nothing downstream needs to change to pick
-          # this up once atelier.sops.file is set.
-          templates."secrets-env" = {
-            path = "${config.home.homeDirectory}/.config/secrets/env";
-            mode = "0400";
-            content = lib.concatMapStrings (name: ''
-              export ${name}="${config.sops.placeholder.${name}}"
-            '') secretNames;
+          # sources on every shell. Absent when nothing exports, so a
+          # hand-maintained env file is not overwritten by an empty one.
+          templates = lib.mkIf (exportedNames != [ ]) {
+            "secrets-env" = {
+              path = "${config.home.homeDirectory}/.config/secrets/env";
+              mode = "0400";
+              content = lib.concatMapStrings (name: ''
+                export ${name}="${config.sops.placeholder.${name}}"
+              '') exportedNames;
+            };
           };
         };
       }

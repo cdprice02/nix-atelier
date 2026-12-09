@@ -107,9 +107,24 @@ in
         description = "Absolute path to a real secrets.yaml. Presence is the on/off switch for sops-nix; unset means the manual ~/.config/secrets/env path, which stays fully supported.";
       };
       secrets = lib.mkOption {
-        type = lib.types.listOf lib.types.str;
-        default = [ ];
-        description = "Secret names to decrypt from atelier.sops.file. Only meaningful when file is set.";
+        type = lib.types.attrsOf (
+          lib.types.submodule {
+            options.mode = lib.mkOption {
+              type = lib.types.enum [
+                "file"
+                "export"
+              ];
+              default = "file";
+              description = "`file` decrypts the secret to a file of its own (its path is `config.sops.secrets.<name>.path`) for whatever needs it to read; the value never enters a shell environment, so child processes, tmux panes and agents do not inherit it. `export` additionally exports it as an environment variable from ~/.config/secrets/env in every shell.";
+            };
+          }
+        );
+        default = { };
+        example = {
+          GITHUB_PERSONAL_ACCESS_TOKEN.mode = "export";
+          SERVICE_TOKEN = { };
+        };
+        description = "Secrets to decrypt from atelier.sops.file, keyed by their name in that file. Only meaningful when file is set.";
       };
       userSystemd = lib.mkOption {
         type = lib.types.bool;

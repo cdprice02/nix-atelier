@@ -392,14 +392,25 @@ In your `flake.nix`:
 
 ```nix
 configs.home.full.extraConfig.atelier.sops = {
-  secrets = ["GITHUB_PERSONAL_ACCESS_TOKEN" "MY_SERVICE_PAT"];  # whatever names you used above
+  # Keys are whatever names you used above; mode defaults to "file".
+  secrets = {
+    GITHUB_PERSONAL_ACCESS_TOKEN.mode = "export";
+    MY_SERVICE_PAT = { };
+  };
   file = "/absolute/path/to/your-private-repo/secrets.yaml";
 };
 ```
 
-The next switch then renders those vars straight to
-`~/.config/secrets/env` from your `atelier.sops.file`: the manual copy/fill step
-above becomes unnecessary. To edit the encrypted values later: `sops secrets.yaml` in your private repo (opens `$EDITOR` with the decrypted
+Each secret has a mode. `file` (the default) decrypts it to a file of its own,
+`config.sops.secrets.<name>.path`, for whatever needs it to read; it is not
+in any shell environment, so child processes, tmux panes and agents do not
+inherit it. `export` also exports it as an environment variable from
+`~/.config/secrets/env` in every shell, so use it only for a variable a tool
+insists on finding in its environment. `~/.config/secrets/env` is rendered
+only when at least one secret is `export`.
+
+The next switch decrypts them from your `atelier.sops.file`: the manual
+copy/fill step above becomes unnecessary for the secrets you declare. To edit the encrypted values later: `sops secrets.yaml` in your private repo (opens `$EDITOR` with the decrypted
 plaintext; saving re-encrypts automatically). If a token genuinely differs
 between two of your machines, give each machine's config its own
 `atelier.sops.file` pointing at a separate encrypted file, rather than sharing one.

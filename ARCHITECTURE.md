@@ -143,7 +143,11 @@ Two tiers, deliberately not one:
   `secrets.env.example` at the repo root is the template. `atelier.sops`
   (set via a config's `extraConfig`) is an entirely optional upgrade to
   sops-nix: point `atelier.sops.file` at your own encrypted `secrets.yaml`
-  and list the names you want decrypted in `atelier.sops.secrets`.
+  and declare the secrets you want decrypted in `atelier.sops.secrets`. Each
+  is `file` (the default: decrypted to its own file, absent from shell
+  environments) or `export` (also exported into every shell via
+  `~/.config/secrets/env`), since an exported secret is inherited by every
+  child process, tmux pane and agent.
   `atelier.sops.file`'s presence is the on/off switch for the whole
   mechanism, no separate boolean, and it's deliberately a per-machine
   setting rather than one shared file, since the same secret name can carry
