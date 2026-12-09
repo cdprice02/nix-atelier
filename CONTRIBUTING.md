@@ -52,6 +52,34 @@ just precommit                # trailing whitespace, secrets scan, treefmt
 
 CI runs these same recipes (see `.github/workflows/check.yml`) plus full builds for every profile, but full builds only run on push to `main` or manual dispatch, not on every PR (see `check.yml`'s comments for why). So a green `just eval-all` + `just check` locally is close to, but not identical to, full CI coverage.
 
+## Adding a check
+
+Eval-level checks live one file per area under `tests/` (`schema.nix`,
+`features.nix`, `gui.nix`, `secrets.nix`, `doctor.nix`, `template.nix`), each
+returning an attrset of check name to derivation. `tests/default.nix` lists
+the files explicitly; a check name defined twice fails evaluation.
+
+1. Pick the area file (or add a new one and list it in `tests/default.nix`).
+
+2. Add an entry built with `mkEvalCheck`, one named boolean per fact:
+
+   ```nix
+   my-check = mkEvalCheck "my-check" {
+     tmux-enabled-by-default = cfg.programs.tmux.enable;
+     tmux-excluded-on-request = !other.programs.tmux.enable;
+   };
+   ```
+
+3. Take what you need from the shared arguments (`mkConfigsLib`, `testIdentity`,
+   `mkProfile`, `pkgs`, `lib`, ...) in the file's header; extend the call in
+   `flake.nix` only for something new.
+
+Every condition is evaluated, so one failing fact never hides another: the
+build fails with a log naming each false condition. Rendered-output checks
+belong in `tests/nmt/` instead.
+
+______________________________________________________________________
+
 ## Verifying large refactors
 
 For a change that's supposed to be behavior-preserving (a mechanism reorganization, not a functional change), `nix eval`'s output is a stronger check than "does it still build": capture every profile's `drvPath` before the change (`just eval-all` prints them), make the change, capture again, and diff. Any profile whose `drvPath` changed needs an explanation: either it's a real, intended behavior change, or the refactor wasn't actually behavior-preserving. This isn't a blanket CI gate (ordinary commits are *supposed* to change `drvPath`s), just a manual technique worth reaching for on big refactors specifically. A disposable `git worktree add <tmp-dir> <pre-change-commit>` is safer than `git stash` for getting a clean baseline when there's a lot of already-pending uncommitted work.

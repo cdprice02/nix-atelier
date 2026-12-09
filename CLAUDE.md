@@ -70,7 +70,9 @@ Claude Code and Neovim configs are submodules under `config/`, provisioned autom
     troubleshooting.md         # Common first-boot failures
   tests/
     fixtures/                  # nixos-hardware-stub.nix: synthetic hardware-configuration.nix for build-verify only
-    nmt/                       # nmt module tests; wired into `checks` via flake.nix
+    default.nix                # The explicit list of check files; mk-eval-check.nix is the helper
+    schema.nix features.nix gui.nix secrets.nix doctor.nix template.nix  # eval checks, one file per area
+    nmt/                       # nmt module tests; nmt-instances.nix wires each harness variant into `checks`
   .github/workflows/
     check.yml                  # get-profiles, flake-check matrix (incl. formatting), eval-all, build matrices
     bootstrap-smoke-test.yml   # Documented bootstrap (template scaffold), from scratch, in a container
