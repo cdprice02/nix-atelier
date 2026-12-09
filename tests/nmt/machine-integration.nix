@@ -1,5 +1,5 @@
 # Coverage for the user-declared atelier.* activation mechanisms
-# (machine.nix, base.nix): nativeInstallers, configRepos, submodules. All
+# (machine.nix, core/ssh.nix): nativeInstallers, configRepos, submodules. All
 # three render nothing under the harness's default fixture (empty by
 # default -- user-declared, not framework defaults), so this runs against
 # its own nmt instance layering in fixtures/machine-integration.nix via
@@ -17,9 +17,9 @@ in
   generic-native-installer-renders-for-declared-binary = {
     nmt.description = ''
       atelier.nativeInstallers (machine.nix) goes through the same
-      mkNativeInstaller as claude.nix's hardcoded claudeCode entry, keyed
-      by binary name instead. Confirms a user-declared entry actually
-      renders, not just the one entry the framework ships itself.
+      mkNativeInstaller as claude.nix's own entry, keyed by binary name.
+      Confirms a user-declared entry actually renders, not just the one
+      entry the framework ships itself.
     '';
     nmt.script = ''
       assertFileContains activate 'Activating %s" "nativeInstaller-examplebin"'
@@ -67,26 +67,34 @@ in
     '';
   };
 
-  kiro-cli-alias-only-when-declared = {
+  installer-aliases-only-when-declared = {
     nmt.description = ''
-      machine.nix guards programs.{zsh,bash}.shellAliases.kiro-cli on
-      atelier.nativeInstallers actually containing a kiro-cli entry (the
-      fixture declares one alongside examplebin above), not on
-      nativeInstallers being non-empty at all -- so a config that installs
-      some other native binary doesn't get a dangling alias for a kiro-cli
-      that was never installed. See shell-init.nix's
-      no-kiro-cli-alias-without-nativeinstaller for the negative case, under
-      the default fixture where no kiro-cli entry exists at all.
+      A nativeInstallers entry's aliases reach zsh and bash. The fixture's
+      kiro-cli entry declares one; the examplebin entry declares none, so
+      it adds none. See shell-init.nix's no-installer-aliases-by-default for
+      the default fixture, where no entry exists at all.
     '';
     nmt.script = ''
       assertFileRegex home-files/.zshrc 'kiro-cli=.*kiro-cli --v3'
       assertFileRegex home-files/.bashrc 'kiro-cli=.*kiro-cli --v3'
+      assertFileNotRegex home-files/.zshrc 'examplebin='
+    '';
+  };
+
+  claude-is-a-native-installer-entry = {
+    nmt.description = ''
+      claude is one nativeInstallers entry: its installer is keyed by
+      binary name, like any declared entry.
+    '';
+    nmt.script = ''
+      assertFileContains activate 'Activating %s" "nativeInstaller-claude"'
+      assertFileContains activate '"$HOME/.local/bin/claude" ]'
     '';
   };
 
   submodule-override-wires-private-remote = {
     nmt.description = ''
-      atelier.submodules (base.nix): adds a private remote to the named
+      atelier.submodules (core/ssh.nix): adds a private remote to the named
       config/ submodule and tracks its work branch, idempotent (skips if
       the private remote already exists). Empty by default under the
       harness's baseline fixture (see the submoduleOverrides marker in

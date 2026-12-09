@@ -19,6 +19,8 @@ let
     ./features.nix
     ./gui.nix
     ./secrets.nix
+    ./env.nix
+    ./native-installers.nix
     ./doctor.nix
     ./template.nix
     ./nmt-instances.nix

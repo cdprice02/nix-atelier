@@ -135,10 +135,11 @@ let
 
       | Module | Included when |
       |--------|--------------|
-      | `base.nix` ("core") | always |
+      | `core/*.nix` | always |
       | `env.nix` | always |
       | every `features/*.nix` | tier = full (unless opt-in), or named in `features.extra`, minus anything in `features.exclude` |
       | `features.extraModulePaths` entries | always, if set in a mkConfigs call (private, machine-specific modules) |
+      | `gui.nix` | Shared GUI settings and the `atelier.gui.defaultBrowser` option; imported by both files below |
       | `gui-linux.nix` | withGui = true, Linux |
       | `gui-darwin.nix` | withGui = true, Darwin (always on macOS) |
 
@@ -195,14 +196,17 @@ let
       lists and overrides framework defaults with normal module priorities.
       `extraConfig` on a darwin entry reaches Home Manager only.
 
-      Every GUI config installs Chrome and sets a default browser through
-      `atelier.gui.defaultBrowser`. On darwin it defaults to `"duckduckgo"` (also
-      `"chrome"`, `"firefox"`, `"safari"`), is set in `systemConfig`, and is applied
-      during activation with `defaultbrowser`, which names DuckDuckGo `browser`
+      Every GUI config installs Chrome and sets a default browser through one
+      per-Config Home Manager option, `atelier.gui.defaultBrowser` (set it in
+      `extraConfig`, declared in `modules/gui.nix`). Darwin accepts `"duckduckgo"`
+      (the default), `"chrome"`, `"firefox"` and `"safari"`; the system half reads
+      the choice from the user's Home Manager config, installs its cask, and sets
+      it during activation with `defaultbrowser`, which names DuckDuckGo `browser`
       (the option value stays `"duckduckgo"`); macOS shows a confirmation dialog
-      only when the handler actually changes. On Linux GUI, which has no DuckDuckGo
-      build, it defaults to `"google-chrome"` on x86_64-linux and `"chromium"` on
-      aarch64-linux, is set in `extraConfig`, and is written to `xdg.mimeApps`.
+      only when the handler actually changes. Linux GUI, which has no DuckDuckGo
+      build, accepts `"chrome"` (x86_64-linux only, the default there) and
+      `"chromium"` (the default on aarch64-linux), and writes it to `xdg.mimeApps`.
+      A value the OS cannot install fails evaluation.
 
       ## Customizing your machine
 

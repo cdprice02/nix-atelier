@@ -77,25 +77,40 @@ let
   };
 
   # Tokens such as GitLab personal access tokens expire whether or not they
-  # are used, and only the service knows when. Each token is read from the
-  # environment variable the machine's secrets export, sent to curl on stdin
-  # so it never appears in a process listing, and never printed. A service
-  # with no URL configured, or whose variable is unset, is not in use on this
-  # machine and is skipped quietly.
+  # are used, and only the service knows when. Each token is read from its
+  # tokenFile (the decrypted secret) when that has content, else from the
+  # environment variable the machine's secrets export; it is sent to curl on
+  # stdin so it never appears in a process listing, and never printed. A
+  # service with no URL configured is not in use on this machine and is
+  # skipped quietly; one with a URL but no token anywhere is warned about,
+  # because a silent skip would read as healthy.
   svc = online.services;
   onlineChecks.tokens = ''
     local warn_days=''${ATELIER_DOCTOR_EXPIRY_DAYS:-14}
     local tmp status
     tmp=$(mktemp -d)
 
-    # <label> <env var> <url>: leaves the HTTP status in $status; returns 1
+    # <label> <env var> <file or empty>: leaves the token in $token; returns 1
+    # (after warning, which does not fail the run) when neither source has one.
+    resolve() {
+      token=
+      if [ -n "$3" ] && [ -s "$3" ]; then
+        token=$(<"$3")
+      elif [ -n "''${!2:-}" ]; then
+        token=''${!2}
+      else
+        echo "atelier-doctor: $current: $1: no token to check (no content at ''${3:-no tokenFile}, and $2 is unset); skipped" >&2
+        return 1
+      fi
+    }
+
+    # <label> <url>: uses $token; leaves the HTTP status in $status; returns 1
     # (after reporting) when the service could not be reached.
     probe() {
-      local token=''${!2}
       if ! status=$(printf 'header = "Authorization: Bearer %s"\n' "$token" \
         | curl -sS --max-time 15 --config - -D "$tmp/headers" -o "$tmp/body" \
-          -w '%{http_code}' "$3" 2>"$tmp/err"); then
-        problem "$1: could not reach $3 ($(head -n 1 "$tmp/err"))"
+          -w '%{http_code}' "$2" 2>"$tmp/err"); then
+        problem "$1: could not reach $2 ($(head -n 1 "$tmp/err"))"
         return 1
       fi
     }
@@ -130,16 +145,16 @@ let
     }
 
     ${lib.optionalString (svc.github.url != null) ''
-      if [ -n "''${${svc.github.tokenVar}:-}" ]; then
-        if probe github ${q svc.github.tokenVar} ${q "${svc.github.url}/user"} \
+      if resolve github ${q svc.github.tokenVar} ${q (toString svc.github.tokenFile)}; then
+        if probe github ${q "${svc.github.url}/user"} \
           && usable github ${q svc.github.tokenVar}; then
           judge github ${q svc.github.tokenVar} "$(sed -n 's/^[Gg]ithub-[Aa]uthentication-[Tt]oken-[Ee]xpiration: *//p' "$tmp/headers" | tr -d '\r')"
         fi
       fi
     ''}
     ${lib.optionalString (svc.gitlab.url != null) ''
-      if [ -n "''${${svc.gitlab.tokenVar}:-}" ]; then
-        if probe gitlab ${q svc.gitlab.tokenVar} ${q "${svc.gitlab.url}/api/v4/personal_access_tokens/self"} \
+      if resolve gitlab ${q svc.gitlab.tokenVar} ${q (toString svc.gitlab.tokenFile)}; then
+        if probe gitlab ${q "${svc.gitlab.url}/api/v4/personal_access_tokens/self"} \
           && usable gitlab ${q svc.gitlab.tokenVar}; then
           if [ "$(jq -r '.revoked // false' "$tmp/body")" = true ]; then
             problem "gitlab (${svc.gitlab.tokenVar}): token is revoked"
@@ -150,15 +165,15 @@ let
       fi
     ''}
     ${lib.optionalString (svc.jira.url != null) ''
-      if [ -n "''${${svc.jira.tokenVar}:-}" ]; then
-        if probe jira ${q svc.jira.tokenVar} ${q "${svc.jira.url}/rest/api/2/myself"} \
+      if resolve jira ${q svc.jira.tokenVar} ${q (toString svc.jira.tokenFile)}; then
+        if probe jira ${q "${svc.jira.url}/rest/api/2/myself"} \
           && usable jira ${q svc.jira.tokenVar}; then
           # Validity is all /myself can say. The expiry comes from the PAT
           # listing, which does not say which entry is this token, so the
           # soonest one is used; if the listing is unavailable (a Jira that
           # lacks it, or a token not allowed to read it) validity is all
           # that is reported.
-          if probe jira ${q svc.jira.tokenVar} ${q "${svc.jira.url}/rest/pat/latest/tokens"} \
+          if probe jira ${q "${svc.jira.url}/rest/pat/latest/tokens"} \
             && [ "$status" = 200 ]; then
             judge jira ${q svc.jira.tokenVar} "$(jq -r '[.[]?.expiringAt // empty] | min // empty' "$tmp/body" 2>/dev/null || true)"
           fi

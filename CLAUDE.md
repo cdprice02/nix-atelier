@@ -26,7 +26,7 @@ Claude Code and Neovim configs are submodules under `config/`, provisioned autom
   templates/
     default/                    # `nix flake init -t github:cdprice02/nix-atelier` scaffold: consumer flake.nix, a machine module, sops examples
   modules/
-    base.nix                   # "core", always on: shell, git, caret prompt, ssh, secrets tooling, submodule overrides
+    core/                       # always on, one job per file: shell.nix (shells, caret, vim), ssh.nix (config, key, host key, submodule overrides), git.nix (identity, ignores, delta), packages.nix (baseline tools), home.nix (username, homeDirectory, stateVersion)
     env.nix                    # Always on: PATH / writable-prefix policy for Nix-managed runtimes
     machine.nix                 # Always on: atelier.* options (aws, nativeInstallers, configRepos, sops, submodules, obsidianVault)
     features.nix                # Feature name -> module path registry; `full` tier is every key in it
@@ -36,7 +36,6 @@ Claude Code and Neovim configs are submodules under `config/`, provisioned autom
     lib/
       hm-compat.nix              # Option-name helpers for renamed home-manager options
       native-installer.nix       # Shared curl-piped-installer runner, used by claude.nix and machine.nix
-      gui-base.nix                # Shared GUI package/theme data for gui-linux.nix/gui-darwin.nix
     features/
       shell-tools.nix          # fonts, zoxide/fzf/direnv, ripgrep/bat/eza/hyperfine/etc.
       lang-rust.nix             # rustup toolchains + cargo tools
@@ -52,6 +51,7 @@ Claude Code and Neovim configs are submodules under `config/`, provisioned autom
       data.nix                    # duckdb
       qmk.nix                     # qmk
       tailscale.nix               # no-op on Home Manager; real install is the system half in system/features/
+    gui.nix                     # Shared GUI module (packages, alacritty, vscode, difftool) and the atelier.gui.defaultBrowser option
     gui-linux.nix               # Linux GUI: obsidian, alacritty, vscode
     gui-darwin.nix               # macOS GUI: obsidian, alacritty, vscode, osxkeychain
   system/
@@ -71,10 +71,12 @@ Claude Code and Neovim configs are submodules under `config/`, provisioned autom
   tests/
     fixtures/                  # nixos-hardware-stub.nix: synthetic hardware-configuration.nix for build-verify only
     default.nix                # The explicit list of check files; mk-eval-check.nix is the helper
-    schema.nix features.nix gui.nix secrets.nix doctor.nix template.nix  # eval checks, one file per area
+    schema.nix features.nix gui.nix secrets.nix env.nix doctor.nix template.nix native-installers.nix  # eval checks, one file per area
     nmt/                       # nmt module tests; nmt-instances.nix wires each harness variant into `checks`
+  .github/actions/
+    setup-nix/                 # Composite action: Nix install + per-job store cache (callers check out first)
   .github/workflows/
-    check.yml                  # get-profiles, flake-check matrix (incl. formatting), eval-all, build matrices
+    check.yml                  # get-profiles, flake-check matrix (incl. formatting), eval-all, build matrices, ci-ok (the only required check)
     bootstrap-smoke-test.yml   # Documented bootstrap (template scaffold), from scratch, in a container
     security.yml               # gitleaks
     update-flake-lock.yml      # Weekly atomic `just update` PR
@@ -162,14 +164,14 @@ Outputs:
 - `tier`: `minimal` | `full`, both derived from `modules/features.nix` (`minimal = []`, `full = builtins.attrNames features`), so a new feature joins `full` automatically with no list to maintain
 - `withGui`: bool, auto-selects `gui-linux.nix` or `gui-darwin.nix`
 
-Every profile starts with `base.nix` + `env.nix` + `machine.nix` + `secrets-sops.nix` + caret (all always-on), then the tier's features (`userData.extraFeatures`/`features.extra` in a mkConfigs call, added) and `excludeFeatures`/`features.exclude` (subtracted), then any `extraModulePaths`/`features.extraModulePaths` entries (private, machine-specific modules outside this repo, imported by absolute path), then GUI. `homeConfigurations`/`darwinConfigurations` names for this repo's own configs are generated from tier × gui × arch in `flake.nix`, not hand-listed.
+Every profile starts with `core/*.nix` + `env.nix` + `machine.nix` + `secrets-sops.nix` + caret (all always-on), then the tier's features (`userData.extraFeatures`/`features.extra` in a mkConfigs call, added) and `excludeFeatures`/`features.exclude` (subtracted), then any `extraModulePaths`/`features.extraModulePaths` entries (private, machine-specific modules outside this repo, imported by absolute path), then GUI. `homeConfigurations`/`darwinConfigurations` names for this repo's own configs are generated from tier × gui × arch in `flake.nix`, not hand-listed.
 
 ### Secrets
 
 Two tiers:
 
 - **Profile vars** (known at build time): set via `home.sessionVariables` in Nix. `AWS_PROFILE` is opt-in this way, via `atelier.aws.profile` (unset by default: a hardcoded default risks hitting the wrong account).
-- **API keys**: stored in `~/.config/secrets/env` (gitignored, never committed). Shell init sources this file on every session. See `secrets.env.example` at the repo root for the manual-copy template. Optionally populated via sops-nix instead: set `atelier.sops.secrets` (a list of names) and `atelier.sops.file` (an absolute path to your own, private secrets.yaml, never this repo's own `secrets/secrets.yaml.example`, which is encrypted for a placeholder recipient nobody holds). `atelier.sops.file`'s presence is the on/off switch, no separate flag. Both are per-machine, so a token that genuinely differs by machine gets its own file per machine rather than one shared file. See `modules/secrets-sops.nix`, `modules/machine.nix`, and `docs/bootstrap.md`.
+- **API keys**: stored in `~/.config/secrets/env` (gitignored, never committed). Shell init sources this file on every session. See `secrets.env.example` at the repo root for the manual-copy template. Optionally populated via sops-nix instead: set `atelier.sops.secrets` (name to `{ mode = "file" | "export"; }`, default `file`; the option's description defines both modes) and `atelier.sops.file` (an absolute path to your own, private secrets.yaml, never this repo's own `secrets/secrets.yaml.example`, which is encrypted for a placeholder recipient nobody holds). `atelier.sops.file`'s presence is the on/off switch, no separate flag. Both are per-machine, so a token that genuinely differs by machine gets its own file per machine rather than one shared file. See `modules/secrets-sops.nix`, `modules/machine.nix`, and `docs/bootstrap.md`.
 
 ### Submodule overrides
 
@@ -181,10 +183,10 @@ Binary managed by Nix. Extensions and settings via GitHub Settings Sync; nothing
 
 ### SSH
 
-`programs.ssh` in `base.nix` generates `~/.ssh/config`. Key name derived from email prefix (part of `identity`). Key generated on first activation if missing.
+`programs.ssh` in `modules/core/ssh.nix` generates `~/.ssh/config`. Key name derived from email prefix (part of `identity`). Key generated on first activation if missing.
 
-`base.nix` also sets `includes = ["~/.ssh/config.d/*"]` unconditionally, so machine-specific SSH stubs (a work VPN jump host, a private GitLab instance) are unmanaged files dropped there by hand or by an `extraModulePaths` module, never a tracked file in this repo.
+`modules/core/ssh.nix` also sets `includes = ["~/.ssh/config.d/*"]` unconditionally, so machine-specific SSH stubs (a work VPN jump host, a private GitLab instance) are unmanaged files dropped there by hand or by an `extraModulePaths` module, never a tracked file in this repo.
 
 ### CA bundle env vars (Linux/WSL2 only)
 
-`env.nix` points Nix-managed tools (curl, AWS CLI, `requests`, npm) at the system CA bundle via `SSL_CERT_FILE`/`NODE_EXTRA_CA_CERTS`/`REQUESTS_CA_BUNDLE`, since they don't inherit the system trust store the way distro-packaged binaries do. Not corporate-specific: it just points at whatever `/etc/ssl/certs/ca-certificates.crt` already contains, including a corporate root CA if one's been installed there system-wide.
+`env.nix` points Nix-managed tools (curl, AWS CLI, `requests`, npm) at the system CA bundle via `SSL_CERT_FILE`/`NODE_EXTRA_CA_CERTS`/`REQUESTS_CA_BUNDLE`, since they don't inherit the system trust store the way distro-packaged binaries do. `atelier.env.caBundle` overrides the path (default: the Debian location, none on darwin). Not corporate-specific: it just points at whatever `/etc/ssl/certs/ca-certificates.crt` already contains, including a corporate root CA if one's been installed there system-wide.

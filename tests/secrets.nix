@@ -23,16 +23,24 @@ let
         inherit extraConfig;
       };
     }).homeConfigurations.${name}.config;
-  evalSops = atelierSops: (evalHome "secrets-sops-check" { atelier.sops = atelierSops; }).sops;
+  evalSopsHome = atelierSops: evalHome "secrets-sops-check" { atelier.sops = atelierSops; };
+  evalSops = atelierSops: (evalSopsHome atelierSops).sops;
 
-  on = evalSops {
+  # One secret left at the default mode (file), one opted in to export.
+  onHome = evalSopsHome {
     file = fixtureFile;
-    secrets = [
-      "GITHUB_PERSONAL_ACCESS_TOKEN"
-      "CONTEXT7_API_KEY"
-    ];
+    secrets = {
+      GITHUB_PERSONAL_ACCESS_TOKEN.mode = "export";
+      CONTEXT7_API_KEY = { };
+    };
   };
+  on = onHome.sops;
   envTemplate = on.templates."secrets-env";
+
+  fileOnly = evalSops {
+    file = fixtureFile;
+    secrets.CONTEXT7_API_KEY = { };
+  };
 
   # No file: the module's actual on/off switch. defaultSopsFile is not read
   # here: sops-nix declares it with no default, so evaluating it throws when
@@ -41,14 +49,14 @@ let
 
   # Secrets declared without a file: file's presence, not secrets'
   # non-emptiness, is the switch, by design and not by oversight.
-  offWithSecrets = evalSops { secrets = [ "GITHUB_PERSONAL_ACCESS_TOKEN" ]; };
+  offWithSecrets = evalSops { secrets.GITHUB_PERSONAL_ACCESS_TOKEN = { }; };
 
   withUserSystemd =
     userSystemd:
     evalHome "secrets-sops-systemd-check" {
       atelier.sops = {
         file = fixtureFile;
-        secrets = [ "GITHUB_PERSONAL_ACCESS_TOKEN" ];
+        secrets.GITHUB_PERSONAL_ACCESS_TOKEN = { };
         inherit userSystemd;
       };
     };
@@ -81,7 +89,14 @@ in
     on-env-template-path = envTemplate.path == "${homeDir}/.config/secrets/env";
     on-env-template-mode = envTemplate.mode == "0400";
     on-env-template-exports-token = hasSubstr "export GITHUB_PERSONAL_ACCESS_TOKEN=" envTemplate.content;
-    on-env-template-exports-key = hasSubstr "export CONTEXT7_API_KEY=" envTemplate.content;
+    on-env-template-omits-file-mode-secret = !(hasSubstr "CONTEXT7_API_KEY" envTemplate.content);
+    on-file-mode-secret-path =
+      onHome.atelier.sops.secrets.CONTEXT7_API_KEY.path == "${on.defaultSymlinkPath}/CONTEXT7_API_KEY";
+    on-export-mode-secret-path =
+      onHome.atelier.sops.secrets.GITHUB_PERSONAL_ACCESS_TOKEN.path
+      == on.secrets.GITHUB_PERSONAL_ACCESS_TOKEN.path;
+    file-only-declares-secret = builtins.attrNames fileOnly.secrets == [ "CONTEXT7_API_KEY" ];
+    file-only-env-template-is-empty = fileOnly.templates."secrets-env".content == "";
     off-declares-no-secrets = off.secrets == { };
     off-with-secrets-declares-none = offWithSecrets.secrets == { };
 

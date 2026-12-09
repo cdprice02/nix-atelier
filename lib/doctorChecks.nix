@@ -2,7 +2,9 @@
 # live here, taking paths as arguments, so a flake check can run them against
 # fixtures; the feature module that owns each fact supplies the real paths.
 # An empty input would make an empty shell function (a syntax error), so
-# callers add the check only when there is something to check.
+# callers add the check only when there is something to check. Only facts
+# that need the running machine belong here; what eval can know is an
+# assertion or a flake check.
 { lib }:
 let
   q = lib.escapeShellArg;

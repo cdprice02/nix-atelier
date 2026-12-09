@@ -1,6 +1,8 @@
-# atelier.gui.defaultBrowser: darwin installs the default's cask plus Chrome
-# and feeds `defaultbrowser`'s guard from the option; Linux GUI falls back
-# per arch (google-chrome is x86_64-linux only).
+# atelier.gui.defaultBrowser is one Home Manager option per Config: darwin's
+# system adapter installs the choice's cask plus Chrome and sets
+# `defaultbrowser`'s guard from it; Linux GUI falls back per arch
+# (google-chrome is x86_64-linux only). Values an OS cannot install fail an
+# assertion.
 {
   lib,
   mkEvalCheck,
@@ -14,20 +16,36 @@ let
     configs.darwin.browser-default.system = "aarch64-darwin";
     configs.darwin.browser-chrome = {
       system = "aarch64-darwin";
-      systemConfig.atelier.gui.defaultBrowser = "chrome";
+      extraConfig.atelier.gui.defaultBrowser = "chrome";
     };
     configs.darwin.browser-firefox = {
       system = "aarch64-darwin";
-      systemConfig.atelier.gui.defaultBrowser = "firefox";
+      extraConfig.atelier.gui.defaultBrowser = "firefox";
     };
     configs.darwin.browser-safari = {
       system = "aarch64-darwin";
-      systemConfig.atelier.gui.defaultBrowser = "safari";
+      extraConfig.atelier.gui.defaultBrowser = "safari";
     };
     configs.home.browser-x86 = {
       system = "x86_64-linux";
       withGui = true;
       tier = "minimal";
+    };
+    configs.darwin.browser-bad = {
+      system = "aarch64-darwin";
+      extraConfig.atelier.gui.defaultBrowser = "chromium";
+    };
+    configs.home.browser-x86-chromium = {
+      system = "x86_64-linux";
+      withGui = true;
+      tier = "minimal";
+      extraConfig.atelier.gui.defaultBrowser = "chromium";
+    };
+    configs.home.browser-arm-chrome = {
+      system = "aarch64-linux";
+      withGui = true;
+      tier = "minimal";
+      extraConfig.atelier.gui.defaultBrowser = "chrome";
     };
     configs.home.browser-headless = {
       system = "x86_64-linux";
@@ -44,7 +62,11 @@ let
   caskNames = name: map (c: c.name) (darwin name).homebrew.casks;
   pkgNames = name: map (p: p.pname or p.name) (linux name).home.packages;
   handler = name: (linux name).xdg.mimeApps.defaultApplications."x-scheme-handler/https";
-  gui = name: (darwin name).atelier.gui;
+  darwinHm = name: (darwin name).home-manager.users.${testIdentity.username};
+  # An unavailable browser is an assertion, which throws when the activation
+  # package or system closure is forced.
+  builds = drv: (builtins.tryEval drv.drvPath).success;
+  activation = name: (darwin name).system.activationScripts.postActivation.text;
 in
 {
   default-browser = mkEvalCheck "default-browser" {
@@ -54,13 +76,23 @@ in
     darwin-installs-defaultbrowser-tool = builtins.elem "defaultbrowser" (
       map (b: b.name) (darwin "browser-default").homebrew.brews
     );
-    darwin-default-is-duckduckgo = (gui "browser-default").defaultBrowser == "duckduckgo";
-    darwin-default-handler = (gui "browser-default").defaultBrowserHandler == "browser";
-    darwin-chrome-handler = (gui "browser-chrome").defaultBrowserHandler == "chrome";
-    darwin-firefox-handler = (gui "browser-firefox").defaultBrowserHandler == "firefox";
-    darwin-safari-handler = (gui "browser-safari").defaultBrowserHandler == "safari";
-    darwin-activation-sets-handler = lib.hasInfix " browser \\\n" (darwin "browser-default")
-    .system.activationScripts.postActivation.text;
+    darwin-default-is-duckduckgo =
+      (darwinHm "browser-default").atelier.gui.defaultBrowser == "duckduckgo";
+    darwin-chrome-option = (darwinHm "browser-chrome").atelier.gui.defaultBrowser == "chrome";
+    darwin-activation-sets-default-handler = lib.hasInfix " browser \\\n" (
+      activation "browser-default"
+    );
+    darwin-activation-sets-chrome-handler = lib.hasInfix " chrome \\\n" (activation "browser-chrome");
+    darwin-activation-sets-firefox-handler = lib.hasInfix " firefox \\\n" (
+      activation "browser-firefox"
+    );
+    darwin-activation-sets-safari-handler = lib.hasInfix " safari \\\n" (activation "browser-safari");
+    darwin-firefox-default-installs-firefox = builtins.elem "firefox" (caskNames "browser-firefox");
+    darwin-default-system-builds = builds (darwin "browser-default").system.build.toplevel;
+    darwin-unavailable-browser-fails = !(builds (darwin "browser-bad").system.build.toplevel);
+    linux-x86-activation-builds = builds (linux "browser-x86").home.activationPackage;
+    linux-arm-chrome-fails = !(builds (linux "browser-arm-chrome").home.activationPackage);
+    linux-x86-chromium-handler = handler "browser-x86-chromium" == [ "chromium-browser.desktop" ];
     darwin-chrome-default-skips-duckduckgo = !(builtins.elem "duckduckgo" (caskNames "browser-chrome"));
     darwin-chrome-default-installs-chrome = builtins.elem "google-chrome" (caskNames "browser-chrome");
     linux-x86-installs-bitwarden = builtins.elem "bitwarden-desktop" (pkgNames "browser-x86");
