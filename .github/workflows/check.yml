@@ -99,7 +99,8 @@ jobs:
   flake-check:
     name: flake-check (${{ matrix.system }})
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 15
+    # A cold macOS runner can take past 15 minutes to build every check.
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
