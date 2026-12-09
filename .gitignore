@@ -11,6 +11,6 @@ secrets.env
 !.claude/skills/
 !.claude/skills/**
 
-# Legacy per-machine identity file (pre-#122). No longer read by anything;
-# ignored so a stray copy left over from before v3 can never be committed.
+# Legacy per-machine identity file. Nothing reads it; it is ignored so a
+# stray copy can never be committed.
 user.nix

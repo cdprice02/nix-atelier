@@ -15,7 +15,7 @@ in
       core/ssh.nix's programs.ssh: the unmanaged-stub include, the wildcard
       block's IdentityFile/AddKeysToAgent (keyed off user.sshKey, "you" for
       the harness's placeholder identity) and IdentitiesOnly (so every host is
-      offered only that key), and github.com's User -- plus UseKeychain on darwin only, the one line hm-compat.nix's
+      offered only that key), and github.com's User; plus UseKeychain on darwin only, the one line hm-compat.nix's
       sshBlocks has to plumb through despite not being a directive-name
       rename at all.
     '';

@@ -7,7 +7,7 @@ fallback. Upgrading an existing v1/v2 fork instead of starting fresh? See
 
 **Before you start:** the `full` tier runs a first-party-vendor-hosted
 `curl | bash` install script (`claude.ai/install.sh`) unconditionally on
-first activation, to install Claude Code -- and does the same for any
+first activation, to install Claude Code; and does the same for any
 `atelier.nativeInstallers` entry you declare yourself. This is a deliberate
 design choice (Nix's rebuild cycle can't track Claude Code's release pace),
 not an accident, but it's worth knowing before your first `switch`/apply
@@ -305,7 +305,7 @@ ______________________________________________________________________
 Supported as a config kind, build-verified only: this repo's own
 `nixosConfigurations.full-nixos`/`full-nixos-aarch64` build against a
 synthetic hardware fixture (`tests/fixtures/nixos-hardware-stub.nix`), not
-real hardware -- there is none in this loop to test against, and these two
+real hardware; there is none in this loop to test against, and these two
 were never meant to run `nixos-rebuild switch` anywhere. The script's NixOS
 path below has not been run on real hardware either.
 

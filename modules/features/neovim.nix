@@ -1,5 +1,5 @@
 # Neovim, with its config as the config/nvim submodule (cdprice02/nvim-config)
-# symlinked to ~/.config/nvim -- the same live-editable pattern as claude.nix. Plugins are the config's own business (lazy.nvim, pinned
+# symlinked to ~/.config/nvim; the same live-editable pattern as claude.nix. Plugins are the config's own business (lazy.nvim, pinned
 # by its committed lazy-lock.json); everything a plugin shells out to
 # (language servers, formatters, tree-sitter, a C compiler) comes from Nix
 # here instead, so there is no Mason.
@@ -56,8 +56,8 @@
     # Linux nothing is guaranteed, so Nix provides gcc. On macOS the Xcode
     # Command Line Tools put clang at /usr/bin/cc, and shipping gcc here
     # cost 297 MB and shadowed that cc: the Nix profile precedes /usr/bin
-    # on PATH, so every `cc` invocation on the machine -- native Python
-    # wheels, node-gyp, cargo build scripts -- silently changed compiler
+    # on PATH, so every `cc` invocation on the machine; native Python
+    # wheels, node-gyp, cargo build scripts; silently changed compiler
     # family on a platform whose SDK expects clang. The tradeoff is that a
     # fresh macOS with no Command Line Tools installed has no compiler for
     # tree-sitter to call; `xcode-select --install` is the fix, and it is

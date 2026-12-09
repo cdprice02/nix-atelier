@@ -29,10 +29,10 @@ weight files. Matches `modules/lib/gui-base.nix`'s actual Alacritty
 Colors are this repo's own real `rose_pine` values, not just the upstream
 theme's defaults:
 
-| Color                  | Value     | Source                                                                             |
-| ---------------------- | --------- | ---------------------------------------------------------------------------------- |
-| Background             | `#1a1921` | `gui-base.nix`'s own `alacritty.colors.primary.background` override                |
-| Text                   | `#e0def4` | `rose_pine`'s real foreground                                                      |
-| Cursor block           | `#524f67` | `alacritty-theme`'s actual `rose_pine.toml`, `colors.cursor.cursor` -- not a guess |
-| Accent (prompt, pills) | `#31748f` | `rose_pine`'s "pine"                                                               |
-| Muted tagline          | `#908caa` | `rose_pine`'s "subtle"                                                             |
+| Color                  | Value     | Source                                                                           |
+| ---------------------- | --------- | -------------------------------------------------------------------------------- |
+| Background             | `#1a1921` | `gui-base.nix`'s own `alacritty.colors.primary.background` override              |
+| Text                   | `#e0def4` | `rose_pine`'s real foreground                                                    |
+| Cursor block           | `#524f67` | `alacritty-theme`'s actual `rose_pine.toml`, `colors.cursor.cursor`; not a guess |
+| Accent (prompt, pills) | `#31748f` | `rose_pine`'s "pine"                                                             |
+| Muted tagline          | `#908caa` | `rose_pine`'s "subtle"                                                           |

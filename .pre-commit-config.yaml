@@ -18,9 +18,9 @@ repos:
   # and CI's flake-check `formatting` check on the exact same nixpkgs-pinned
   # tool versions instead of independently-versioned sources of the same
   # tools. Run `nix develop` (or have direnv load it) before `pre-commit run`
-  # for this to resolve. One hook covers what used to be two (alejandra +
-  # markdownlint) plus statix/deadnix, which previously only ran in CI: treefmt
-  # bundles all four (see treefmt.nix), and it only touches files matching its
+  # for this to resolve. One hook covers the formatter, the linters
+  # (statix, deadnix) and markdown formatting: treefmt bundles them all
+  # (see treefmt.nix), and it only touches files matching its
   # own configured includes (*.nix, *.md), so passing it whatever pre-commit
   # staged is safe even when that includes neither.
   - repo: local
@@ -29,7 +29,7 @@ repos:
         name: treefmt
         # --no-cache: treefmt's sqlite eval-cache (~/Library/Caches/treefmt
         # on macOS) hit a real "failed to open cache db: timeout" here,
-        # reproducibly, even with nothing else holding the db open --
+        # reproducibly, even with nothing else holding the db open;
         # formatting itself still succeeded underneath the error, but
         # pre-commit treated the nonzero exit as a hook failure regardless.
         # Skipping the cache costs nothing meaningful here: pre-commit only

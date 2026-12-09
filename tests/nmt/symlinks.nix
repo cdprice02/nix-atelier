@@ -1,10 +1,10 @@
 # Out-of-store config symlinks: claude.nix and neovim.nix
-# each own one symlink, none gated on anything -- all are in the default
+# each own one symlink, none gated on anything; all are in the default
 # full/headless fixture, so this runs against the harness's baseline instance.
 #
 # The expected target embeds core/home.nix's own homeDirectory derivation
 # ("/Users/<user>" on darwin, "/home/<user>" on Linux, mkForce'd off
-# pkgs.stdenv.hostPlatform.isDarwin, which in turn comes from the harness's `system`) --
+# pkgs.stdenv.hostPlatform.isDarwin, which in turn comes from the harness's `system`),
 # computed here in Nix, not read from $HOME at assertion-script runtime,
 # since the build sandbox's real $HOME has no relation to the fixture's
 # declared home.homeDirectory.
@@ -28,7 +28,7 @@ in
       # exist on disk in this sandbox (no /Users/yourusername here). Plain
       # `readlink` just reads a symlink's text target with no existence
       # requirement, unlike `readlink -f` (GNU: all but the last path
-      # component must exist) -- two single-hop reads instead of a
+      # component must exist); two single-hop reads instead of a
       # canonicalizing one.
       assertLinkExists home-files/.claude
       hop1="$(readlink "$(_abs home-files/.claude)")"

@@ -1,7 +1,7 @@
 # Framework-level, always-on (like the core modules and env.nix): machine-specific
-# integration that isn't tied to any one feature. Previously
-# nativeInstallers/configRepos lived entirely inside claude.nix, the first
-# and only consumer, which meant excludeFeatures = ["claude"] silently
+# integration that isn't tied to any one feature.
+# nativeInstallers/configRepos live here rather than inside claude.nix, the
+# first consumer, because otherwise excludeFeatures = ["claude"] silently
 # disabled both mechanisms for anyone using them for something unrelated to
 # Claude. atelier.aws.profile and atelier.sops.* move here too, for the same
 # reason: they're machine-level settings, not feature-gated ones (cloud.nix
@@ -194,7 +194,7 @@ in
     checkoutPath = lib.mkOption {
       type = lib.types.str;
       default = "${config.home.homeDirectory}/.nix-atelier";
-      description = "Absolute path to a local checkout of this framework's own repo, if one exists. Backs the claude/nvim symlink targets, the gitalias git include, and the submoduleOverrides activation script -- all three need real file content from config/, not just the flake input resolved into the Nix store. A pure flake-input-only consumer with no local checkout should drop claude/neovim/git-tools via features.exclude instead of pointing this at a path that doesn't exist.";
+      description = "Absolute path to a local checkout of this framework's own repo, if one exists. Backs the claude/nvim symlink targets, the gitalias git include, and the submoduleOverrides activation script; all three need real file content from config/, not just the flake input resolved into the Nix store. A pure flake-input-only consumer with no local checkout should drop claude/neovim/git-tools via features.exclude instead of pointing this at a path that doesn't exist.";
     };
 
     # Exported from Nix rather than settings.json's env block, which cannot

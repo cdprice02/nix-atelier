@@ -9,7 +9,7 @@
   exclude-features-drops-tmux = {
     nmt.description = ''
       excludeFeatures = ["tmux"] should remove tmux.conf entirely, not just
-      leave it unconfigured -- mkProfile subtracts the name from the
+      leave it unconfigured; mkProfile subtracts the name from the
       requested feature list before resolving modules, so the module (and
       everything it owns) should never be imported at all.
     '';

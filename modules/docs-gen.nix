@@ -15,7 +15,7 @@
   # The one, single definition of the homeConfigurations naming scheme
   # (lib/systems.nix): calling it directly here, the same function
   # flake.nix's own matrix construction calls, means this table can no
-  # longer disagree with the real homeConfigurations attrset -- there is
+  # longer disagree with the real homeConfigurations attrset; there is
   # nothing left to reconcile with an eval-time throw.
   mkHomeConfigName,
   linuxArches,
@@ -79,7 +79,7 @@ let
   );
 
   # Reads darwinConfigNames directly rather than a hardcoded parallel
-  # list reconciled by a throw: this table can no longer render a name that
+  # list reconciled by a throw: this table cannot render a name that
   # doesn't exist in the real darwinConfigurations, because it never had its
   # own idea of what the names are.
   darwinProfileRow = name: "| \`${name}\` | macOS (Apple Silicon) |\n";

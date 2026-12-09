@@ -3,7 +3,7 @@
 # (opt-in only, triggered by user.nix's sopsFile being set).
 #
 # The recipient below is a placeholder: nobody holds its private half, so
-# nothing encrypted for it is ever decryptable. That's deliberate -- this
+# nothing encrypted for it is ever decryptable. That's deliberate; this
 # public repo's own secrets/secrets.yaml.example exists purely to show the
 # shape, never to hold real ciphertext. Generate your own keypair
 # (`age-keygen`) and replace this recipient with your own public key in

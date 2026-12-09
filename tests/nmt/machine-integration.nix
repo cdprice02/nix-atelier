@@ -1,7 +1,7 @@
 # Coverage for the user-declared atelier.* activation mechanisms
 # (machine.nix, core/ssh.nix): nativeInstallers, configRepos, submodules. All
 # three render nothing under the harness's default fixture (empty by
-# default -- user-declared, not framework defaults), so this runs against
+# default; user-declared, not framework defaults), so this runs against
 # its own nmt instance layering in fixtures/machine-integration.nix via
 # extraModulePaths, the same real mechanism a private machine module uses.
 #
