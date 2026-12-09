@@ -401,19 +401,15 @@ configs.home.full.extraConfig.atelier.sops = {
 };
 ```
 
-Each secret has a mode. `file` (the default) decrypts it to a file of its own,
-`config.sops.secrets.<name>.path`, for whatever needs it to read; it is not
-in any shell environment, so child processes, tmux panes and agents do not
-inherit it. `export` also exports it as an environment variable from
-`~/.config/secrets/env` in every shell, so use it only for a variable a tool
-insists on finding in its environment. `~/.config/secrets/env` is rendered
-only when at least one secret is `export`.
-
-The next switch decrypts them from your `atelier.sops.file`: the manual
-copy/fill step above becomes unnecessary for the secrets you declare. To edit the encrypted values later: `sops secrets.yaml` in your private repo (opens `$EDITOR` with the decrypted
-plaintext; saving re-encrypts automatically). If a token genuinely differs
+Each secret is `file` (the default) or `export`; see the
+`atelier.sops.secrets` option for what each means. The next switch decrypts
+them from your `atelier.sops.file`, so the manual copy/fill step above
+becomes unnecessary for the secrets you declare. To edit the encrypted values
+later, run `sops secrets.yaml` in your private repo (it opens `$EDITOR` with
+the decrypted plaintext; saving re-encrypts automatically). If a token genuinely differs
 between two of your machines, give each machine's config its own
-`atelier.sops.file` pointing at a separate encrypted file, rather than sharing one.
+`atelier.sops.file` pointing at a separate encrypted file, rather than
+sharing one.
 
 On a Linux host with no user systemd manager (Nix under `nix-user-chroot`, a
 container), also set `atelier.sops.userSystemd = false`. sops-nix normally

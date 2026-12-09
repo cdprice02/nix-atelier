@@ -846,7 +846,7 @@
           hasSubstr = needle: haystack: builtins.match ".*${needle}.*" haystack != null;
           secretsSopsHomeDir = "/home/testuser";
           secretsSopsFixtureFile = "/absolute/path/to/laptop.yaml";
-          mkSecretsSopsEval =
+          mkSecretsSopsHome =
             atelierSops:
             (mkConfigsLib.mkConfigs {
               identity = mkConfigsTestIdentity;
@@ -854,23 +854,24 @@
                 system = "x86_64-linux";
                 extraConfig.atelier.sops = atelierSops;
               };
-            }).homeConfigurations.secrets-sops-check.config.sops;
+            }).homeConfigurations.secrets-sops-check.config;
+          mkSecretsSopsEval = atelierSops: (mkSecretsSopsHome atelierSops).sops;
 
           # On: file set, one secret left at the default mode (file) and one
           # opted in to export.
-          secretsSopsOn = mkSecretsSopsEval {
+          secretsSopsOnHome = mkSecretsSopsHome {
             file = secretsSopsFixtureFile;
             secrets = {
               GITHUB_PERSONAL_ACCESS_TOKEN.mode = "export";
               CONTEXT7_API_KEY = { };
             };
           };
+          secretsSopsOn = secretsSopsOnHome.sops;
           secretsSopsOnEnv = secretsSopsOn.templates."secrets-env".content;
           secretsSopsOnOk =
             secretsSopsOn.age.keyFile == "${secretsSopsHomeDir}/.config/sops/age/keys.txt"
             && !secretsSopsOn.validateSopsFiles
             && secretsSopsOn.defaultSopsFile == secretsSopsFixtureFile
-            # Both modes get a decrypted file of their own.
             &&
               (builtins.attrNames secretsSopsOn.secrets) == [
                 "CONTEXT7_API_KEY"
@@ -878,19 +879,20 @@
               ]
             && secretsSopsOn.templates."secrets-env".path == "${secretsSopsHomeDir}/.config/secrets/env"
             && secretsSopsOn.templates."secrets-env".mode == "0400"
-            # Only the export secret reaches the shell env file.
             && hasSubstr "export GITHUB_PERSONAL_ACCESS_TOKEN=" secretsSopsOnEnv
-            && !(hasSubstr "CONTEXT7_API_KEY" secretsSopsOnEnv);
+            && !(hasSubstr "CONTEXT7_API_KEY" secretsSopsOnEnv)
+            && secretsSopsOnHome.atelier.sops.secrets.CONTEXT7_API_KEY.path == "%r/secrets.d/CONTEXT7_API_KEY"
+            &&
+              secretsSopsOnHome.atelier.sops.secrets.GITHUB_PERSONAL_ACCESS_TOKEN.path
+              == secretsSopsOn.secrets.GITHUB_PERSONAL_ACCESS_TOKEN.path;
 
-          # Default-only: no secret exports, so no env file is rendered and a
-          # hand-maintained ~/.config/secrets/env is left alone.
           secretsSopsFileOnly = mkSecretsSopsEval {
             file = secretsSopsFixtureFile;
             secrets.CONTEXT7_API_KEY = { };
           };
           secretsSopsFileOnlyOk =
             builtins.attrNames secretsSopsFileOnly.secrets == [ "CONTEXT7_API_KEY" ]
-            && !(secretsSopsFileOnly.templates ? "secrets-env");
+            && secretsSopsFileOnly.templates."secrets-env".content == "";
 
           # Off: file unset (the module's actual on/off switch), same as
           # every real config's default. sops.secrets should be untouched by
