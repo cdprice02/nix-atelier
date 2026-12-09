@@ -13,6 +13,14 @@ upgrading.
 
 ## Unreleased
 
+## [v5.1.0](https://github.com/cdprice02/nix-atelier/releases/tag/v5.1.0) -- checkup
+
+2026-12-09
+
+A switch that partly fails now says so, and the new `atelier-doctor` command
+reports what has drifted since: checkout, links, installers, secrets, default
+browser and token expiry.
+
 The tmux status line shows the date as a calendar reads it, `Dec 8 '26`, in
 place of `08-Dec-26`.
 
@@ -91,14 +99,12 @@ ssh now offers only the configured identity to every host (`IdentitiesOnly`
 was set for github.com alone), so servers that count each offered agent key
 no longer lock you out before the right one is tried.
 
-Minor: no schema change.
-
 Evaluating a config no longer prints deprecation warnings: the modules read
 `stdenv.hostPlatform.isDarwin`/`isLinux` instead of the deprecated
 `stdenv.isDarwin`/`isLinux`, and the formatter package is the renamed `nixfmt`. The tool catalog
 entry and docs follow.
 
-Patch: no schema change.
+Minor: new `atelier.doctor.*` options, no schema change.
 
 ## [v5.0.0](https://github.com/cdprice02/nix-atelier/releases/tag/v5.0.0) -- silicon
 
