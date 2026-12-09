@@ -20,8 +20,8 @@
   gitConfig = cfg: { settings = cfg; };
 
   # `force` covers a private, machine-specific module (wired in via a
-  # mkConfigs call's features.extraModulePaths) overriding base.nix's
-  # identity, which needs mkForce since base.nix sets its own identity at the
+  # mkConfigs call's features.extraModulePaths) overriding core/git.nix's
+  # identity, which needs mkForce since core/git.nix sets its own identity at the
   # same real priority, not mkDefault.
   gitIdentity =
     {

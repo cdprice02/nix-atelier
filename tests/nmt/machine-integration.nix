@@ -1,5 +1,5 @@
 # Coverage for the user-declared atelier.* activation mechanisms
-# (machine.nix, base.nix): nativeInstallers, configRepos, submodules. All
+# (machine.nix, core/ssh.nix): nativeInstallers, configRepos, submodules. All
 # three render nothing under the harness's default fixture (empty by
 # default -- user-declared, not framework defaults), so this runs against
 # its own nmt instance layering in fixtures/machine-integration.nix via
@@ -94,7 +94,7 @@ in
 
   submodule-override-wires-private-remote = {
     nmt.description = ''
-      atelier.submodules (base.nix): adds a private remote to the named
+      atelier.submodules (core/ssh.nix): adds a private remote to the named
       config/ submodule and tracks its work branch, idempotent (skips if
       the private remote already exists). Empty by default under the
       harness's baseline fixture (see the submoduleOverrides marker in

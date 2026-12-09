@@ -20,7 +20,7 @@
 
   git-config-survives-multi-fragment-merge = {
     nmt.description = ''
-      base.nix builds programs.git from four independent lib.mkMerge
+      core/git.nix builds programs.git from four independent lib.mkMerge
       fragments (enable+includes+ignores, identity, core/pull/push
       settings, delta's pager) specifically because a shallow `//` merge
       once dropped one of them entirely -- programs.git.enable disappeared

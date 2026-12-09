@@ -1,16 +1,16 @@
 # minimal-tier coverage: every other nmt instance defaults to
 # tier = "full" (mkNmtModules's own default), so minimal (tiers.minimal = []
 # in mkConfigs/mkProfile -- no feature modules at all) had never actually
-# been evaluated through the harness. Confirms both halves: base.nix/env.nix/
-# machine.nix/secrets-sops.nix/caret survive tier selection entirely (they're
+# been evaluated through the harness. Confirms both halves: the core
+# modules, env.nix, machine.nix, secrets-sops.nix and caret survive tier selection entirely (they're
 # imported unconditionally by mkProfile, not part of any tier's feature
 # list), while tier-gated feature modules (tmux.nix, lang-node.nix, ...) are
 # genuinely absent, not merely empty.
 {
   minimal-tier-keeps-always-on-modules = {
     nmt.description = ''
-      base.nix (ssh config, git identity) and its secrets/env sourcing
-      (also base.nix, not feature-gated) still render under minimal: these
+      core (ssh config, git identity) and its secrets/env sourcing
+      (also core, not feature-gated) still render under minimal: these
       come from mkProfile's always-on module list, never from a tier's
       feature set.
     '';

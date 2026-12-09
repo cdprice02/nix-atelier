@@ -606,7 +606,7 @@
             !perConfigFeaturesConfigs.homeConfigurations.without-tmux.config.programs.tmux.enable;
 
           # Per-config username: the override reaches home.username and
-          # homeDirectory without the consumer fighting base.nix's mkForce,
+          # homeDirectory without the consumer fighting modules/core/home.nix's mkForce,
           # a sibling config keeps identity.username, and the darwin kind
           # keys its Home Manager user and system user by the override too.
           perConfigUsernameConfigs = mkConfigsLib.mkConfigs {

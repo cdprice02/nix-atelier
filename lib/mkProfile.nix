@@ -177,7 +177,11 @@ in
       (
         [
           ../modules/atelier-lib.nix
-          ../modules/base.nix
+          ../modules/core/home.nix
+          ../modules/core/shell.nix
+          ../modules/core/ssh.nix
+          ../modules/core/git.nix
+          ../modules/core/packages.nix
           ../modules/env.nix
           ../modules/machine.nix
           ../modules/doctor.nix
