@@ -25,6 +25,7 @@ let
     ./native-installers.nix
     ./doctor.nix
     ./template.nix
+    ./style.nix
     ./nmt-instances.nix
   ];
 in

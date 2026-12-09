@@ -1,6 +1,6 @@
 # Sole owner of tmux configuration: no other feature may set a tmux option.
 # Two features setting conflicting values (e.g. different historyLimit) is a
-# hard eval error the instant both are in the same profile -- an int option
+# hard eval error the instant both are in the same profile; an int option
 # can't have two definitions at once. One feature, one value, enforces that
 # structurally rather than by convention.
 {

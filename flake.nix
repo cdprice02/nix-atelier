@@ -52,8 +52,7 @@
     # input rather than a hand-pinned fetchTarball so it rides `just update`
     # and Dependabot's lock-file visibility the same as everything else this
     # framework depends on. Has no flake.nix of its own (confirmed directly),
-    # so flake = false; pinned to its v0.5.1 tag, the same release the
-    # previous fetchTarball pin used.
+    # so flake = false; pinned to a release tag.
     nmt = {
       url = "git+https://git.sr.ht/~rycee/nmt?ref=refs/tags/v0.5.1";
       flake = false;
@@ -86,7 +85,7 @@
       # not to be switched to on a real machine. A real identity, and any
       # real per-machine values (sopsFile, aws.profile, native installers,
       # private config repos), belong in a consumer's own flake.nix instead,
-      # set via lib.mkConfigs's identity/extraConfig arguments -- never here,
+      # set via lib.mkConfigs's identity/extraConfig arguments; never here,
       # since this repo is public and this value is committed.
       userBase = {
         username = "yourusername";
@@ -198,7 +197,7 @@
       # ── mkConfigs ────────────────────────────────────────────────────────────
       # The pure, consumable entry point: see lib/mkConfigs.nix for the schema
       # and per-kind builders (it in turn imports lib/mkProfile.nix for the
-      # compositor and the tier registry -- neither is defined here
+      # compositor and the tier registry; neither is defined here
       # anymore). This repo's own homeConfigurations/darwinConfigurations
       # further down are built through it too (see "This repo's own configs"
       # below): the real proof it works standalone is this repo depending on
@@ -228,7 +227,7 @@
       # testUser and mkNmtTests cross back into this file; the rest
       # (nmtSrc, scrubDerivation, mustStayReal, mkScrubbedPkgs,
       # hmInputFor/hmModulesFor/hmLibFor, mkNmtModules itself) stays internal
-      # to the harness -- mkNmtModules is only ever called from mkNmtTests.
+      # to the harness; mkNmtModules is only ever called from mkNmtTests.
       nmtHarness = import ./tests/nmt/harness.nix {
         inherit
           nixpkgs
@@ -275,7 +274,7 @@
       );
 
       # Darwin always includes GUI: nix-darwin implies a graphical macOS
-      # environment, and it's always the `full` tier -- a headless or minimal
+      # environment, and it's always the `full` tier; a headless or minimal
       # Mac isn't a real use case this repo targets. mkConfigs's own darwin
       # kind already defaults to this; the entries below only need `system`.
       darwinConfigsAttrs = {
@@ -291,7 +290,7 @@
       # evaluate and build; it is never meant to boot anything. A real
       # consumer calling lib.mkConfigs points hardwareModule at their own
       # machine's real hardware-configuration.nix instead. toString, not a
-      # bare path, matching extraModulePaths' own string convention -- this
+      # bare path, matching extraModulePaths' own string convention; this
       # one happens to live in-repo, but the mechanism has to work for an
       # out-of-repo, impure path too.
       nixosHardwareStub = toString ./tests/fixtures/nixos-hardware-stub.nix;
@@ -367,7 +366,7 @@
       # ── nixosConfigurations ─────────────────────────────────────────────────
       # Build-verified only: see nixosConfigsAttrs above for why. No
       # bootstrap command here the way homeConfigurations/darwinConfigurations
-      # have one -- full-nixos/full-nixos-aarch64 build against a synthetic
+      # have one; full-nixos/full-nixos-aarch64 build against a synthetic
       # hardware fixture and were never meant to run `nixos-rebuild switch`
       # anywhere real.
       inherit (thisRepoConfigs) nixosConfigurations;

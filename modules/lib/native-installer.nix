@@ -7,7 +7,7 @@
   failures,
 }:
 let
-  # Home Manager runs activation with a hermetic PATH -- bash, coreutils,
+  # Home Manager runs activation with a hermetic PATH; bash, coreutils,
   # diffutils, findutils, gettext, gnugrep, gnused, jq, ncurses and nix, and
   # nothing else. Neither /usr/bin nor any of env.nix's writable bin dirs are on
   # it. Three consequences this file has to handle:
@@ -17,7 +17,7 @@ let
   #      127. Every other activation script in this repo already uses store
   #      paths (${pkgs.openssh}/bin/ssh-keygen, ${pkgs.git}/bin/git).
   #   2. `command -v <binary>` cannot be the "already installed?" guard, because
-  #      the install target (~/.local/bin) is never on that PATH -- the check
+  #      the install target (~/.local/bin) is never on that PATH; the check
   #      would fail every time and reinstall on every single switch. Test the
   #      install path directly instead.
   #   3. Fixing the invocation alone isn't enough: the downloaded script below
@@ -30,7 +30,7 @@ let
   # download itself is deterministic; the system paths follow because these
   # scripts reasonably expect a normal environment. claude's installer needs
   # `shasum -a 256` on darwin to verify its checksum, and shasum is a Perl
-  # script (/usr/bin/shasum on macOS) -- it is NOT in coreutils, whose
+  # script (/usr/bin/shasum on macOS); it is NOT in coreutils, whose
   # sha256sum the installer only uses on Linux. Pulling perl into every
   # dev-tier closure just for that would be a poor trade, and this hook is
   # deliberately running an unsandboxed vendor script anyway.

@@ -2,7 +2,7 @@
 # withGui = true nmt instance (flake.nix's nmt-gui-* checks), which
 # mkProfile resolves to gui-darwin.nix on a darwin system and gui-linux.nix
 # otherwise. Paired with gui-absent.nix's negative assertion in the default
-# instance -- see that file's own comment for why the pair matters together.
+# instance; see that file's own comment for why the pair matters together.
 {
   system,
   lib,
@@ -49,7 +49,7 @@ in
     nmt.description = ''
       gui-darwin.nix encodes Cmd/Option+arrow keybindings as TOML \uXXXX
       escapes because the literal control bytes they represent (Ctrl-A,
-      Ctrl-E, Ctrl-U, ESC b, ESC f) are invalid TOML -- a mangling a build
+      Ctrl-E, Ctrl-U, ESC b, ESC f) are invalid TOML; a mangling a build
       would happily accept, since Nix's own string handling doesn't care
       either way. Pinning the literal escape text catches that specific
       class of regression, which only shows up when alacritty itself

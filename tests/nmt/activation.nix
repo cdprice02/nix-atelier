@@ -1,7 +1,7 @@
 # Activation script coverage: core/ssh.nix's sshKey hook, and the
 # mkNativeInstaller/awsConfigSkeleton hooks already exercised by the default
 # full/headless fixture (claude.nix's native installer entry, cloud.nix's
-# awsConfigSkeleton -- cloud is part of the full tier, so both are already
+# awsConfigSkeleton; cloud is part of the full tier, so both are already
 # present with no extra fixture needed). The generic atelier.nativeInstallers/
 # configRepos/submodules mechanisms (machine.nix, core/ssh.nix) are user-declared
 # and empty by default, so they get their own fixture and nmt instance in
@@ -9,8 +9,8 @@
 #
 # These are the only unsandboxed shell code in the repo that runs during a
 # real switch (nmt renders the same `activate` script a real switch would
-# run, just never executes it) -- previously asserted on nowhere but
-# bootstrap-smoke-test's incidental, non-assertive exercise of them.
+# run, just never executes it); only bootstrap-smoke-test exercises them
+# otherwise, incidentally and without assertions.
 let
   failures = import ../../modules/lib/activation-failures.nix;
 in
@@ -19,7 +19,7 @@ in
     nmt.description = ''
       core/ssh.nix's sshKey hook: guarded on the key not already existing,
       ed25519, commented with the user's email, and named after
-      user.sshKey (derived from the email prefix -- "you" for the harness's
+      user.sshKey (derived from the email prefix, "you" for the harness's
       placeholder "you@example.com").
     '';
     nmt.script = ''

@@ -2,7 +2,7 @@
 # still render the wrong thing. Two precedents motivate this file: the
 # cached-compinit logic (tests/nmt/shell-init.nix) once shipped silently
 # inert, and a shallow merge once produced a darwin generation with *no git
-# config at all* -- `programs.git.enable` had been clobbered, and the build
+# config at all*; `programs.git.enable` had been clobbered, and the build
 # was green. Folded into nmt rather than the standalone `checks` grep
 # originally proposed, since nmt already builds the same tree.
 {
@@ -23,7 +23,7 @@
       core/git.nix builds programs.git from four independent lib.mkMerge
       fragments (enable+includes+ignores, identity, core/pull/push
       settings, delta's pager) specifically because a shallow `//` merge
-      once dropped one of them entirely -- programs.git.enable disappeared
+      once dropped one of them entirely; programs.git.enable disappeared
       and the build stayed green. Assert all four surface together, so a
       regression to `//` or a dropped fragment fails loudly instead of
       quietly.

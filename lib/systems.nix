@@ -58,7 +58,7 @@ let
   # scheme: flake.nix's own matrix construction and docs-gen.nix's
   # profile table both call this directly now, instead of docs-gen.nix
   # carrying a second copy reconciled by an eval-time throw. A renamed
-  # scheme can no longer make the two disagree; there is only one function.
+  # scheme cannot make the two disagree; there is only one function.
   mkHomeConfigName =
     tierName: withGui: arch:
     tierName

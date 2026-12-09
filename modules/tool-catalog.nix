@@ -2,8 +2,8 @@
 # piece of the docs pipeline that genuinely can't be derived from Nix:
 # descriptions/categories/links are human judgment, not facts extractable
 # from nixpkgs (its own `meta.description` has no category concept and
-# doesn't match this doc's tailored wording). What's no longer hand-written
-# is whether this file is complete: the drift check in flake.nix asserts
+# doesn't match this doc's tailored wording). Completeness is not
+# hand-written: the drift check in flake.nix asserts
 # every package actually realized somewhere in this config's closures has an
 # `entries` match here (or is in one of the two lists below), and vice versa.
 #
@@ -783,7 +783,7 @@
     "dummy-xdg-mime-dirs2"
     # NixOS only: fontconfig cache placeholders, from the interaction
     # between Home Manager's fonts.fontconfig module and NixOS's own system-
-    # level one under useGlobalPkgs -- neither darwin nor standalone Home
+    # level one under useGlobalPkgs; neither darwin nor standalone Home
     # Manager produces these.
     "dummy-fc-dir1"
     "dummy-fc-dir2"

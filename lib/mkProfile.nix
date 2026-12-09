@@ -1,6 +1,6 @@
 # The profile compositor, extracted from flake.nix: produces
 # the ordered module list for a config. Owns the tier registry too
-# (features.nix -> tiers), the one place it's computed -- lib/mkConfigs.nix
+# (features.nix -> tiers), the one place it's computed; lib/mkConfigs.nix
 # imports both mkProfile and tiers from here instead of each keeping its own
 # copy of the tier derivation.
 #
@@ -68,7 +68,7 @@ let
       # Tier defaults plus the caller's extraFeatures (features.extra in a
       # mkConfigs call), deduplicated (a name in both is not an error: the
       # module system already dedupes imports by file, so this has always
-      # been silently fine -- unique here just avoids resolving the same
+      # been silently fine; unique here just avoids resolving the same
       # name twice). excludeFeatures (features.exclude) is the inverse
       # escape hatch: names to drop regardless of where they came from,
       # and also how a machine silences the unsupported-platform warning

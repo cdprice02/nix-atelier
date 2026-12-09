@@ -2,7 +2,7 @@
 # unset, so the manual ~/.config/secrets/env path (copy
 # secrets.env.example, fill it in) stays fully supported with zero Nix
 # involvement. atelier.sops.file's presence is the on/off switch, no
-# separate boolean -- set it via mkConfigs's per-config extraConfig.
+# separate boolean; set it via mkConfigs's per-config extraConfig.
 #
 # Generates sops.secrets and the ~/.config/secrets/env template purely from
 # atelier.sops.secrets (name to mode) and atelier.sops.file (an absolute
@@ -91,7 +91,7 @@ in
 
           # sops-nix's default (true) means "this sopsFile must live in the Nix
           # store", checked by a build-time (sandboxed) check phase that literally
-          # opens the file -- fundamentally incompatible with sopsFile pointing at
+          # opens the file; fundamentally incompatible with sopsFile pointing at
           # a real, private, out-of-repo path, which is the entire point of this
           # module. Verified directly: a real `nix build` failed with EACCES
           # opening the file from inside the sandbox before this was set. sops-nix
