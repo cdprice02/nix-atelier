@@ -664,28 +664,46 @@
             && systemConfigWithout.system.defaults.trackpad.Clicking
             && systemConfigWithout.system.defaults.dock.tilesize == null;
 
-          # atelier.gui.defaultBrowser: darwin installs the default's cask
-          # plus Chrome and sets `defaultbrowser`'s guard from the option;
-          # Linux GUI falls back per arch (google-chrome is x86_64-linux only).
+          # atelier.gui.defaultBrowser is one Home Manager option per Config:
+          # darwin's system adapter installs the choice's cask plus Chrome and
+          # sets `defaultbrowser`'s guard from it; Linux GUI falls back per
+          # arch (google-chrome is x86_64-linux only). Values an OS cannot
+          # install fail an assertion.
           defaultBrowserConfigs = mkConfigsLib.mkConfigs {
             identity = mkConfigsTestIdentity;
             configs.darwin.browser-default.system = "aarch64-darwin";
             configs.darwin.browser-chrome = {
               system = "aarch64-darwin";
-              systemConfig.atelier.gui.defaultBrowser = "chrome";
+              extraConfig.atelier.gui.defaultBrowser = "chrome";
             };
             configs.darwin.browser-firefox = {
               system = "aarch64-darwin";
-              systemConfig.atelier.gui.defaultBrowser = "firefox";
+              extraConfig.atelier.gui.defaultBrowser = "firefox";
             };
             configs.darwin.browser-safari = {
               system = "aarch64-darwin";
-              systemConfig.atelier.gui.defaultBrowser = "safari";
+              extraConfig.atelier.gui.defaultBrowser = "safari";
             };
             configs.home.browser-x86 = {
               system = "x86_64-linux";
               withGui = true;
               tier = "minimal";
+            };
+            configs.darwin.browser-bad = {
+              system = "aarch64-darwin";
+              extraConfig.atelier.gui.defaultBrowser = "chromium";
+            };
+            configs.home.browser-x86-chromium = {
+              system = "x86_64-linux";
+              withGui = true;
+              tier = "minimal";
+              extraConfig.atelier.gui.defaultBrowser = "chromium";
+            };
+            configs.home.browser-arm-chrome = {
+              system = "aarch64-linux";
+              withGui = true;
+              tier = "minimal";
+              extraConfig.atelier.gui.defaultBrowser = "chrome";
             };
             configs.home.browser-headless = {
               system = "x86_64-linux";
@@ -698,6 +716,11 @@
             };
           };
           browserDarwin = name: defaultBrowserConfigs.darwinConfigurations.${name}.config;
+          browserDarwinHm = name: (browserDarwin name).home-manager.users.${mkConfigsTestIdentity.username};
+          # An unavailable browser is an assertion, which throws when the
+          # activation package or system closure is forced.
+          builds = drv: (builtins.tryEval drv.drvPath).success;
+          browserActivation = name: (browserDarwin name).system.activationScripts.postActivation.text;
           browserLinux = name: defaultBrowserConfigs.homeConfigurations.${name}.config;
           browserPkgNames = name: map (p: p.pname or p.name) (browserLinux name).home.packages;
           browserHandler =
@@ -710,13 +733,18 @@
             && builtins.elem "duckduckgo" (caskNames (browserDarwin "browser-default"))
             && builtins.elem "google-chrome" (caskNames (browserDarwin "browser-default"))
             && builtins.elem "defaultbrowser" (map (b: b.name) (browserDarwin "browser-default").homebrew.brews)
-            && (browserDarwin "browser-default").atelier.gui.defaultBrowser == "duckduckgo"
-            && (browserDarwin "browser-default").atelier.gui.defaultBrowserHandler == "browser"
-            && (browserDarwin "browser-chrome").atelier.gui.defaultBrowserHandler == "chrome"
-            && (browserDarwin "browser-firefox").atelier.gui.defaultBrowserHandler == "firefox"
-            && (browserDarwin "browser-safari").atelier.gui.defaultBrowserHandler == "safari"
-            && nixpkgs.lib.hasInfix " browser \\\n" (browserDarwin "browser-default")
-            .system.activationScripts.postActivation.text
+            && (browserDarwinHm "browser-default").atelier.gui.defaultBrowser == "duckduckgo"
+            && (browserDarwinHm "browser-chrome").atelier.gui.defaultBrowser == "chrome"
+            && nixpkgs.lib.hasInfix " browser \\\n" (browserActivation "browser-default")
+            && nixpkgs.lib.hasInfix " chrome \\\n" (browserActivation "browser-chrome")
+            && nixpkgs.lib.hasInfix " firefox \\\n" (browserActivation "browser-firefox")
+            && nixpkgs.lib.hasInfix " safari \\\n" (browserActivation "browser-safari")
+            && builtins.elem "firefox" (caskNames (browserDarwin "browser-firefox"))
+            && builds (browserDarwin "browser-default").system.build.toplevel
+            && !(builds (browserDarwin "browser-bad").system.build.toplevel)
+            && builds (browserLinux "browser-x86").home.activationPackage
+            && !(builds (browserLinux "browser-arm-chrome").home.activationPackage)
+            && browserHandler "browser-x86-chromium" == [ "chromium-browser.desktop" ]
             && !(builtins.elem "duckduckgo" (caskNames (browserDarwin "browser-chrome")))
             && builtins.elem "google-chrome" (caskNames (browserDarwin "browser-chrome"))
             && builtins.elem "google-chrome" (browserPkgNames "browser-x86")

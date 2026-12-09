@@ -1,17 +1,31 @@
 {
-  pkgs,
+  config,
   lib,
   options,
   ...
 }:
 let
   compat = import ./lib/hm-compat.nix { inherit lib options; };
-  guiBase = import ./lib/gui-base.nix { inherit pkgs; };
 in
 {
-  home = {
-    inherit (guiBase) packages;
+  imports = [ ./gui.nix ];
 
+  # The darwin system adapter (system/darwin-browser.nix) reads the choice
+  # from here and installs the cask.
+  atelier.gui.defaultBrowser = lib.mkDefault "duckduckgo";
+  assertions = [
+    {
+      assertion = builtins.elem config.atelier.gui.defaultBrowser [
+        "duckduckgo"
+        "chrome"
+        "firefox"
+        "safari"
+      ];
+      message = "atelier.gui.defaultBrowser = \"${config.atelier.gui.defaultBrowser}\" is not available on darwin; use duckduckgo, chrome, firefox or safari.";
+    }
+  ];
+
+  home = {
     # Cmd/Option+arrow keybindings using TOML \uXXXX escapes (literal control
     # bytes are invalid TOML). Identities:
     #   Cmd+Left  -> \u0001 (Ctrl-A) = readline beginning-of-line
@@ -48,33 +62,17 @@ in
   };
 
   programs = {
-    alacritty = {
-      enable = true;
-      inherit (guiBase.alacritty) theme;
-      settings = {
-        window = guiBase.alacritty.window // {
-          decorations = "buttonless";
-          option_as_alt = "Both";
-        };
-        inherit (guiBase.alacritty)
-          font
-          colors
-          scrolling
-          selection
-          mouse
-          cursor
-          ;
-        general.import = [
-          "~/.config/alacritty/keybindings.toml"
-        ];
+    alacritty.settings = {
+      window = {
+        decorations = "buttonless";
+        option_as_alt = "Both";
       };
+      general.import = [
+        "~/.config/alacritty/keybindings.toml"
+      ];
     };
-    vscode.enable = guiBase.vscodeEnable;
-    git = compat.gitConfig (
-      guiBase.git
-      // {
-        credential.helper = lib.mkForce "osxkeychain";
-      }
-    );
+    git = compat.gitConfig {
+      credential.helper = lib.mkForce "osxkeychain";
+    };
   };
 }
