@@ -881,7 +881,9 @@
             && secretsSopsOn.templates."secrets-env".mode == "0400"
             && hasSubstr "export GITHUB_PERSONAL_ACCESS_TOKEN=" secretsSopsOnEnv
             && !(hasSubstr "CONTEXT7_API_KEY" secretsSopsOnEnv)
-            && secretsSopsOnHome.atelier.sops.secrets.CONTEXT7_API_KEY.path == "%r/secrets.d/CONTEXT7_API_KEY"
+            &&
+              secretsSopsOnHome.atelier.sops.secrets.CONTEXT7_API_KEY.path
+              == "${secretsSopsOn.defaultSymlinkPath}/CONTEXT7_API_KEY"
             &&
               secretsSopsOnHome.atelier.sops.secrets.GITHUB_PERSONAL_ACCESS_TOKEN.path
               == secretsSopsOn.secrets.GITHUB_PERSONAL_ACCESS_TOKEN.path;
