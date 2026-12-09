@@ -44,6 +44,7 @@
   config,
   lib,
   pkgs,
+  atelierLib,
   ...
 }:
 let
@@ -52,7 +53,7 @@ let
   exportedNames = lib.attrNames (
     lib.filterAttrs (_: s: s.mode == "export") config.atelier.sops.secrets
   );
-  doctorChecks = import ../lib/doctorChecks.nix { inherit lib; };
+  inherit (atelierLib) doctorChecks;
   withoutSystemd = pkgs.stdenv.hostPlatform.isLinux && !config.atelier.sops.userSystemd;
 
   # The service's own Environment, so plugins and gpg still resolve. Empty
@@ -102,7 +103,7 @@ in
 
           secrets = lib.genAttrs secretNames (_: { });
 
-          # Renders straight to the same path envLocalInit (base.nix) already
+          # Renders straight to the same path envLocalInit (core/shell.nix) already
           # sources on every shell. Always rendered, empty when nothing
           # exports, so a secret demoted from export does not linger in shells.
           templates."secrets-env" = {

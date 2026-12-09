@@ -1,11 +1,12 @@
-# Shared by claude.nix's own hardcoded claudeCode hook and machine.nix's
-# user-declared atelier.nativeInstallers: running an arbitrary vendor
-# curl-piped install script during Home Manager activation. Extracted so
-# there's one copy of the hermetic-PATH handling, not two kept in sync by
-# hand.
-{ pkgs, user }:
+# Renders the activation script for one atelier.nativeInstallers entry:
+# running a vendor install script during Home Manager activation, with the
+# hermetic-PATH handling below in one place.
+{
+  pkgs,
+  user,
+  failures,
+}:
 let
-  failures = import ./activation-failures.nix;
   # Home Manager runs activation with a hermetic PATH -- bash, coreutils,
   # diffutils, findutils, gettext, gnugrep, gnused, jq, ncurses and nix, and
   # nothing else. Neither /usr/bin nor any of env.nix's writable bin dirs are on
@@ -43,9 +44,12 @@ let
   }:/usr/bin:/bin";
   inherit (pkgs) lib;
 in
-# pipefail matters here specifically: without it `curl ... | bash` reports
-# only bash's status, so a failed download piping nothing into a shell that
-# exits 0 would be indistinguishable from a successful install.
+# Without a sha256 the script is piped straight into bash, and pipefail
+# matters there: without it `curl ... | bash` reports only bash's status, so
+# a failed download piping nothing into a shell that exits 0 would be
+# indistinguishable from a successful install. With a sha256 the script is
+# downloaded to a file, verified, and only then run; a mismatch exits
+# `mismatchStatus` so the failure record can say so, and nothing runs.
 #
 # A failure is recorded rather than aborting (see activation-failures.nix), so
 # a transient network problem cannot stop the rest of the switch but is still
@@ -53,15 +57,43 @@ in
 {
   binary,
   url,
+  sha256 ? null,
 }:
 let
-  run = "set -o pipefail; ${pkgs.curl}/bin/curl -fsSL ${url} | ${pkgs.bash}/bin/bash";
+  mismatchStatus = 65;
+  curl = "${pkgs.curl}/bin/curl";
+  bash = "${pkgs.bash}/bin/bash";
+  run =
+    if sha256 == null then
+      "set -o pipefail; ${curl} -fsSL ${url} | ${bash}"
+    else
+      ''
+        f=$(${pkgs.coreutils}/bin/mktemp) || exit 1
+        ${curl} -fsSL ${url} -o "$f" || { rm -f "$f"; exit 1; }
+        if ! echo "${sha256}  $f" | ${pkgs.coreutils}/bin/sha256sum -c --status; then rm -f "$f"; exit ${toString mismatchStatus}; fi
+        ${bash} "$f"; rc=$?; rm -f "$f"; exit $rc
+      '';
   # Not `just switch`: on a consumer machine that applies this repo's own
   # example config, not the consumer's.
   record = failures.record {
     step = "${binary} native installer";
     detail = "switch again to retry";
   };
+  recordMismatch = failures.record {
+    step = "${binary} native installer";
+    detail = "the download does not match the pinned sha256, so it was not run";
+  };
+  onFailure =
+    if sha256 == null then
+      record
+    else
+      ''
+        if [ "$_rc" -eq ${toString mismatchStatus} ]; then
+          ${recordMismatch}
+        else
+          ${record}
+        fi
+      '';
 in
 ''
   if [ -z "$DRY_RUN_CMD" ] && [ ! -x "$HOME/.local/bin/${binary}" ]; then
@@ -71,10 +103,16 @@ in
       # the installer never creates root-owned files in $HOME.
       /usr/bin/sudo -u ${user.username} \
         env HOME="$HOME" PATH="${installerPath}" \
-        ${pkgs.bash}/bin/bash -c '${run}' || { ${record} }
+        ${pkgs.bash}/bin/bash -c '${run}' || {
+          _rc=$?
+          ${onFailure}
+        }
     else
       env PATH="${installerPath}" \
-        ${pkgs.bash}/bin/bash -c '${run}' || { ${record} }
+        ${pkgs.bash}/bin/bash -c '${run}' || {
+          _rc=$?
+          ${onFailure}
+        }
     fi
   fi
 ''

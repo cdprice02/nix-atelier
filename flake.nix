@@ -606,7 +606,7 @@
             !perConfigFeaturesConfigs.homeConfigurations.without-tmux.config.programs.tmux.enable;
 
           # Per-config username: the override reaches home.username and
-          # homeDirectory without the consumer fighting base.nix's mkForce,
+          # homeDirectory without the consumer fighting modules/core/home.nix's mkForce,
           # a sibling config keeps identity.username, and the darwin kind
           # keys its Home Manager user and system user by the override too.
           perConfigUsernameConfigs = mkConfigsLib.mkConfigs {
@@ -833,6 +833,33 @@
               (templateWorkConfig.home.sessionVariables.MY_WORK_ONLY_VAR or null) == "some-machine-specific-value"
             && (templateWorkGit.name or null) == "Your Work Name"
             && (templateWorkGit.email or null) == "you@work.example.com";
+
+          # atelier.env.caBundle: the default must keep today's exports
+          # (Debian path on Linux, none on darwin), and setting it must
+          # reach every variable that points tools at the bundle.
+          caBundleVars = [
+            "SSL_CERT_FILE"
+            "NIX_SSL_CERT_FILE"
+            "REQUESTS_CA_BUNDLE"
+            "NODE_EXTRA_CA_CERTS"
+          ];
+          mkCaBundleVars =
+            system: extra:
+            (mkConfigsLib.mkConfigs {
+              identity = mkConfigsTestIdentity;
+              configs.home.ca-bundle-check = {
+                inherit system;
+                extraConfig = extra;
+              };
+            }).homeConfigurations.ca-bundle-check.config.home.sessionVariables;
+          caBundleDefaultLinux = mkCaBundleVars "x86_64-linux" { };
+          caBundleDefaultDarwin = mkCaBundleVars "aarch64-darwin" { };
+          caBundleCustom = "/etc/pki/tls/certs/ca-bundle.crt";
+          caBundleSetLinux = mkCaBundleVars "x86_64-linux" { atelier.env.caBundle = caBundleCustom; };
+          caBundleOk =
+            builtins.all (v: caBundleDefaultLinux.${v} == "/etc/ssl/certs/ca-certificates.crt") caBundleVars
+            && builtins.all (v: !(caBundleDefaultDarwin ? ${v})) caBundleVars
+            && builtins.all (v: caBundleSetLinux.${v} == caBundleCustom) caBundleVars;
 
           # modules/secrets-sops.nix coverage: no fixture, test, or CI
           # path had ever set atelier.sops.file, so the module was
@@ -1124,6 +1151,15 @@
                 MY_WORK_ONLY_VAR, the forced git identity override).
               '';
 
+          ca-bundle =
+            if caBundleOk then
+              pkgs.runCommand "check-ca-bundle" { } "touch $out"
+            else
+              throw ''
+                ca-bundle: atelier.env.caBundle no longer drives the CA bundle
+                variables (Linux default, darwin default, or an override).
+              '';
+
           secrets-sops =
             if
               secretsSopsOnOk
@@ -1152,6 +1188,22 @@
           # The real generated script against a throwaway checkout: one case
           # per problem it must name, plus the clean case that must pass.
           atelier-doctor = import ./tests/doctor.nix { inherit pkgs; };
+
+          # The sha256 contract of atelier.nativeInstallers, by running the
+          # rendered activation scripts.
+          native-installer-sha256 = import ./tests/native-installers.nix {
+            inherit pkgs;
+            activationFor =
+              installers:
+              (mkConfigsLib.mkConfigs {
+                identity = mkConfigsTestIdentity;
+                configs.home.native-installers = {
+                  inherit system;
+                  tier = "minimal";
+                  extraConfig.atelier.nativeInstallers = installers;
+                };
+              }).homeConfigurations.native-installers.config.home.activation;
+          };
 
           formatting = treefmtEval.${system}.config.build.check self;
         }
