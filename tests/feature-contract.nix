@@ -99,30 +99,58 @@ let
     };
   };
 
-  homeDrv = c: configs.homeConfigurations.${c}.activationPackage.drvPath;
-  darwinDrv = c: configs.darwinConfigurations.${c}.system.drvPath;
-  nixosDrv = c: configs.nixosConfigurations.${c}.config.system.build.toplevel.drvPath;
+  # Cheap observables, not derivation paths: forcing a derivation path
+  # instantiates every package of the whole closure, which is what made this
+  # check slow. Option sets such as `services` are not scanned: they hold
+  # removed options whose read aborts evaluation. A feature that changes the build changes at least one of these.
+  pkgNames = ps: map (p: p.name or "?") ps;
+  homeFp =
+    c:
+    builtins.toJSON {
+      packages = pkgNames c.home.packages;
+      files = lib.attrNames c.home.file;
+      variables = lib.attrNames c.home.sessionVariables;
+      activation = lib.attrNames c.home.activation;
+      xdg = lib.attrNames c.xdg.configFile;
+    };
+  darwinFp =
+    c:
+    builtins.toJSON {
+      packages = pkgNames c.environment.systemPackages;
+      casks = c.homebrew.casks;
+      brews = c.homebrew.brews;
+      launchd = lib.attrNames c.launchd.daemons;
+    };
+  nixosFp =
+    c:
+    builtins.toJSON {
+      packages = pkgNames c.environment.systemPackages;
+      units = lib.attrNames c.systemd.services;
+    };
+  homeAt = c: homeFp configs.homeConfigurations.${c}.config;
+  darwinAt = c: darwinFp configs.darwinConfigurations.${c}.config;
+  nixosAt = c: nixosFp configs.nixosConfigurations.${c}.config;
 
   # The home, and each system half the feature has, as (off, on,
-  # forced-off) derivation triples.
+  # forced-off) observable triples.
   builds =
     n:
     [
       {
-        off = homeDrv "base";
-        on = homeDrv "${n}-on";
-        forcedOff = homeDrv "${n}-forced-off";
+        off = homeAt "base";
+        on = homeAt "${n}-on";
+        forcedOff = homeAt "${n}-forced-off";
       }
     ]
     ++ lib.optional (declarations.${n}.system ? darwin) {
-      off = darwinDrv "${n}-off";
-      on = darwinDrv "${n}-on";
-      forcedOff = darwinDrv "${n}-forced-off";
+      off = darwinAt "${n}-off";
+      on = darwinAt "${n}-on";
+      forcedOff = darwinAt "${n}-forced-off";
     }
     ++ lib.optional (declarations.${n}.system ? nixos) {
-      off = nixosDrv "${n}-off";
-      on = nixosDrv "${n}-on";
-      forcedOff = nixosDrv "${n}-forced-off";
+      off = nixosAt "${n}-off";
+      on = nixosAt "${n}-on";
+      forcedOff = nixosAt "${n}-forced-off";
     };
 
   # name -> condition, for one feature. Each rule is one line.
