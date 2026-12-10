@@ -41,8 +41,7 @@ let
     };
 
   # Real, unscrubbed pkgs stay the default; only the specific packages this
-  # repo actually installs (installedPackageNames, below, the same list
-  # the docs/tool-catalog bidirectional check validates against) get
+  # repo actually installs (installedPackageNames, below) get
   # scrubbed. This is the inverse of scrubbing everything and clawing back
   # exceptions, and it is deliberate, not merely simpler: recursively
   # scrubbing the *whole* pkgs tree (the more obvious approach, tried
