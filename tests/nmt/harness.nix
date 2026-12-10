@@ -209,6 +209,8 @@ let
         # entire premise of a scrub-based, build-free harness. Off here
         # only; the real profile still ships real completions.
         programs.fish.generateCompletions = false;
+        # The profile sets no stateVersion; the harness is its own Config.
+        home.stateVersion = "25.05";
         # manual.manpages.enable (on by default) builds an options.json and
         # a full manpage from the whole option tree, using python3 as a
         # real build input; python3 is also something this repo installs

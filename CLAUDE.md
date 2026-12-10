@@ -29,7 +29,7 @@ Claude Code, Neovim and gitalias configs are pinned non-flake inputs, linked rea
   templates/
     default/                    # `nix flake init -t github:cdprice02/nix-atelier` scaffold: consumer flake.nix, a machine module, sops examples
   modules/
-    core/                       # always on, one job per file: shell.nix (shells, caret, vim), ssh.nix (config, key, host key), git.nix (identity, ignores, delta), packages.nix (baseline tools), home.nix (username, homeDirectory, stateVersion)
+    core/                       # always on, one job per file: shell.nix (shells, caret, vim), ssh.nix (config, key, host key), git.nix (identity, ignores, delta), packages.nix (baseline tools), home.nix (username, homeDirectory; stateVersion is the Config's own, a clear throw when unset)
     env.nix                    # Always on: PATH / writable-prefix policy for Nix-managed runtimes
     dotfiles.nix                # atelier.dotfiles: config trees linked into HOME, pinned input by default, a local path for live editing
     machine.nix                 # Always on: atelier.* machine facts (nativeInstallers)

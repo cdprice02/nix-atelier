@@ -48,6 +48,8 @@ let
       imports = [ self.flakeModules.default ];
       systems = framework.allSystems;
       atelier = {
+        sharedModules = [ (import ../tests/fixtures/state-version-home.nix) ];
+        sharedSystemModules = [ ../tests/fixtures/state-version-system.nix ];
         identity = {
           inherit (userBase)
             username
@@ -82,7 +84,6 @@ in
             self
             system
             pkgs
-            mkConfigsLib
             mkProfile
             mkNmtTests
             declarations
@@ -91,6 +92,9 @@ in
             nixosHardwareStub
             ;
           inherit inputs flakeModuleFixtures;
+          mkConfigsLib = mkConfigsLib // {
+            mkConfigs = import ../tests/fixtures/mk-configs-with-state-versions.nix mkConfigsLib.mkConfigs;
+          };
           nixIndexModule = inputs.nix-index-database.homeModules.nix-index;
         }
         // {

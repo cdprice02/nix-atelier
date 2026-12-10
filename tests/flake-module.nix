@@ -40,8 +40,14 @@ let
     systems = [ "x86_64-linux" ];
     atelier = {
       identity = testIdentity;
-      sharedModules = [ { atelier.features.k8s.enable = true; } ];
-      sharedSystemModules = [ { networking.hostName = "shared"; } ];
+      sharedModules = [
+        ./fixtures/state-version-home.nix
+        { atelier.features.k8s.enable = true; }
+      ];
+      sharedSystemModules = [
+        ./fixtures/state-version-system.nix
+        { networking.hostName = "shared"; }
+      ];
       configs = {
         home.plain.system = "x86_64-linux";
         home.renamed = {
