@@ -1,5 +1,5 @@
-# Prose style: no spaced double-hyphen dashes, and no change history in
-# comments or documentation. The scanner is tests/style-scan.awk; CHANGELOG.md
+# Prose style: no spaced double-hyphen dashes or em-dashes, and no change
+# history in comments or documentation. The scanner is tests/style-scan.awk; CHANGELOG.md
 # and the ADRs record history by design and are skipped, as are the lock file,
 # the licence text and binary files. The scanner and this file are skipped too:
 # they spell out the banned patterns.
@@ -60,11 +60,17 @@ in
     ${rejects "history word" "a.nix" "# it no longer matters"}
     ${rejects "history word" "a.sh" "# helper used to be here"}
     ${rejects "history word" "a.sh" "# Found by the audit"}
+    ${rejects "history word" "a.nix" "# it can no\n# longer disagree"}
+    ${rejects "history word" "a.sh" "# the helper used\n#   to live here"}
+    ${accepts "wrapped phrase across code" "a.nix" "# it can no\nx = 1;\n# longer lived"}
+    ${rejects "em-dash" "a.md" "one thing — another"}
+    ${rejects "em-dash" "a.nix" "x = \"a — b\";"}
+    ${accepts "em-dash in generated tool list" "docs/tools.md" "a package — upstream text"}
     ${accepts "documentation history" "a.md" "It previously worked, since v2, see #45."}
     ${rejects "version reference" "a.nix" "# since v2.3"}
     ${rejects "version reference" "a.nix" "# new in v6"}
     ${rejects "issue reference" "a.nix" "# see #123"}
-        ${accepts "shell terminators" "a.sh" "nix run nixpkgs#nh -- home switch"}
+    ${accepts "shell terminators" "a.sh" "nix run nixpkgs#nh -- home switch"}
     ${accepts "option terminators" "a.sh" "tool -- --flag"}
     ${accepts "code spans" "a.md" "run `nix run x -- y` and `used to`"}
     ${accepts "hex colours" "a.nix" "# colour #1a1921"}
