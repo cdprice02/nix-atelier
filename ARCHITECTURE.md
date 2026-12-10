@@ -52,7 +52,8 @@ on, `full` every feature that is not opt-in. A Config's own
 A Config's `gui.enable` adds `gui-linux.nix` or `gui-darwin.nix` based on
 `system`, and defaults to on for darwin entries. This repo's own matrix has
 no `minimal-darwin`, because a headless Mac isn't a real use case this
-framework targets.
+framework targets: a darwin Config with `atelier.gui.enable = false` fails
+evaluation with an assertion.
 
 ## The entry point: `flakeModules.default`
 

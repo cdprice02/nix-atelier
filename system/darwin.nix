@@ -1,4 +1,5 @@
 {
+  config,
   lib,
   pkgs,
   user,
@@ -9,6 +10,15 @@ let
   inherit (atelierLib) failures;
 in
 {
+  # The browser, cask and default-handler setup assume a desktop. Asserting
+  # here fails with this message instead of a missing-option error from them.
+  assertions = [
+    {
+      assertion = config.home-manager.users.${user.username}.atelier.gui.enable;
+      message = "A darwin Config needs atelier.gui.enable = true: a headless Mac is not supported.";
+    }
+  ];
+
   # Late enough to follow the Home Manager activation and every step a
   # feature or consumer module adds to postActivation, so one report covers
   # the whole system script.

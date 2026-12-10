@@ -2,7 +2,7 @@
 # system adapter installs the choice's cask plus Chrome and sets
 # `defaultbrowser`'s guard from it; Linux GUI falls back per arch
 # (google-chrome is x86_64-linux only). Values an OS cannot install fail an
-# assertion.
+# assertion; so does a darwin Config without a GUI.
 {
   lib,
   mkEvalCheck,
@@ -52,6 +52,8 @@ let
         (browser "chrome")
       ];
     };
+    configs.darwin.headless.system = "aarch64-darwin";
+    configs.darwin.headless.gui.enable = false;
     configs.home.browser-headless = {
       system = "x86_64-linux";
       modules = [ (tier "minimal") ];
@@ -71,6 +73,7 @@ let
   # An unavailable browser is an assertion, which throws when the activation
   # package or system closure is forced.
   builds = drv: (builtins.tryEval drv.drvPath).success;
+  failedAssertions = name: map (a: a.message) (lib.filter (a: !a.assertion) (darwin name).assertions);
   activation = name: (darwin name).system.activationScripts.postActivation.text;
 in
 {
@@ -94,6 +97,12 @@ in
     darwin-firefox-default-installs-firefox = builtins.elem "firefox" (caskNames "browser-firefox");
     darwin-default-system-builds = builds (darwin "browser-default").system.build.toplevel;
     darwin-unavailable-browser-fails = !(builds (darwin "browser-bad").system.build.toplevel);
+    # A headless Mac is unsupported: it must fail with a message that says so,
+    # not with a missing-attribute error from the browser module.
+    darwin-headless-fails-assertion = lib.any (lib.hasInfix "atelier.gui.enable") (
+      failedAssertions "headless"
+    );
+    darwin-gui-passes-headless-assertion = failedAssertions "browser-default" == [ ];
     linux-x86-activation-builds = builds (linux "browser-x86").home.activationPackage;
     linux-arm-chrome-fails = !(builds (linux "browser-arm-chrome").home.activationPackage);
     linux-x86-chromium-handler = handler "browser-x86-chromium" == [ "chromium-browser.desktop" ];
