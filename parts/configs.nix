@@ -17,6 +17,8 @@ let
     nixosHardwareStub
     ;
 
+  withStateVersions = import ../tests/fixtures/mk-configs-with-state-versions.nix;
+
   homeConfigsAttrs = builtins.listToAttrs (
     lib.concatMap (
       tierName:
@@ -39,7 +41,7 @@ let
     ) (builtins.attrNames tiers)
   );
 
-  thisRepoConfigs = mkConfigsLib.mkConfigs {
+  thisRepoConfigs = withStateVersions mkConfigsLib.mkConfigs {
     identity = {
       inherit (userBase)
         username
@@ -76,9 +78,9 @@ in
 
     templates.default = {
       path = ../templates/default;
-      description = "A minimal flake.nix calling nix-atelier's lib.mkConfigs";
+      description = "A flake-parts flake importing nix-atelier's flakeModules.default";
       welcomeText = ''
-        Edit flake.nix: fill in your identity and at least one config.
+        Edit flake.nix: fill in your identity and at least one config, each with its stateVersion.
         Then `nix flake check`, and apply with `home-manager switch --flake .#<name>`
         (or `sudo darwin-rebuild switch --flake .#<name>` for a darwin config).
         See README.md for more.
