@@ -4,7 +4,7 @@ if [ ! -f "$repo/flake.nix" ] || [ ! -d "$repo/docs/assets" ]; then
   echo "error: run 'nix run .#demo' from the nix-atelier repository root." >&2
   exit 1
 fi
-system="$(nix eval --impure --raw --expr 'builtins.currentSystem')"
+system="$(nix config show system)"
 work="$(mktemp -d)"
 trap 'chmod -R u+w "$work"; rm -rf "$work"' EXIT
 mkdir -p "$work/config" "$work/home/.cache/tmp" "$work/home/.local/state/nix/profiles"

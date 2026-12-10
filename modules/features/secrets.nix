@@ -1,5 +1,5 @@
 # Opt-in, and `enable` is the one switch: a Config that leaves it off has the
-# manual ~/.config/secrets/env path (copy secrets.env.example, fill it in)
+# manual ~/.config/secrets/env path (see docs/setup/secrets.md)
 # with zero Nix involvement, and any `file` or `secrets` it sets are inert.
 # Enabling it without a `file` fails an assertion.
 #
