@@ -2,7 +2,7 @@
 # `--list` (the mode fzf re-invokes to render the picker) must offer the home
 # entry, each configured ssh host, a repo root itself and the subdirectories of
 # a plain root, and flag a running session; `--kill` must end the session
-# behind an entry. The fzf picker and prune_stale need an attached terminal,
+# behind an entry unless the picker runs in it (inside tmux). The fzf picker and prune_stale need an attached terminal,
 # so they are not covered. Not an nmt test: nmt renders files but never
 # executes a script.
 {
@@ -74,18 +74,36 @@ in
       want "  $PWD/repo"
       ! grep -qF "$PWD/plain/alpha/" list.txt || { echo "trailing slash kept" >&2; exit 1; }
 
-      tmux -f /dev/null new-session -d -s alpha -c "$PWD/plain/alpha" sleep 60
-      # --kill spares the session the picker runs in; with no client that is
-      # the newest one, so alpha must not be.
-      tmux new-session -d -s other sleep 60
+      # alpha is created last so it is the newest session, the one a
+      # clientless `display-message` would wrongly report as current.
+      tmux -f /dev/null new-session -d -s other sleep 60
+      tmux new-session -d -s alpha -c "$PWD/plain/alpha" sleep 60
       ${sessionizer}/bin/tmux-sessionizer --list > running.txt
       grep -qxF -e "* $PWD/plain/alpha" running.txt \
         || { echo "running session not flagged" >&2; cat running.txt >&2; exit 1; }
       grep -qxF -e "  $PWD/plain/beta" running.txt \
         || { echo "idle entry wrongly flagged" >&2; cat running.txt >&2; exit 1; }
 
-      ${sessionizer}/bin/tmux-sessionizer --kill "* $PWD/plain/alpha"
+      # Run as if from a pane of the given session, the way tmux sets the
+      # environment for run-shell and key bindings.
+      kill_from_pane_of() {
+        TMUX="$(tmux display-message -p -t "=$1:" '#{socket_path},#{pid},0')" \
+          TMUX_PANE="$(tmux display-message -p -t "=$1:" '#{pane_id}')" \
+          ${sessionizer}/bin/tmux-sessionizer --kill "* $PWD/plain/alpha"
+      }
+
+      # Inside tmux the session the picker runs in is spared.
+      kill_from_pane_of alpha
+      tmux has-session -t =alpha 2>/dev/null || { echo "--kill ended the current session" >&2; exit 1; }
+
+      # Inside tmux, another session's entry is still killable.
+      kill_from_pane_of other
       ! tmux has-session -t =alpha 2>/dev/null || { echo "--kill left the session" >&2; exit 1; }
+
+      # Outside tmux no session is current, newest included.
+      tmux new-session -d -s alpha -c "$PWD/plain/alpha" sleep 60
+      ${sessionizer}/bin/tmux-sessionizer --kill "* $PWD/plain/alpha"
+      ! tmux has-session -t =alpha 2>/dev/null || { echo "--kill spared the newest session outside tmux" >&2; exit 1; }
       tmux kill-server 2>/dev/null || true
 
       touch $out
