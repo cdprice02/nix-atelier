@@ -3,7 +3,7 @@
 Scaffolded by `nix flake init -t github:cdprice02/nix-atelier`.
 
 ```text
-flake.nix              # identity + one entry per machine
+flake.nix              # atelier.identity + one entry per machine
 machines/work.nix      # settings only the `work` machine gets
 secrets/*.yaml.example # the shape of a machine's sops secrets file
 .sops.yaml.example     # who can decrypt them
@@ -11,8 +11,8 @@ secrets/*.yaml.example # the shape of a machine's sops secrets file
 
 ## Next steps
 
-1. Edit `flake.nix`: fill in your real `identity`, then keep, rename or
-   delete the example configs. Copy `machines/work.nix` for another machine
+1. Edit `flake.nix`: fill in your real `atelier.identity`, then keep, rename
+   or delete the example configs. Copy `machines/work.nix` for another machine
    that needs its own settings.
 
 2. `git init && git add -A`: a flake only sees files git tracks.
@@ -32,6 +32,14 @@ secrets/*.yaml.example # the shape of a machine's sops secrets file
      because flakes aren't enabled for root until nix-darwin manages
      `/etc/nix/nix.conf`. After that, `nh darwin switch -H <name> .`
 
+## stateVersion
+
+Each Config sets its own `home.stateVersion` (and `system.stateVersion` for
+darwin and NixOS) in its `modules` and `systemModules`. nix-atelier sets none,
+so a Config without one fails to evaluate. Use the release the machine is
+first switched on, and do not bump it without reading `home-manager news`:
+it gates migrations, it is not a version pin.
+
 ## Secrets
 
 Optional: without them, nix-atelier reads `~/.config/secrets/env` instead.
@@ -40,17 +48,19 @@ Optional: without them, nix-atelier reads `~/.config/secrets/env` instead.
 2. Rename `.sops.yaml.example` to `.sops.yaml` and put that key in it.
 3. `sops secrets/work.yaml` and add the keys `secrets/work.yaml.example`
    lists.
-4. Uncomment `atelier.features.secrets` in the `work` config.
+4. Uncomment `atelier.features.secrets` in the `work` config's `modules`.
 
 ## Where to look next
 
-- [nix-atelier's `lib/mkConfigs.nix`](https://github.com/cdprice02/nix-atelier/blob/main/lib/mkConfigs.nix)
-  documents every field `configs.home`/`.darwin`/`.nixos` accepts.
+- [`lib/flake-module.nix`](https://github.com/cdprice02/nix-atelier/blob/main/lib/flake-module.nix)
+  declares `atelier.identity`, `atelier.sharedModules`,
+  `atelier.sharedSystemModules` and every field of
+  `atelier.configs.home`/`.darwin`/`.nixos`.
 - [`modules/features/`](https://github.com/cdprice02/nix-atelier/tree/main/modules/features)
-  lists every named feature you can add via `features.extra`.
+  lists every feature; turn one on or off with
+  `atelier.features.<name>.enable` in a Config's `modules`.
 - [`modules/machine.nix`](https://github.com/cdprice02/nix-atelier/blob/main/modules/machine.nix)
-  documents `atelier.*` options (AWS profile, native installers, private
-  config repo clones, sops secrets): set any of them per-config via
-  `configs.home.<name>.extraConfig`.
+  documents the per-machine `atelier.*` options: set any of them in a
+  Config's `modules`.
 - [`docs/bootstrap.md`](https://github.com/cdprice02/nix-atelier/blob/main/docs/bootstrap.md)
   covers installing Nix and per-platform setup.
