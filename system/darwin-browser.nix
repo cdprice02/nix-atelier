@@ -12,7 +12,12 @@ let
   # modules/gui.nix); the system side only applies it, so one setting reaches
   # both halves.
   chosen = hmConfig.atelier.gui.defaultBrowser;
-  inherit (atelierLib) failures doctorChecks browsers;
+  inherit (atelierLib)
+    failures
+    asUser
+    doctorChecks
+    browsers
+    ;
   system = pkgs.stdenv.hostPlatform.system;
 
   # A value darwin cannot install is rejected by an assertion in
@@ -51,16 +56,17 @@ in
     # still fails, the step is recorded and fails the switch at its end, and
     # the next switch retries because the handler still differs.
     system.activationScripts.postActivation.text = ''
+      ${asUser.define { user = user.username; }}
       if [ -x ${db} ]; then
-        current="$(/usr/bin/sudo -u ${user.username} -H ${db} | /usr/bin/sed -n 's/^\* //p')"
+        current="$(${asUser.name} ${db} | /usr/bin/sed -n 's/^\* //p')"
         if [ "$current" != "${handler}" ]; then
           echo "setting default browser to ${browser}..." >&2
           if [ -d "${app}" ]; then
-            if ! /usr/bin/sudo -u ${user.username} -H ${lsregister} -f "${app}"; then
+            if ! ${asUser.name} ${lsregister} -f "${app}"; then
               echo "note: could not register ${browser} with LaunchServices; setting it may fail" >&2
             fi
           fi
-          /usr/bin/sudo -u ${user.username} -H ${db} ${handler} \
+          ${asUser.name} ${db} ${handler} \
             || {
               ${failures.record {
                 step = "default browser ${browser}";

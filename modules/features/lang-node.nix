@@ -10,7 +10,7 @@ mkFeature {
       ...
     }:
     let
-      inherit (atelierLib) failures;
+      inherit (atelierLib) failures asUser;
     in
     {
       home.packages = with pkgs; [
@@ -44,15 +44,14 @@ mkFeature {
         _fnm_default="$_fnm_aliases/default"
         case "$(readlink "$_fnm_default" 2>/dev/null)" in
           ""|/nix/store/*)
-            # darwin-rebuild switch runs as root; ~/.local/share must stay user-owned.
-            if [ "$(id -u)" -eq 0 ]; then
-              _fnm_as() { /usr/bin/sudo -u ${user.username} env HOME="$HOME" "$@"; }
-            else
-              _fnm_as() { "$@"; }
-            fi
+            # ~/.local/share must stay user-owned.
+            ${asUser.define {
+              user = user.username;
+              home = ''"$HOME"'';
+            }}
             if [ ! -e "$_fnm_default" ] || [ -L "$_fnm_default" ]; then
-              { $DRY_RUN_CMD _fnm_as mkdir -p "$_fnm_aliases" \
-                && $DRY_RUN_CMD _fnm_as ln -sfn ${pkgs.nodejs} "$_fnm_default"; } || {
+              { $DRY_RUN_CMD ${asUser.name} mkdir -p "$_fnm_aliases" \
+                && $DRY_RUN_CMD ${asUser.name} ln -sfn ${pkgs.nodejs} "$_fnm_default"; } || {
                 ${failures.record {
                   step = "fnm default alias";
                   detail = "switch again to retry";
