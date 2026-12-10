@@ -9,7 +9,7 @@
 #
 # These are the only unsandboxed shell code in the repo that runs during a
 # real switch (nmt renders the same `activate` script a real switch would
-# run, just never executes it); only bootstrap-smoke-test exercises them
+# run, just never executes it); only the first-switch CI job exercises them
 # otherwise, incidentally and without assertions.
 let
   failures = import ../../modules/lib/activation-failures.nix;

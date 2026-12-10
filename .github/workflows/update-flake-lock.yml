@@ -2,8 +2,7 @@ name: Update flake.lock
 
 # Separate workflow, not a job in check.yml: check.yml's `on:` block is
 # shared by every job in that file, so adding `schedule:` there would make
-# the whole build/lint matrix schedule-eligible, not just this one job (same
-# reasoning as bootstrap-smoke-test.yml).
+# the whole build/lint matrix schedule-eligible, not just this one job.
 on:
   schedule:
     - cron: "23 6 * * 1" # weekly
