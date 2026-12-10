@@ -5,19 +5,11 @@ mkFeature {
     { pkgs, ... }:
     {
       home.packages = with pkgs; [
-        # Kubernetes: homelab k3s cluster ops; kubeconfig lives at
-        # ~/.kube/config (contains client certs: never committed, not Nix-managed)
+        # The kubeconfig at ~/.kube/config holds client certs, so it is never
+        # committed or Nix-managed.
         kubectl
         kubernetes-helm
         helmfile
-
-        # Home Assistant runs on that cluster, and parts of its API are websocket
-        # ONLY with no REST equivalent: the entity and device registries, Lovelace
-        # resource management, and reading persistent notifications (which stopped
-        # being entities, so /api/states cannot see them). Without a websocket
-        # client those operations can only be done by hand in the UI, or by editing
-        # HA's .storage with the pod scaled to zero.
-        websocat
       ];
 
       # helm-diff plugin for `helmfile diff`, pinned to the same nixpkgs revision

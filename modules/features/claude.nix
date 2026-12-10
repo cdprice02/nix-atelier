@@ -2,7 +2,7 @@
 mkFeature {
   description = "Claude Code and its config";
   options =
-    { config, dotfileInputs, ... }:
+    { dotfileInputs, ... }:
     {
       configSource = lib.mkOption {
         type = lib.types.pathWith { absolute = true; };
@@ -12,8 +12,9 @@ mkFeature {
       };
       obsidianVault = lib.mkOption {
         type = lib.types.nullOr lib.types.str;
-        default = "${config.home.homeDirectory}/repos/obsidian";
-        description = "Absolute path to the Obsidian vault, exported as OBSIDIAN_VAULT for Claude Code's vault skill. null leaves it unset.";
+        default = null;
+        example = "/home/me/notes";
+        description = "Absolute path to the Obsidian vault, exported as OBSIDIAN_VAULT for Claude Code's vault skill. null (the default) leaves it unset.";
       };
     };
   home =
