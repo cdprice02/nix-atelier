@@ -5,6 +5,9 @@
     nix-atelier.url = "github:cdprice02/nix-atelier";
     # nix-atelier's own flake-parts, so the lock holds one copy.
     flake-parts.follows = "nix-atelier/flake-parts";
+    # nix-atelier's own nix-darwin, so `nix run --inputs-from . nix-darwin`
+    # (the first darwin switch) uses the locked revision.
+    nix-darwin.follows = "nix-atelier/nix-darwin";
   };
 
   outputs =
@@ -67,6 +70,7 @@
                 atelier.features.k8s.enable = false;
                 # Secrets: see secrets/work.yaml.example and .sops.yaml.example.
                 # atelier.features.secrets = {
+                #   enable = true;
                 #   file = "${inputs.self}/secrets/work.yaml";
                 #   # mode "file" (default): decrypted to its own file only.
                 #   # mode "export": also exported into every shell.

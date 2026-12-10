@@ -314,7 +314,7 @@ Whether atelier-doctor asks each configured service if its token is valid and wh
 File holding the github token. Read before tokenVar, so a secret decrypted to a file needs no exported variable. When neither yields a token the check warns and skips.
 
 - Type: null or string
-- Default: the path of the sops secret named by `tokenVar` when one is declared, otherwise `null`
+- Default: the path of the secret named by `tokenVar` in `atelier.features.secrets.secrets` when the feature is enabled and declares one, otherwise `null`
 
 ### `atelier.doctor.online.github.tokenVar`
 
@@ -335,7 +335,7 @@ Base URL of the github API, without a trailing slash. Null skips the github toke
 File holding the gitlab token. Read before tokenVar, so a secret decrypted to a file needs no exported variable. When neither yields a token the check warns and skips.
 
 - Type: null or string
-- Default: the path of the sops secret named by `tokenVar` when one is declared, otherwise `null`
+- Default: the path of the secret named by `tokenVar` in `atelier.features.secrets.secrets` when the feature is enabled and declares one, otherwise `null`
 
 ### `atelier.doctor.online.gitlab.tokenVar`
 
@@ -356,7 +356,7 @@ Base URL of the gitlab API, without a trailing slash. Null skips the gitlab toke
 File holding the jira token. Read before tokenVar, so a secret decrypted to a file needs no exported variable. When neither yields a token the check warns and skips.
 
 - Type: null or string
-- Default: the path of the sops secret named by `tokenVar` when one is declared, otherwise `null`
+- Default: the path of the secret named by `tokenVar` in `atelier.features.secrets.secrets` when the feature is enabled and declares one, otherwise `null`
 
 ### `atelier.doctor.online.jira.tokenVar`
 
@@ -555,7 +555,7 @@ Whether to enable sops-nix secret decryption.
 
 ### `atelier.features.secrets.file`
 
-Absolute path to a real secrets.yaml. Presence is the on/off switch for sops-nix; unset means the manual ~/.config/secrets/env path, which stays fully supported.
+Absolute path to a real secrets.yaml. Required when the feature is enabled; leave the feature off to keep the manual ~/.config/secrets/env path.
 
 - Type: null or string
 - Default: `null`

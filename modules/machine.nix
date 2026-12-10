@@ -1,6 +1,6 @@
 # Framework-level, always-on (like the core modules and env.nix): the facts
 # that belong to this machine rather than to any one feature. nativeInstallers
-# lives here rather than in claude.nix so excluding the claude feature does
+# lives here rather than in claude.nix so turning the claude feature off does
 # not disable the mechanism for someone using it for something unrelated to
 # Claude. Feature-owned options live under atelier.features.<name>.
 #

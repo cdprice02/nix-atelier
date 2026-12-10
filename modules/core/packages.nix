@@ -1,17 +1,16 @@
 { pkgs, ... }:
 {
   # Runtime-tool PATH and writable install prefixes (cargo/npm/uv/bun/pixi)
-  # live in modules/env.nix, imported alongside this module for every profile.
+  # live in modules/env.nix, imported alongside this module for every Config.
   home.packages = with pkgs; [
-    # Home Manager: needed for setup across all profiles and devices
+    # Home Manager: needed for setup on every Config
     pkgs.home-manager
 
     # just: task runner / discoverability layer (`just --list` shows all commands)
-    # nh: what `just switch` calls (see justfile) instead of raw
-    # darwin-rebuild/home-manager, needs to be on every profile's PATH
-    # before the first nh-based switch runs, same bootstrap requirement as
-    # just itself, so it lives here rather than in a feature that could be
-    # excluded.
+    # nh: what `just switch` calls instead of raw darwin-rebuild or
+    # home-manager, so it must be on every Config's PATH before the first
+    # nh-based switch runs, the same bootstrap requirement as just itself.
+    # It lives here rather than in a feature a Config could switch off.
     just
     nh
 

@@ -1,10 +1,10 @@
-# Pure-Nix generator for docs/profiles.md, consumed by parts/docs.nix's
+# Pure-Nix generator for docs/configs.md, consumed by parts/docs.nix's
 # `packages.<system>.docs-*` (buildable, for `just docs`) and
 # `checks.<system>.docs-drift` (fails CI if the committed file disagrees).
 # No fallback bash/python script; matches this repo's own "Nix is the only
 # path" rule (CLAUDE.md).
 #
-# Prose sections (profile-choosing guidance, "Customizing your machine", the
+# Prose sections (Config-choosing guidance, "Customizing your machine", the
 # Module composition table) are literal strings here, not derived from data.
 # They're editorial content, not enumerable facts. Once a doc is
 # generated, ALL edits go through its generator, including these "hand
@@ -12,11 +12,9 @@
 # overwritten on the next `just docs` / CI regeneration.
 {
   lib,
-  # The one, single definition of the homeConfigurations naming scheme
-  # (lib/systems.nix): calling it directly here, the same function
-  # flake.nix's own matrix construction calls, means this table can no
-  # longer disagree with the real homeConfigurations attrset; there is
-  # nothing left to reconcile with an eval-time throw.
+  # The one definition of the homeConfigurations naming scheme
+  # (lib/systems.nix), shared with parts/configs.nix, so this table cannot
+  # disagree with the real homeConfigurations attrset.
   mkHomeConfigName,
   linuxArches,
 }:
@@ -26,27 +24,24 @@
 }:
 let
   # ═══════════════════════════════════════════════════════════════════════
-  # docs/profiles.md
+  # docs/configs.md
   # ═══════════════════════════════════════════════════════════════════════
   # Editorial ordering (bootstrap-complexity progression), not attrNames'
-  # arbitrary sort. Genuinely hand-authored, not derivable from tiers (an
-  # unordered attrset): still validated against its real keys below, since
-  # that's a real check (a renamed/removed tier), just not one a shared
-  # function could eliminate the way homeConfigNamesOk/darwinNamesOk
-  # were eliminated below.
+  # arbitrary sort. Tiers are an unordered attrset, so the order is
+  # hand-authored and validated against the real keys below.
   tierOrder = [
     "minimal"
     "full"
   ];
   tierOrderOk =
     lib.throwIf (lib.sort lib.lessThan tierOrder != lib.sort lib.lessThan (lib.attrNames tiers))
-      "docs-gen.nix: tierOrder (${toString tierOrder}) doesn't match tiers' keys (${toString (lib.attrNames tiers)}); update tierOrder"
+      "docs-configs.nix: tierOrder (${toString tierOrder}) doesn't match tiers' keys (${toString (lib.attrNames tiers)}); update tierOrder"
       true;
 
   describeHomeConfig =
     tierName: gui:
     let
-      base = if tierName == "minimal" then "core only" else "core + every feature";
+      base = if tierName == "minimal" then "always-on modules" else "always-on modules + every feature";
     in
     base + (lib.optionalString gui " + gui-linux");
 
@@ -61,39 +56,37 @@ let
     else
       "Full dev environment: Linux / WSL2";
 
-  homeProfileRow =
+  homeConfigRow =
     tierName: gui: arch:
     let
       name = mkHomeConfigName tierName gui arch;
     in
     "| \`${name}\` | ${describeHomeConfig tierName gui} | ${useForHomeConfig tierName gui} |\n";
-  homeProfileRows = lib.concatStrings (
+  homeConfigRows = lib.concatStrings (
     lib.concatMap (
       tierName:
-      lib.concatMap (gui: map (arch: homeProfileRow tierName gui arch) linuxArches) [
+      lib.concatMap (gui: map (arch: homeConfigRow tierName gui arch) linuxArches) [
         false
         true
       ]
     ) tierOrder
   );
 
-  # Reads darwinConfigNames directly rather than a hardcoded parallel
-  # list reconciled by a throw: this table cannot render a name that
-  # doesn't exist in the real darwinConfigurations, because it never had its
-  # own idea of what the names are.
-  darwinProfileRow = name: "| \`${name}\` | macOS (Apple Silicon) |\n";
-  darwinProfileRows = lib.concatStrings (
-    map darwinProfileRow (lib.sort lib.lessThan darwinConfigNames)
+  # Reads the real darwinConfigurations names, so the table cannot render a
+  # Config that does not exist.
+  darwinConfigRow = name: "| \`${name}\` | macOS (Apple Silicon) |\n";
+  darwinConfigRows = lib.concatStrings (
+    map darwinConfigRow (lib.sort lib.lessThan darwinConfigNames)
   );
 
-  profilesMd =
+  configsMd =
     assert tierOrderOk;
     ''
-      # Profiles
+      # Configs
 
-      ## Choosing a profile
+      ## Choosing a Config
 
-      Every profile is `tier` (`minimal` or `full`) crossed with `gui` (on or
+      Every Config here is a `tier` (`minimal` or `full`) crossed with `gui` (on or
       off) crossed with CPU architecture. There's no third axis to reason
       about, and nothing to configure beyond that: `full` is every feature this
       repo has, `minimal` is none of them.
@@ -112,7 +105,7 @@ let
 
       ---
 
-      Profiles are composed from three axes by `lib/builders.nix`. You
+      A Config is composed from three axes by `lib/builders.nix`. You
       never manually list modules.
 
       ```text
@@ -129,30 +122,29 @@ let
 
       ## Module composition
 
-      Hand-maintained, not generated (below the per-profile tables).
+      Hand-maintained, not generated (below the per-Config tables).
 
       | Module | Included when |
       |--------|--------------|
-      | `core/*.nix` | always |
-      | `env.nix` | always |
+      | `core/*.nix`, `env.nix`, `machine.nix`, `dotfiles.nix`, `doctor.nix` | always |
       | every `features/*.nix` | tier = full (unless opt-in), or `atelier.features.<name>.enable = true` |
       | the Config's own `modules` | always (private, machine-specific modules) |
       | `gui.nix` | Shared GUI settings and the `atelier.gui.defaultBrowser` option; imported by both files below |
       | `gui-linux.nix` | gui = true, Linux |
       | `gui-darwin.nix` | gui = true, Darwin (always on macOS) |
 
-      `minimal` gets only `core` + `env`: no shell comfort tools, no language
+      `minimal` gets only the always-on modules above: no shell comfort tools, no language
       toolchains, no tmux. It keeps `jq`/`wget`/`git-lfs`/`rsync`/`tree`/`ncdu`/`htop`
       in `core` itself: bootstrap/scripting/ops utilities, not comfort tools, so
       "minimal" means lean rather than feature-free.
 
       ## homeConfigurations (Linux / WSL2)
 
-      Each profile is built for both `x86_64-linux` and `aarch64-linux`. The `aarch64` variant has a `-aarch64` suffix.
+      Each Config is built for both `x86_64-linux` and `aarch64-linux`. The `aarch64` variant has a `-aarch64` suffix.
 
-      | Profile | Modules | Use for |
-      |---------|---------|---------|
-      ${homeProfileRows}
+      | Config | Modules | Use for |
+      |--------|---------|---------|
+      ${homeConfigRows}
       These are this repo's own configs, built with a placeholder identity to
       prove `flakeModules.default` works (see `parts/configs.nix`); they're not meant to be
       switched to directly. To get a config like one of these on a real
@@ -169,9 +161,9 @@ let
 
       Darwin always includes GUI (`gui-darwin.nix`) and is always the `full` tier.
 
-      | Profile | Use for |
-      |---------|---------|
-      ${darwinProfileRows}
+      | Config | Use for |
+      |--------|---------|
+      ${darwinConfigRows}
       Apple Silicon only: Intel Macs are not supported from v5, and stay on
       v4.6.0.
 
@@ -229,7 +221,7 @@ let
 
       Regenerate this file and commit the result after any change that affects
       it (a new feature, a renamed tier); the `docs-drift` check fails
-      otherwise, since this table is generated from the same data `flake.nix`
+      otherwise, since this table is generated from the same data `parts/configs.nix`
       builds `homeConfigurations` from:
       ```sh
       just docs
@@ -245,5 +237,5 @@ let
     s: lib.concatStringsSep "\n" (dropTrailingEmpty (lib.splitString "\n" s)) + "\n";
 in
 {
-  profilesMd = normalizeTrailing profilesMd;
+  configsMd = normalizeTrailing configsMd;
 }

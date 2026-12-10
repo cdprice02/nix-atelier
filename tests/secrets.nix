@@ -21,8 +21,15 @@ let
         modules = [ extraModule ];
       };
     }).homeConfigurations.${name}.config;
+  # The feature is opt-in: every case enables it unless it says otherwise.
   evalSopsHome =
-    atelierSops: evalHome "secrets-sops-check" { atelier.features.secrets = atelierSops; };
+    atelierSops:
+    evalHome "secrets-sops-check" {
+      atelier.features.secrets = {
+        enable = true;
+      }
+      // atelierSops;
+    };
   evalSops = atelierSops: (evalSopsHome atelierSops).sops;
 
   # One secret left at the default mode (file), one opted in to export.
@@ -41,19 +48,34 @@ let
     secrets.CONTEXT7_API_KEY = { };
   };
 
-  # No file: the module's actual on/off switch. defaultSopsFile is not read
-  # here: sops-nix declares it with no default, so evaluating it throws when
-  # nothing set it, which is itself proof this module leaves it alone.
-  off = evalSops { };
+  # Disabled: the file and declared secrets are inert. defaultSopsFile is not
+  # read here: sops-nix declares it with no default, so evaluating it throws
+  # when nothing set it, which is itself proof this module leaves it alone.
+  disabledHome = evalSopsHome {
+    enable = false;
+    file = fixtureFile;
+    secrets.GITHUB_PERSONAL_ACCESS_TOKEN = { };
+  };
+  off = disabledHome.sops;
 
-  # Secrets declared without a file: file's presence, not secrets'
-  # non-emptiness, is the switch, by design and not by oversight.
-  offWithSecrets = evalSops { secrets.GITHUB_PERSONAL_ACCESS_TOKEN = { }; };
+  # A secret declared straight on sops-nix, outside the feature.
+  rawSopsHome = evalHome "secrets-raw-sops-check" {
+    sops.defaultSopsFile = fixtureFile;
+    sops.age.keyFile = "${homeDir}/.config/sops/age/keys.txt";
+    sops.secrets.GITHUB_PERSONAL_ACCESS_TOKEN = { };
+  };
+
+  # Enabled without a file: the one misconfiguration, reported by assertion.
+  # Home Manager throws failed assertions on any read of the config, and a
+  # throw's message cannot be inspected, so the enabled-with-file case beside
+  # it is the control that the failure comes from the missing file.
+  evaluates = cfg: (builtins.tryEval cfg.home.username).success;
 
   withUserSystemd =
     userSystemd:
     evalHome "secrets-sops-systemd-check" {
       atelier.features.secrets = {
+        enable = true;
         file = fixtureFile;
         secrets.GITHUB_PERSONAL_ACCESS_TOKEN = { };
         inherit userSystemd;
@@ -70,7 +92,14 @@ let
     (mkFixture {
       configs.home.sops-package-check = {
         inherit system;
-        modules = [ { atelier.features.secrets.file = fixtureFile; } ];
+        modules = [
+          {
+            atelier.features.secrets = {
+              enable = true;
+              file = fixtureFile;
+            };
+          }
+        ];
       };
     }).homeConfigurations.sops-package-check.config.sops.package;
 in
@@ -96,8 +125,10 @@ in
       == on.secrets.GITHUB_PERSONAL_ACCESS_TOKEN.path;
     file-only-declares-secret = builtins.attrNames fileOnly.secrets == [ "CONTEXT7_API_KEY" ];
     file-only-env-template-is-empty = fileOnly.templates."secrets-env".content == "";
-    off-declares-no-secrets = off.secrets == { };
-    off-with-secrets-declares-none = offWithSecrets.secrets == { };
+    disabled-declares-no-secrets = off.secrets == { };
+    disabled-renders-no-env-template = off.templates == { };
+    enabled-without-file-fails-assertion = !(evaluates (evalSopsHome { }));
+    enabled-with-file-evaluates = evaluates onHome;
 
     # userSystemd = false: activation runs the install script directly,
     # Home Manager's own systemd steps are off, and secrets mount under
@@ -113,6 +144,18 @@ in
     systemd-activation-uses-systemctl = hasSubstr "systemctl" systemd.home.activation.sops-nix.data;
     systemd-reload-is-set = systemd.home.activation.reloadSystemd.data != "";
     systemd-mount-point = systemd.sops.defaultSecretsMountPoint == "%r/secrets.d";
+  };
+
+  # The doctor defaults a token's file to the secret of that name declared
+  # through the feature, and only while the feature is enabled.
+  secrets-doctor-token-file = mkEvalCheck "secrets-doctor-token-file" {
+    follows-declared-secret =
+      onHome.atelier.doctor.online.github.tokenFile
+      == onHome.atelier.features.secrets.secrets.GITHUB_PERSONAL_ACCESS_TOKEN.path;
+    unset-for-undeclared-secret = onHome.atelier.doctor.online.jira.tokenFile == null;
+    unset-when-disabled-with-file-and-secret =
+      disabledHome.atelier.doctor.online.github.tokenFile == null;
+    unset-for-raw-sops-secret = rawSopsHome.atelier.doctor.online.github.tokenFile == null;
   };
 
   sops-install-secrets = mkEvalCheck "sops-install-secrets-eval" {

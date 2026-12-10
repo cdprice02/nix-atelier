@@ -1,13 +1,13 @@
 # Negative half of the GUI/headless pair: the harness's default
 # instance is gui = false, so this runs for free against the existing
 # baseline fixture. The positive half (alacritty present on a GUI build) is
-# in gui.nix, which needs its own gui = true nmt instance; see
-# flake.nix's nmt-gui-* checks.
+# in gui.nix, which needs its own gui = true nmt instance (see
+# tests/nmt-instances.nix).
 {
   headless-has-no-alacritty = {
     nmt.description = ''
       gui-linux.nix/gui-darwin.nix both own programs.alacritty; a headless
-      profile never imports either, so alacritty.toml (and darwin's
+      Config never imports either, so alacritty.toml (and darwin's
       keybindings.toml) shouldn't exist. Only meaningful pinned as a pair
       with gui.nix's positive assertion; either half alone could pass for
       the wrong reason (a typo'd path that never existed on either build).

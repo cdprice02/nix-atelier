@@ -1,7 +1,7 @@
-# Inert whenever atelier.features.secrets.file is unset, so the manual ~/.config/secrets/env path (copy
-# secrets.env.example, fill it in) stays fully supported with zero Nix
-# involvement. atelier.features.secrets.file's presence is the on/off switch, no
-# separate boolean; set it through a Config's `modules`.
+# Opt-in, and `enable` is the one switch: a Config that leaves it off has the
+# manual ~/.config/secrets/env path (copy secrets.env.example, fill it in)
+# with zero Nix involvement, and any `file` or `secrets` it sets are inert.
+# Enabling it without a `file` fails an assertion.
 #
 # Generates sops.secrets and the ~/.config/secrets/env template purely from
 # atelier.features.secrets.secrets (name to mode) and atelier.features.secrets.file (an absolute
@@ -23,7 +23,7 @@
 #      only path to a working age key would make sops usage needlessly
 #      dependent on it for anyone else adopting this pattern.
 # Place the key yourself before setting atelier.features.secrets.file (see
-# docs/bootstrap.md):
+# docs/setup/secrets.md):
 #   mkdir -p ~/.config/sops/age && chmod 700 ~/.config/sops/age
 #   <write your age private key to ~/.config/sops/age/keys.txt>
 #   chmod 600 ~/.config/sops/age/keys.txt
@@ -42,7 +42,8 @@
 { mkFeature, lib, ... }:
 mkFeature {
   description = "sops-nix secret decryption";
-  # Inert until a secrets file is named.
+  optIn = true;
+  # Enabling it alone fails an assertion, so the contract check names a file.
   exercise.atelier.features.secrets = {
     file = "/absolute/path/to/secrets.yaml";
     secrets.EXAMPLE_TOKEN = { };
@@ -53,7 +54,7 @@ mkFeature {
       file = lib.mkOption {
         type = lib.types.nullOr lib.types.str;
         default = null;
-        description = "Absolute path to a real secrets.yaml. Presence is the on/off switch for sops-nix; unset means the manual ~/.config/secrets/env path, which stays fully supported.";
+        description = "Absolute path to a real secrets.yaml. Required when the feature is enabled; leave the feature off to keep the manual ~/.config/secrets/env path.";
       };
       secrets = lib.mkOption {
         type = lib.types.attrsOf (
@@ -117,55 +118,65 @@ mkFeature {
         ++ lib.toList config.systemd.user.services.sops-nix.Service.ExecStart
       );
     in
-    lib.mkIf (sopsFile != null) (
-      lib.mkMerge [
-        (lib.mkIf withoutSystemd {
-          sops.defaultSecretsMountPoint = lib.mkDefault "${config.xdg.stateHome}/sops-nix/secrets.d";
-          home.activation.sops-nix = lib.mkForce (
-            lib.hm.dag.entryAfter [ "writeBoundary" ] ''
-              run ${installSecrets}
-            ''
-          );
-          systemd.user.startServices = false;
-          # Would daemon-reload a manager that can't read this generation's
-          # unit files.
-          home.activation.reloadSystemd = lib.mkForce (lib.hm.dag.entryAfter [ "linkGeneration" ] "");
-        })
-        (lib.mkIf (secretNames != [ ]) {
-          atelier.doctor.checks.secrets = doctorChecks.secrets (
-            lib.genAttrs secretNames (name: config.sops.secrets.${name}.path)
-          );
-        })
-        {
-          sops = {
-            age.keyFile = "${config.home.homeDirectory}/.config/sops/age/keys.txt";
+    lib.mkMerge [
+      {
+        assertions = [
+          {
+            assertion = sopsFile != null;
+            message = "atelier.features.secrets is enabled but atelier.features.secrets.file is not set: name the sops secrets file, or leave the feature off.";
+          }
+        ];
+      }
+      (lib.mkIf (sopsFile != null) (
+        lib.mkMerge [
+          (lib.mkIf withoutSystemd {
+            sops.defaultSecretsMountPoint = lib.mkDefault "${config.xdg.stateHome}/sops-nix/secrets.d";
+            home.activation.sops-nix = lib.mkForce (
+              lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+                run ${installSecrets}
+              ''
+            );
+            systemd.user.startServices = false;
+            # Would daemon-reload a manager that can't read this generation's
+            # unit files.
+            home.activation.reloadSystemd = lib.mkForce (lib.hm.dag.entryAfter [ "linkGeneration" ] "");
+          })
+          (lib.mkIf (secretNames != [ ]) {
+            atelier.doctor.checks.secrets = doctorChecks.secrets (
+              lib.genAttrs secretNames (name: config.sops.secrets.${name}.path)
+            );
+          })
+          {
+            sops = {
+              age.keyFile = "${config.home.homeDirectory}/.config/sops/age/keys.txt";
 
-            # sops-nix's default (true) means "this sopsFile must live in the Nix
-            # store", checked by a build-time (sandboxed) check phase that literally
-            # opens the file; fundamentally incompatible with sopsFile pointing at
-            # a real, private, out-of-repo path, which is the entire point of this
-            # module. Verified directly: a real `nix build` failed with EACCES
-            # opening the file from inside the sandbox before this was set. sops-nix
-            # itself documents this exact escape hatch for exactly this case;
-            # decryption still only ever happens at activation time regardless.
-            validateSopsFiles = false;
+              # sops-nix's default (true) means "this sopsFile must live in the Nix
+              # store", checked by a build-time (sandboxed) check phase that literally
+              # opens the file; fundamentally incompatible with sopsFile pointing at
+              # a real, private, out-of-repo path, which is the entire point of this
+              # module. Verified directly: a real `nix build` failed with EACCES
+              # opening the file from inside the sandbox before this was set. sops-nix
+              # itself documents this exact escape hatch for exactly this case;
+              # decryption still only ever happens at activation time regardless.
+              validateSopsFiles = false;
 
-            defaultSopsFile = sopsFile;
+              defaultSopsFile = sopsFile;
 
-            secrets = lib.genAttrs secretNames (_: { });
+              secrets = lib.genAttrs secretNames (_: { });
 
-            # Renders straight to the same path envLocalInit (core/shell.nix) already
-            # sources on every shell. Always rendered, empty when nothing
-            # exports, so a secret demoted from export does not linger in shells.
-            templates."secrets-env" = {
-              path = "${config.home.homeDirectory}/.config/secrets/env";
-              mode = "0400";
-              content = lib.concatMapStrings (name: ''
-                export ${name}="${config.sops.placeholder.${name}}"
-              '') exportedNames;
+              # Renders straight to the same path envLocalInit (core/shell.nix) already
+              # sources on every shell. Always rendered, empty when nothing
+              # exports, so a secret demoted from export does not linger in shells.
+              templates."secrets-env" = {
+                path = "${config.home.homeDirectory}/.config/secrets/env";
+                mode = "0400";
+                content = lib.concatMapStrings (name: ''
+                  export ${name}="${config.sops.placeholder.${name}}"
+                '') exportedNames;
+              };
             };
-          };
-        }
-      ]
-    );
+          }
+        ]
+      ))
+    ];
 }

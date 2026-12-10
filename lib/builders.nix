@@ -10,7 +10,6 @@
   systems,
   sopsNixModule,
   caretModule,
-  macAppUtilModules,
   nixHomebrewModule,
   featureInputModules ? { },
   # Default source of each atelier.dotfiles entry, by name: the framework's
@@ -38,7 +37,7 @@ let
   # The module list every Config starts from: core modules, every feature
   # declaration (each gated by its own enable), and the GUI module for the
   # system. `gui` only sets the default of `atelier.gui.enable`.
-  profileModules =
+  baseModules =
     { gui, system }:
     [
       ../modules/atelier-lib.nix
@@ -77,7 +76,7 @@ let
       extraSpecialArgs = {
         inherit user;
       };
-      modules = profileModules { inherit system gui; } ++ modules ++ [ { nixpkgs.config = pkgsConfig; } ];
+      modules = baseModules { inherit system gui; } ++ modules ++ [ { nixpkgs.config = pkgsConfig; } ];
     };
 
   mkDarwinConfig =
@@ -98,7 +97,6 @@ let
         ../modules/atelier-lib.nix
         ../system/darwin.nix
         ../system/darwin-browser.nix
-        macAppUtilModules.darwin
         nixHomebrewModule
       ]
       ++ featuresLib.systemModules "darwin"
@@ -114,8 +112,16 @@ let
             extraSpecialArgs = {
               inherit user;
             };
-            sharedModules = [ macAppUtilModules.homeManager ];
-            users.${user.username}.imports = profileModules { inherit system gui; } ++ modules;
+            # Real `.app` bundles with their own icons, whatever the
+            # stateVersion: Home Manager's default below 25.11 is a symlinked
+            # apps directory, which Spotlight and the Dock handle poorly.
+            sharedModules = [
+              {
+                targets.darwin.copyApps.enable = lib.mkDefault true;
+                targets.darwin.linkApps.enable = lib.mkDefault false;
+              }
+            ];
+            users.${user.username}.imports = baseModules { inherit system gui; } ++ modules;
           };
         }
       ];
@@ -157,7 +163,7 @@ let
             extraSpecialArgs = {
               inherit user;
             };
-            users.${user.username}.imports = profileModules { inherit system gui; } ++ modules;
+            users.${user.username}.imports = baseModules { inherit system gui; } ++ modules;
           };
         }
       ];

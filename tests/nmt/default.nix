@@ -1,8 +1,8 @@
 # nmt test registry: name -> module fragment (nmt.description / nmt.script),
-# evaluated against the module list flake.nix's mkNmtTests builds. One file
+# evaluated against the module list tests/nmt/harness.nix builds. One file
 # per area, folded together the same way home-manager's own tests/default.nix
 # folds its per-module test directories; add a new area by adding a key
-# here, not by editing the harness in flake.nix.
+# here, not by editing the harness.
 #
 # `system` is threaded through to any file whose assertions depend on it
 # (e.g. ssh-config.nix's expected home directory, which differs between darwin
@@ -15,7 +15,7 @@
       Sanity check for the harness itself: the activation package evaluates
       to a real home-files tree without building any actual package (every
       derivation referenced along the way is scrubbed to a "@name@"
-      placeholder by flake.nix's mkNmtModules). If this fails, something
+      placeholder by tests/nmt/harness.nix). If this fails, something
       about the harness wiring is broken, not the config it is testing.
     '';
     nmt.script = ''

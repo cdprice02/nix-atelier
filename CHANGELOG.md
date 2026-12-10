@@ -35,6 +35,11 @@ in git history and release notes. Breaking changes and what to do about each:
   shells. Set `export` on every secret a shell must see.
 - **Git identity.** A Config without `atelier.identity.github.id` now commits as
   `<user>@users.noreply.github.com`, not the malformed `+<user>@users.noreply.github.com`.
+- **Secrets are opt-in.** No tier enables `atelier.features.secrets`. A Config
+  sets `enable = true` together with `file`; enabling it without `file` fails
+  evaluation, and with `enable = false` any `file` is ignored.
+- **Headless darwin.** A darwin Config with `atelier.gui.enable = false` fails
+  evaluation: a headless Mac is not supported.
 - **Bitwarden** is a feature: minimal Configs no longer carry the CLI, and the
   desktop app installs only with a GUI.
 - **Doctor.** `atelier-doctor` checks runtime facts only. The checkout and link

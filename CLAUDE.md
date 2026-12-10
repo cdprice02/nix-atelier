@@ -17,8 +17,8 @@ flake, never in this repo.
   system-independent `.#lint` package (formatting, style, eval checks). Run
   `just --list` for the rest of the interface.
 - `just docs` regenerates `docs/options.md`, `docs/tools.md` and
-  `docs/profiles.md`. Edit the option description, package metadata or
-  `modules/docs-gen.nix`, then regenerate; the `docs-drift` check fails on a
+  `docs/configs.md`. Edit the option description, package metadata or
+  `lib/docs-configs.nix`, then regenerate; the `docs-drift` check fails on a
   hand edit.
 - A new check goes in the matching `tests/<area>.nix`; recipe in
   [CONTRIBUTING.md](CONTRIBUTING.md#adding-a-check).

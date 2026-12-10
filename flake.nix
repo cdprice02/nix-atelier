@@ -32,14 +32,6 @@
       url = "github:Mic92/sops-nix";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-    # darwin-only: Spotlight/Launchpad trampolines for Nix-installed apps. Its
-    # own nixpkgs is a stable release; following ours keeps a second nixpkgs
-    # out of the lock.
-    mac-app-util = {
-      url = "github:hraban/mac-app-util";
-      inputs.nixpkgs.follows = "nixpkgs";
-      inputs.treefmt-nix.follows = "treefmt-nix";
-    };
     # darwin-only: installs and pins Homebrew itself. Declarative taps are not
     # used (mutable taps), so the homebrew-core/cask flake inputs are omitted.
     nix-homebrew.url = "github:zhaofengli/nix-homebrew";
