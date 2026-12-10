@@ -3,6 +3,7 @@
 # launchd agent nmt cannot see), but the option translation is checkable
 # directly against `.config.sops`.
 {
+  lib,
   system,
   mkEvalCheck,
   mkFixture,
@@ -114,6 +115,10 @@ in
         "GITHUB_PERSONAL_ACCESS_TOKEN"
       ];
     on-env-template-path = envTemplate.path == "${homeDir}/.config/secrets/env";
+    # The shell init and the rendered template name one file.
+    shell-sources-the-rendered-template = lib.hasInfix ''source "$HOME/${lib.removePrefix "${homeDir}/" envTemplate.path}"'' (
+      toString onHome.programs.bash.initExtra
+    );
     on-env-template-mode = envTemplate.mode == "0400";
     on-env-template-exports-token = hasSubstr "export GITHUB_PERSONAL_ACCESS_TOKEN=" envTemplate.content;
     on-env-template-omits-file-mode-secret = !(hasSubstr "CONTEXT7_API_KEY" envTemplate.content);

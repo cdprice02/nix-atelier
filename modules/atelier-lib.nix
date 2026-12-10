@@ -7,6 +7,9 @@
   _module.args.atelierLib = {
     # Records and reports failed activation steps.
     failures = import ./lib/activation-failures.nix;
+    # The file every shell sources and the secrets feature renders to, relative
+    # to HOME.
+    secretsEnvFile = ".config/secrets/env";
     # Bodies for atelier.doctor.checks.
     doctorChecks = import ../lib/doctorChecks.nix { inherit lib; };
   };

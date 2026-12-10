@@ -1,10 +1,6 @@
-# Framework-level, always-on (like the core modules and env.nix): the facts
-# that belong to this machine rather than to any one feature. nativeInstallers
-# lives here rather than in claude.nix so turning the claude feature off does
-# not disable the mechanism for someone using it for something unrelated to
-# Claude. Feature-owned options live under atelier.features.<name>.
-#
-# A Config sets these through its own `modules`.
+# Native installers: vendor install scripts run at activation. Always on, and
+# not part of the claude feature, so a Config that disables claude keeps the
+# mechanism for installers it declares itself.
 {
   config,
   lib,
@@ -70,13 +66,7 @@ in
   };
 
   config = {
-    home.activation = nativeInstallerMods // {
-      # Ordered after every other step by naming them all, so a step added
-      # anywhere is covered without a list to keep in sync here.
-      atelierFailureReport = lib.hm.dag.entryAfter (lib.attrNames (
-        lib.removeAttrs config.home.activation [ "atelierFailureReport" ]
-      )) failures.report;
-    };
+    home.activation = nativeInstallerMods;
 
     atelier.doctor.checks.native-installers = lib.mkIf (config.atelier.nativeInstallers != [ ]) (
       doctorChecks.binaries (

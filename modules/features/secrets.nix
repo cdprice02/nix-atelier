@@ -164,11 +164,11 @@ mkFeature {
 
               secrets = lib.genAttrs secretNames (_: { });
 
-              # Renders straight to the same path envLocalInit (core/shell.nix) already
-              # sources on every shell. Always rendered, empty when nothing
-              # exports, so a secret demoted from export does not linger in shells.
+              # Renders to the file every shell sources (atelierLib.secretsEnvFile).
+              # Always rendered, empty when nothing exports, so a secret demoted
+              # from export does not linger in shells.
               templates."secrets-env" = {
-                path = "${config.home.homeDirectory}/.config/secrets/env";
+                path = "${config.home.homeDirectory}/${atelierLib.secretsEnvFile}";
                 mode = "0400";
                 content = lib.concatMapStrings (name: ''
                   export ${name}="${config.sops.placeholder.${name}}"

@@ -1,6 +1,7 @@
 {
   config,
   lib,
+  atelierLib,
   ...
 }:
 let
@@ -64,8 +65,8 @@ let
   };
 
   envLocalInit = ''
-    if [ -f "$HOME/.config/secrets/env" ]; then
-      source "$HOME/.config/secrets/env"
+    if [ -f "$HOME/${atelierLib.secretsEnvFile}" ]; then
+      source "$HOME/${atelierLib.secretsEnvFile}"
     fi
   '';
 in

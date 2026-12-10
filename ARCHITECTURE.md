@@ -33,12 +33,19 @@ A config is a plain list of Home Manager modules, assembled in
 
 Every config starts from the same always-on base, regardless of `tier`:
 
-- `core/*.nix`: shell init, SSH config and keys, git identity, the baseline package list, home identity
+- `atelier.nix` and `atelier-lib.nix`: the `atelier.tier` and `atelier.gui`
+  options and the `atelierLib` helpers modules share
+- `core/*.nix`: shell init, SSH config and keys, git identity, the baseline
+  package list, home identity, the end-of-activation failure report
 - `env.nix`: PATH and writable-prefix policy for Nix-managed runtimes
-- `machine.nix`: per-machine facts (native installers); feature-owned
-  options live under `atelier.features.<name>`
+- `native-installers.nix`: `atelier.nativeInstallers`, vendor install scripts
+  run at activation; feature-owned options live under
+  `atelier.features.<name>`
+- `doctor.nix`: the checks behind the Doctor script
 - `dotfiles.nix`: `atelier.dotfiles`: config trees linked into HOME, the
   pinned flake input by default, a local clone for live editing
+- the sops-nix module, imported with every Config and inert until
+  `atelier.features.secrets.enable`
 - `caret`: the shell prompt, always on, no opt-out (see "Decisions worth
   knowing" below)
 

@@ -2,7 +2,7 @@
 # tier = "full" (the harness's own default), so minimal (tiers.minimal = []
 # with no feature modules at all) had never actually
 # been evaluated through the harness. Confirms both halves: the core
-# modules, env.nix, machine.nix and caret survive tier selection entirely (they're
+# modules, env.nix, native-installers.nix and caret survive tier selection entirely (they're
 # imported unconditionally, not part of any feature), while tier-gated feature modules (tmux.nix, lang-node.nix, ...) are
 # genuinely absent, not merely empty.
 {

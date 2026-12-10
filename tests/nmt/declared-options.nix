@@ -1,13 +1,13 @@
 # Coverage for the user-declared atelier.* activation mechanisms
-# (machine.nix, tmux): nativeInstallers, rust, tmux.sshSessions. These
+# (native-installers.nix, rust, tmux): nativeInstallers, rust, tmux.sshSessions. These
 # render nothing extra under the harness's default fixture (user-declared,
 # not framework defaults), so this runs against its own nmt instance layering
-# in fixtures/machine-integration.nix as one of the Config's modules, the same real
+# in fixtures/declared-options.nix as one of the Config's modules, the same real
 # mechanism a private machine module uses.
 {
   generic-native-installer-renders-for-declared-binary = {
     nmt.description = ''
-      atelier.nativeInstallers (machine.nix) goes through the same
+      atelier.nativeInstallers (native-installers.nix) goes through the same
       mkNativeInstaller as claude.nix's own entry, keyed by binary name.
       Confirms a user-declared entry actually renders, not just the one
       entry the framework ships itself.
