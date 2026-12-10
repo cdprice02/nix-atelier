@@ -48,8 +48,6 @@ jobs:
       nixos-aarch64: ${{ steps.list.outputs.nixos-aarch64 }}
     steps:
       - uses: actions/checkout@v7.0.1
-        with:
-          submodules: recursive
       - uses: ./.github/actions/setup-nix
         with:
           cache-key: get-profiles
@@ -73,8 +71,6 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7.0.1
-        with:
-          submodules: recursive
       - uses: ./.github/actions/setup-nix
         with:
           cache-key: lint
@@ -99,8 +95,6 @@ jobs:
             os: macos-15
     steps:
       - uses: actions/checkout@v7.0.1
-        with:
-          submodules: recursive
       - uses: ./.github/actions/setup-nix
         with:
           cache-key: flake-check-${{ matrix.system }}
@@ -115,8 +109,6 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7.0.1
-        with:
-          submodules: recursive
       - uses: ./.github/actions/setup-nix
         with:
           cache-key: eval-all
@@ -133,8 +125,6 @@ jobs:
         profile: ${{ fromJSON(needs.get-profiles.outputs.linux-x86_64) }}
     steps:
       - uses: actions/checkout@v7.0.1
-        with:
-          submodules: recursive
       - uses: ./.github/actions/setup-nix
         with:
           cache-key: build-linux-x86_64
@@ -155,11 +145,9 @@ jobs:
     steps:
       - uses: actions/checkout@v7.0.1
         with:
-          submodules: recursive
           path: head
       - uses: actions/checkout@v7.0.1
         with:
-          submodules: recursive
           ref: ${{ github.event.pull_request.base.sha }}
           path: base
       # Restore-only: build-linux-x86_64 owns this cache.
@@ -199,8 +187,6 @@ jobs:
         profile: ${{ fromJSON(needs.get-profiles.outputs.linux-aarch64) }}
     steps:
       - uses: actions/checkout@v7.0.1
-        with:
-          submodules: recursive
       - uses: ./.github/actions/setup-nix
         with:
           cache-key: build-linux-aarch64
@@ -220,8 +206,6 @@ jobs:
         profile: ${{ fromJSON(needs.get-profiles.outputs.nixos-x86_64) }}
     steps:
       - uses: actions/checkout@v7.0.1
-        with:
-          submodules: recursive
       - uses: ./.github/actions/setup-nix
         with:
           cache-key: build-nixos-x86_64
@@ -239,8 +223,6 @@ jobs:
         profile: ${{ fromJSON(needs.get-profiles.outputs.nixos-aarch64) }}
     steps:
       - uses: actions/checkout@v7.0.1
-        with:
-          submodules: recursive
       - uses: ./.github/actions/setup-nix
         with:
           cache-key: build-nixos-aarch64
@@ -257,19 +239,7 @@ jobs:
       matrix:
         include: ${{ fromJSON(needs.get-profiles.outputs.darwin) }}
     steps:
-      # Checkout runs twice on failure: its submodule fetch has no retry
-      # option and fails transiently on macOS runners. Retrying the action,
-      # not a bare `git submodule update`, keeps its token-authenticated
-      # rewrite of the private submodule remotes.
-      - id: checkout-1
-        uses: actions/checkout@v7.0.1
-        continue-on-error: true
-        with:
-          submodules: recursive
-      - if: steps.checkout-1.outcome == 'failure'
-        uses: actions/checkout@v7.0.1
-        with:
-          submodules: recursive
+      - uses: actions/checkout@v7.0.1
       - uses: ./.github/actions/setup-nix
         with:
           cache-key: build-darwin
