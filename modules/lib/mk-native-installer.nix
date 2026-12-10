@@ -102,9 +102,10 @@ in
     ${asUser.define {
       user = user.username;
       home = ''"$HOME"'';
+      env.PATH = ''"${installerPath}"'';
     }}
     # The installer must never create root-owned files in $HOME.
-    ${asUser.name} env PATH="${installerPath}" \
+    ${asUser.name} \
       ${pkgs.bash}/bin/bash -c '${run}' || {
         _rc=$?
         ${onFailure}

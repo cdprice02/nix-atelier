@@ -127,7 +127,7 @@ in
     nmt.script = ''
       assertFileContains activate 'if [ "$(id -u)" -eq 0 ]; then'
       assertFileContains activate '/usr/bin/sudo -u yourusername env HOME="$HOME" "$@"'
-      assertFileContains activate '_atelier_as_user env PATH='
+      assertFileContains activate '_atelier_as_user \'
       assertFileContains activate '  - claude native installer: switch again to retry'
       assertFileNotRegex activate 'just switch'
     '';
@@ -170,9 +170,12 @@ in
         || fail "root branch without a home must use sudo -H"
 
       # Every `sudo -u` in the rendered script is the helper's own line.
-      stray=$(grep -F 'sudo -u' "$TESTED/activate" | grep -vF '/usr/bin/sudo -u yourusername env HOME="$HOME" "$@"' || true)
+      stray=$(grep -F 'sudo -u' "$TESTED/activate" | grep -vF '/usr/bin/sudo -u yourusername env HOME="$HOME"' || true)
       [ -z "$stray" ] || fail "sudo -u outside the helper: $stray"
-      assertFileContains activate '${asUser.name} env PATH='
+      assertFileRegex activate '/usr/bin/sudo -u yourusername env HOME="\$HOME" PATH="[^"]*" "\$@"'
+      if grep -E 'sudo -u .* env .* env ' "$TESTED/activate"; then
+        fail "the root branch must render a single env"
+      fi
     '';
   };
 
