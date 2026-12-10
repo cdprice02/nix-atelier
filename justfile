@@ -57,17 +57,17 @@ lint:
 eval-all:
     #!/usr/bin/env bash
     set -euo pipefail
-    mapfile -t linux < <({{ just_executable() }} _list-linux-profiles | jq -r '.[]')
+    mapfile -t linux < <({{ just_executable() }} _list-home-configs | jq -r '.[]')
     for p in "${linux[@]}"; do
         echo "eval homeConfigurations.$p"
         nix eval --raw .#homeConfigurations."$p".activationPackage.drvPath >/dev/null
     done
-    mapfile -t darwin < <({{ just_executable() }} _list-darwin-profiles | jq -r '.[]')
+    mapfile -t darwin < <({{ just_executable() }} _list-darwin-configs | jq -r '.[]')
     for p in "${darwin[@]}"; do
         echo "eval darwinConfigurations.$p"
         nix eval --raw .#darwinConfigurations."$p".config.system.build.toplevel.drvPath >/dev/null
     done
-    mapfile -t nixos < <({{ just_executable() }} _list-nixos-profiles | jq -r '.[]')
+    mapfile -t nixos < <({{ just_executable() }} _list-nixos-configs | jq -r '.[]')
     for p in "${nixos[@]}"; do
         echo "eval nixosConfigurations.$p"
         nix eval --raw .#nixosConfigurations."$p".config.system.build.toplevel.drvPath >/dev/null
@@ -109,15 +109,15 @@ docs:
     echo "docs/configs.md, options.md and tools.md regenerated."
 
 [private]
-_list-linux-profiles:
+_list-home-configs:
     @nix eval --json .#homeConfigurations --apply builtins.attrNames
 
 [private]
-_list-darwin-profiles:
+_list-darwin-configs:
     @nix eval --json .#darwinConfigurations --apply builtins.attrNames
 
 [private]
-_list-nixos-profiles:
+_list-nixos-configs:
     @nix eval --json .#nixosConfigurations --apply builtins.attrNames
 
 [private]
