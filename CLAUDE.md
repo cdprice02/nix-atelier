@@ -2,13 +2,14 @@
 
 A Nix framework consumed through `flakeModules.default`, never forked. Read
 [ARCHITECTURE.md](ARCHITECTURE.md) before a structural change: it holds the
-design and the quality bar every change is reviewed against. The code and the
+design and the quality bar every change is reviewed against. Names follow
+[GLOSSARY.md](GLOSSARY.md): Config, Host, Feature, Tier. The code and the
 generated references are the source of truth, so look there before asking.
 
 ## Public repo
 
 Nothing here may name an employer, a work hostname, a private repository or a
-token value. Machine-specific and private data belongs in the consumer's own
+token value. Host-specific and private data belongs in the consumer's own
 flake, never in this repo.
 
 ## Before saying done

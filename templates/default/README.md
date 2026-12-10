@@ -3,16 +3,16 @@
 Scaffolded by `nix flake init -t github:cdprice02/nix-atelier`.
 
 ```text
-flake.nix              # atelier.identity + one entry per machine
-machines/work.nix      # settings only the `work` machine gets
-secrets/*.yaml.example # the shape of a machine's sops secrets file
+flake.nix              # atelier.identity + one entry per Config
+configs/work.nix       # settings only the `work` Config gets
+secrets/*.yaml.example # the shape of a Host's sops secrets file
 .sops.yaml.example     # who can decrypt them
 ```
 
 ## Next steps
 
 1. Edit `flake.nix`: fill in your real `atelier.identity`, then keep, rename
-   or delete the example configs. Copy `machines/work.nix` for another machine
+   or delete the example configs. Copy `configs/work.nix` for another Config
    that needs its own settings.
 
 2. `git init && git add -A`: a flake only sees files git tracks.
@@ -29,7 +29,7 @@ secrets/*.yaml.example # the shape of a machine's sops secrets file
 
 Each Config sets its own `home.stateVersion` (and `system.stateVersion` for
 darwin and NixOS) in its `modules` and `systemModules`. nix-atelier sets none,
-so a Config without one fails to evaluate. Use the release the machine is
+so a Config without one fails to evaluate. Use the release the Host is
 first switched on, and do not bump it without reading `home-manager news`:
 it gates migrations, it is not a version pin.
 
@@ -49,10 +49,11 @@ Optional: without them, nix-atelier reads `~/.config/secrets/env` instead.
   declares `atelier.identity`, `atelier.sharedModules`,
   `atelier.sharedSystemModules` and every field of
   `atelier.configs.home`/`.darwin`/`.nixos`.
-- [`modules/features/`](https://github.com/cdprice02/nix-atelier/tree/main/modules/features)
-  lists every feature; turn one on or off with
-  `atelier.features.<name>.enable` in a Config's `modules`.
-- [`modules/native-installers.nix`](https://github.com/cdprice02/nix-atelier/blob/main/modules/native-installers.nix)
-  declares `atelier.nativeInstallers`: set it in a Config's `modules`.
+- [`docs/options.md`](https://github.com/cdprice02/nix-atelier/blob/main/docs/options.md)
+  lists every `atelier.*` option, including
+  `atelier.features.<name>.enable` to turn a feature on or off in a Config's
+  `modules`.
+- [`docs/tools.md`](https://github.com/cdprice02/nix-atelier/blob/main/docs/tools.md)
+  lists what the features install.
 - [`docs/setup/`](https://github.com/cdprice02/nix-atelier/blob/main/docs/setup/README.md)
   covers installing Nix and per-platform setup.

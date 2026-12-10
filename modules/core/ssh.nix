@@ -34,7 +34,7 @@ in
     '';
 
     # Pins github.com's published ed25519 host key so the first SSH clone
-    # never stops at the host-key prompt on a machine that has never
+    # never stops at the host-key prompt on a Host that has never
     # contacted GitHub. Pinned rather than keyscanned: a scan needs the
     # network and trusts whatever answers. Skipped when any github.com entry exists, so a rotated key
     # in the user's own known_hosts is never overridden.
@@ -57,7 +57,7 @@ in
   # what HM's `programs.ssh.settings` takes.
   programs.ssh = {
     enable = true;
-    includes = [ "~/.ssh/config.d/*" ]; # unmanaged: machine-specific stubs live here, hand-written or dropped by another tool
+    includes = [ "~/.ssh/config.d/*" ]; # unmanaged: Host-specific stubs live here, hand-written or dropped by another tool
     settings."*" = {
       IdentityFile = "~/.ssh/${user.sshKey}";
       AddKeysToAgent = "yes";

@@ -53,27 +53,9 @@ lint:
     nix build .#lint --no-link --keep-going -L
 
 [group('check')]
-[doc('Fast: eval every Config without building')]
+[doc('Fast: eval every Config without building, reporting every failure')]
 eval-all:
-    #!/usr/bin/env bash
-    set -euo pipefail
-    mapfile -t linux < <({{ just_executable() }} _list-home-configs | jq -r '.[]')
-    for p in "${linux[@]}"; do
-        echo "eval homeConfigurations.$p"
-        nix eval --raw .#homeConfigurations."$p".activationPackage.drvPath >/dev/null
-    done
-    mapfile -t darwin < <({{ just_executable() }} _list-darwin-configs | jq -r '.[]')
-    for p in "${darwin[@]}"; do
-        echo "eval darwinConfigurations.$p"
-        nix eval --raw .#darwinConfigurations."$p".config.system.build.toplevel.drvPath >/dev/null
-    done
-    mapfile -t nixos < <({{ just_executable() }} _list-nixos-configs | jq -r '.[]')
-    for p in "${nixos[@]}"; do
-        echo "eval nixosConfigurations.$p"
-        nix eval --raw .#nixosConfigurations."$p".config.system.build.toplevel.drvPath >/dev/null
-    done
-    total=$(( ${#linux[@]} + ${#darwin[@]} + ${#nixos[@]} ))
-    echo "All $total Configs evaluated cleanly."
+    templates/default/scripts/eval-configs.sh
 
 # Thin wrapper over `nix fmt` on purpose: it exists so formatting is
 # discoverable from `just --list` alongside every other everyday command,

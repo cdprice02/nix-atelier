@@ -113,7 +113,7 @@ nix run nixpkgs#just -- configs
 nix run nixpkgs#just -- show <name>
 ```
 
-Then switch. `-b bk` is needed on a machine that already has shell dotfiles:
+Then switch. `-b bk` is needed on a Host that already has shell dotfiles:
 Home Manager refuses to overwrite an existing `~/.bashrc`, `~/.profile` or
 `~/.zshrc`, and `-b bk` renames each one to `<name>.bk` instead. The switch
 needs the network.
@@ -126,7 +126,7 @@ nix run nixpkgs#nh -- home switch -c <name> -b bk .
 
 Open a new terminal. `just` and `nh` are now installed. Every later switch is
 this one command, which shows the package and closure-size diff before
-activating, and defaults to the Config named after the machine's hostname:
+activating, and defaults to the Config named after the Host's hostname:
 
 ```sh
 cd ~/<repo>
@@ -142,7 +142,7 @@ activating.
 just doctor
 ```
 
-Reports where this machine has drifted from its Config. `just doctor --offline`
+Reports where this Host has drifted from its Config. `just doctor --offline`
 skips the token checks, which need your tokens in place; see
 [Secrets](secrets.md). For a corporate proxy or zsh as the login shell, see
 [Linux extras](linux-extras.md).

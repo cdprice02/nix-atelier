@@ -4,7 +4,7 @@ mkFeature {
   options.aws.profile = lib.mkOption {
     type = lib.types.nullOr lib.types.str;
     default = null;
-    description = "Default AWS_PROFILE for this machine. Left unset by default: a hardcoded default risks a command silently hitting the wrong account.";
+    description = "Default AWS_PROFILE for this Host. Left unset by default: a hardcoded default risks a command silently hitting the wrong account.";
   };
   home =
     {
@@ -28,7 +28,7 @@ mkFeature {
           # and "keychain": its compiled-in default: only exists on macOS, so
           # aws-vault errors at runtime on Linux unless a backend is set
           # explicitly. "file" needs no daemon/keyring, so it works identically
-          # on a GUI dev machine and a headless minimal-tier machine alike.
+          # on a GUI dev Host and a headless minimal-tier Host alike.
         }
         // lib.optionalAttrs (!pkgs.stdenv.hostPlatform.isDarwin) {
           AWS_VAULT_BACKEND = "file";
@@ -36,7 +36,7 @@ mkFeature {
         // lib.optionalAttrs (cfg.aws.profile != null) {
           # Left unset by default (see the aws.profile option): a hardcoded default
           # here risks accidentally running a command against the wrong AWS
-          # account. Set atelier.features.cloud.aws.profile to opt in on a given machine.
+          # account. Set atelier.features.cloud.aws.profile to opt in on a given Host.
           AWS_PROFILE = cfg.aws.profile;
         };
 

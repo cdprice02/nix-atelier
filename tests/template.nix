@@ -15,8 +15,8 @@ let
     inherit (inputs) flake-parts;
     nix-atelier = self;
   };
-  # The `work` config wires machines/work.nix through `modules`, the path a
-  # consumer's own machine module takes.
+  # The `work` Config wires configs/work.nix through `modules`, the path a
+  # consumer's own Config module takes.
   work = outputs.homeConfigurations.work.config;
   hasPackage = name: builtins.any (p: (p.pname or p.name or "") == name) work.home.packages;
   gitUser = work.programs.git.settings.user;
@@ -60,10 +60,10 @@ in
     nixos-required = fails bare.nixosConfigurations.bare.config.system.stateVersion;
   };
 
-  template-machine-module = mkEvalCheck "template-machine-module" {
-    machine-package = hasPackage "hello";
-    machine-session-variable =
-      (work.home.sessionVariables.MY_WORK_ONLY_VAR or null) == "some-machine-specific-value";
+  template-config-module = mkEvalCheck "template-config-module" {
+    config-package = hasPackage "hello";
+    config-session-variable =
+      (work.home.sessionVariables.MY_WORK_ONLY_VAR or null) == "some-config-specific-value";
     git-name-overridden = (gitUser.name or null) == "Your Work Name";
     git-email-overridden = (gitUser.email or null) == "you@work.example.com";
     feature-disabled-in-module = !work.atelier.features.k8s.enable;

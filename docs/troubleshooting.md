@@ -6,46 +6,22 @@ ______________________________________________________________________
 
 ## home-manager / nixpkgs release mismatch
 
-**Symptom (before the guard existed):** the switch *succeeds*, but prints a
-warning block plus unrelated-looking deprecation noise:
-
-```text
-trace: warning: You are using
-  Home Manager version 25.11 and
-  Nixpkgs version 26.11.
-evaluation warning: fold has been deprecated, use foldr instead
-evaluation warning: The xorg package set has been deprecated, ...
-There are 289 unread and relevant news items.
-```
-
-**Symptom (with the guard):** evaluation fails outright with
+**Symptom:** evaluation fails with
 
 ```text
 error: Linux/WSL2 (rolling): home-manager (25.11) and nixpkgs (26.11) releases disagree.
 ```
 
-**Cause:** one input of a release pair was updated without the other: e.g.
-`nixpkgs` bumped to a new unstable revision while `home-manager` stayed behind.
-The deprecation warnings are old HM module code calling nixpkgs APIs that the
-newer nixpkgs deprecated; the news backlog is the changelog for the months of
-HM history that got skipped.
+**Cause:** nix-atelier pins Home Manager, nix-darwin and nixpkgs as a matched
+set, and `checkReleasePair` refuses a set whose releases differ. A consumer
+flake only reaches this by overriding one of them, for example a
+`nixpkgs.follows` or `home-manager.follows` on the `nix-atelier` input.
 
-**Fix:** update both inputs of the pair together.
-
-```sh
-just update      # re-resolves all inputs; never update a single input
-just check       # confirm all Configs still build
-just switch
-```
-
-`just update` deliberately accepts no input name: see "Drift guards" in
-[ARCHITECTURE.md](../ARCHITECTURE.md). If you must update by hand, move the whole group together
-(each nix-darwin / home-manager is coupled to its nixpkgs release; nix-darwin
-hard-fails eval on a mismatch, and `checkReleasePair` guards the home-manager
-side):
+**Fix:** drop the override, or move all of the overridden inputs together,
+then bump the one input that carries the set:
 
 ```sh
-nix flake update nixpkgs home-manager nix-darwin
+nix flake update nix-atelier
 ```
 
 ______________________________________________________________________
@@ -116,7 +92,7 @@ ______________________________________________________________________
 
 **Symptom:** Home Manager warns about a backup file or fails to create `~/.claude`.
 
-**Cause:** `~/.claude` exists as a real directory (e.g. from a previous manual install) rather than a symlink. `just switch`/`just rebuild` pass `backupFileExtension = "bk"` (Linux via `-b bk`, darwin via the persistent module option), so it will rename the existing path to `~/.claude.bk` instead of failing outright. A bare `nh home switch` or `home-manager switch` without `-b bk` does not get this automatic backup and will fail on the conflict instead.
+**Cause:** `~/.claude` exists as a real directory (e.g. from a previous manual install) rather than a symlink. `just switch` passes `backupFileExtension = "bk"` (Linux via `-b bk`, darwin via the persistent module option), so it will rename the existing path to `~/.claude.bk` instead of failing outright. A bare `nh home switch` or `home-manager switch` without `-b bk` does not get this automatic backup and will fail on the conflict instead.
 
 **Fix:** After the switch, verify the symlink is in place:
 
@@ -155,7 +131,7 @@ Homebrew bundle...
 Error: Calling the `--cleanup` switch is disabled! There is no replacement.
 ```
 
-The machine is then half-applied: `/nix/var/nix/profiles/system` has advanced but `/run/current-system` has not, and Home Manager's user activation never ran.
+The Host is then half-applied: `/nix/var/nix/profiles/system` has advanced but `/run/current-system` has not, and Home Manager's user activation never ran.
 
 **Cause:** Homebrew 7.0 removed `brew bundle --cleanup`. An older nix-darwin compiles `homebrew.onActivation.cleanup = "uninstall"` or `"zap"` down to that switch. Current nix-darwin passes `--force-cleanup` instead, so an up-to-date nix-atelier (which pins both) does not hit this.
 
@@ -167,7 +143,7 @@ ______________________________________________________________________
 
 **Symptom:** certificate-verification failures from Nix-managed tools specifically (system-packaged tools work fine), typically on a corporate network.
 
-**Cause:** `env.nix` points Nix-managed tools at the system CA bundle (`SSL_CERT_FILE`, `NODE_EXTRA_CA_CERTS`, `REQUESTS_CA_BUNDLE`, all Linux/WSL2 only) because they don't inherit the system trust store the way distro-packaged binaries do. If the proxy's root CA isn't in that bundle yet, Nix-managed tools fail even though everything else on the machine is fine.
+**Cause:** `env.nix` points Nix-managed tools at the system CA bundle (`SSL_CERT_FILE`, `NODE_EXTRA_CA_CERTS`, `REQUESTS_CA_BUNDLE`, all Linux/WSL2 only) because they don't inherit the system trust store the way distro-packaged binaries do. If the proxy's root CA isn't in that bundle yet, Nix-managed tools fail even though everything else on the Host is fine.
 
 **Fix:** Install the CA into the system bundle the normal distro way (e.g. copy it into `/usr/local/share/ca-certificates/` and run `update-ca-certificates`), not into anything this repo manages. See [Linux extras](setup/linux-extras.md) for details.
 

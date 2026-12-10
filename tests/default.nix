@@ -45,6 +45,7 @@ let
     ./native-installers.nix
     ./doctor.nix
     ./nmt-instances.nix
+    ./template-eval-script.nix
     ./tmux-sessionizer.nix
   ];
   collect =

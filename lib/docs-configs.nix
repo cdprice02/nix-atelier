@@ -4,7 +4,7 @@
 # No fallback bash/python script; matches this repo's own "Nix is the only
 # path" rule (CLAUDE.md).
 #
-# Prose sections (Config-choosing guidance, "Customizing your machine", the
+# Prose sections (Config-choosing guidance, "Customizing your Host", the
 # Module composition table) are literal strings here, not derived from data.
 # They're editorial content, not enumerable facts. Once a doc is
 # generated, ALL edits go through its generator, including these "hand
@@ -48,7 +48,7 @@ let
   useForHomeConfig =
     tierName: gui:
     if tierName == "minimal" && !gui then
-      "Bootstrap or low-resource machine"
+      "Bootstrap or low-resource Host"
     else if tierName == "minimal" && gui then
       "Minimal desktop Linux"
     else if gui then
@@ -91,7 +91,7 @@ let
       about, and nothing to configure beyond that: `full` is every feature this
       repo has, `minimal` is none of them.
 
-      **New machine?** Start with `minimal` to bootstrap quickly: it installs
+      **New Host?** Start with `minimal` to bootstrap quickly: it installs
       only the base tools needed to get Nix and home-manager working. Once
       stable, switch to `full` for the complete dev toolchain.
 
@@ -128,7 +128,7 @@ let
       |--------|--------------|
       | `core/*.nix`, `env.nix`, `native-installers.nix`, `dotfiles.nix`, `doctor.nix` | always |
       | every `features/*.nix` | tier = full (unless opt-in), or `atelier.features.<name>.enable = true` |
-      | the Config's own `modules` | always (private, machine-specific modules) |
+      | the Config's own `modules` | always (private, Host-specific modules) |
       | `gui.nix` | Shared GUI settings and the `atelier.gui.defaultBrowser` option; imported by both files below |
       | `gui-linux.nix` | gui = true, Linux |
       | `gui-darwin.nix` | gui = true, Darwin (always on macOS) |
@@ -148,7 +148,7 @@ let
       These are this repo's own configs, built with a placeholder identity to
       prove `flakeModules.default` works (see `parts/configs.nix`); they're not meant to be
       switched to directly. To get a config like one of these on a real
-      machine: `nix flake init -t github:cdprice02/nix-atelier`, fill in your
+      Host: `nix flake init -t github:cdprice02/nix-atelier`, fill in your
       identity, then apply the config you named (see
       `templates/default/README.md`):
       ```sh
@@ -164,12 +164,12 @@ let
       | Config | Use for |
       |--------|---------|
       ${darwinConfigRows}
-      Apple Silicon only: Intel Macs are not supported from v5, and stay on
-      v4.6.0.
+      Apple Silicon only. An Intel Mac is not supported; see
+      [ADR 0003](adr/0003-intel-macs-are-dropped.md) for what to do instead.
 
       These are this repo's own configs (placeholder identity, not meant to
       be switched to directly, same as the home ones above). `darwin-rebuild`
-      does not exist until after a real machine's first apply, so that one
+      does not exist until after a real Host's first apply, so that one
       runs nix-darwin straight from the flake:
       ```sh
       sudo nix --extra-experimental-features "nix-command flakes" \
@@ -198,7 +198,7 @@ let
       `"chromium"` (the default on aarch64-linux), and writes it to `xdg.mimeApps`.
       A value the OS cannot install fails evaluation.
 
-      ## Customizing your machine
+      ## Customizing your Host
 
       The framework makes most decisions for you; a Config's `modules` cover
       the rest (see `templates/default/flake.nix` for the exact syntax):
@@ -211,12 +211,12 @@ let
       - `atelier.features.<name>.enable = false`: drop a feature regardless
         of tier, e.g. `full` without `lang-rust`.
       - Your own Home Manager modules, from your flake or any path, for
-        machine-specific settings (identity overrides, extra secrets,
+        Host-specific settings (identity overrides, extra secrets,
         anything that shouldn't be public).
 
       Set shared values in `atelier.sharedModules`, applying to every Config,
       or in an individual `atelier.configs.<kind>.<name>.modules` entry,
-      applying to that machine alone, so several machines can share one
+      applying to that Host alone, so several Hosts can share one
       identity and still want different things.
 
       Regenerate this file and commit the result after any change that affects

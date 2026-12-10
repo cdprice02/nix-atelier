@@ -1,12 +1,12 @@
 # Contributing
 
-## This repo is a consumable framework, not a fork-and-edit config
+## This repo is a consumable framework, not an edit-in-place config
 
 Two kinds of contributions make sense here, and it helps to know the difference before opening a PR. See [ARCHITECTURE.md](ARCHITECTURE.md) for how the framework itself is put together (the quality bar a change is reviewed against, the compositor model, extension points, the eval-time checks that fail loudly rather than drift silently) before proposing a framework change.
 
 ### Consume it for personal preferences
 
-Tool choices, dotfile content, prompt theming, personal modules, your own identity: these belong in your own flake.nix, importing `flakeModules.default`, not in a PR here. PRs that change personal preferences (e.g. "use neovim instead of vim", "add my preferred aliases") won't be accepted. See [docs/options.md](docs/options.md) for how features and your own modules are set per Config, and [templates/default/](templates/default/) for a worked example of machine-specific customization living entirely outside this repo.
+Tool choices, dotfile content, prompt theming, personal modules, your own identity: these belong in your own flake.nix, importing `flakeModules.default`, not in a PR here. PRs that change personal preferences (e.g. "use neovim instead of vim", "add my preferred aliases") won't be accepted. See [docs/options.md](docs/options.md) for how features and your own modules are set per Config, and [templates/default/](templates/default/) for a worked example of Host-specific customization living entirely outside this repo.
 
 ### PRs welcome for framework improvements
 
@@ -31,7 +31,7 @@ checklist.
 Working inside a clone of this repo itself, to submit a framework
 improvement, is different: see "Local validation" below, and note this
 repo's own matrix (`parts/configs.nix`) builds placeholder-identity configs to prove
-`flakeModules.default` works, not a real machine's config.
+`flakeModules.default` works, not a real Host's config.
 
 ______________________________________________________________________
 
@@ -47,7 +47,7 @@ nix fmt         # auto-fixes: nixfmt, statix, deadnix, mdformat
 
 `just lint` builds `.#lint` alone: the checks that do not depend on the
 system (eval checks, the prose style scan, formatting and hooks), as CI's lint
-job runs them. `just eval-all` evaluates every Config without building, and
+job runs them. `just eval-all` evaluates every Config without building, keeps going past a failing one and lists the count, and
 `just --list` shows the rest.
 
 `nix develop` installs the pre-commit hook from git-hooks.nix; the same hook
@@ -88,7 +88,7 @@ ______________________________________________________________________
 
 ## Verifying large refactors
 
-For a change that's supposed to be behavior-preserving (a mechanism reorganization, not a functional change), `nix eval`'s output is a stronger check than "does it still build": capture every Config's `drvPath` before the change (`just eval-all` prints them), make the change, capture again, and diff. Any Config whose `drvPath` changed needs an explanation: either it's a real, intended behavior change, or the refactor wasn't actually behavior-preserving. This isn't a blanket CI gate (ordinary commits are *supposed* to change `drvPath`s), just a manual technique worth reaching for on big refactors specifically. A disposable `git worktree add <tmp-dir> <pre-change-commit>` is safer than `git stash` for getting a clean baseline when there's a lot of already-pending uncommitted work.
+For a change that's supposed to be behavior-preserving (a mechanism reorganization, not a functional change), `nix eval`'s output is a stronger check than "does it still build": capture every Config's `drvPath` before the change (`nix eval --raw .#<kind>.<name>.<attr>.drvPath` per Config; `just eval-all` only checks that each evaluates), make the change, capture again, and diff. Any Config whose `drvPath` changed needs an explanation: either it's a real, intended behavior change, or the refactor wasn't actually behavior-preserving. This isn't a blanket CI gate (ordinary commits are *supposed* to change `drvPath`s), just a manual technique worth reaching for on big refactors specifically. A disposable `git worktree add <tmp-dir> <pre-change-commit>` is safer than `git stash` for getting a clean baseline when there's a lot of already-pending uncommitted work.
 
 ______________________________________________________________________
 
@@ -100,9 +100,13 @@ ______________________________________________________________________
 - Update docs if the change affects setup, option behaviour, or module composition; generated references come from `just docs`, never by hand
 - Add an ADR in `docs/adr/` only for a decision that is hard to reverse, surprising without context, and chosen over real alternatives
 
-______________________________________________________________________
+## Reporting issues
 
-## Releases and versioning
+For framework bugs or feature ideas, open an issue using the appropriate template. Personal config questions are better suited for your own Consumer flake or a Nix community forum like [discourse.nixos.org](https://discourse.nixos.org).
+
+## Maintainers
+
+### Releases and versioning
 
 A release marks a meaningful milestone, not a schedule: there's no fixed
 cadence, and not every merged PR needs one. When a tag goes out, the GitHub
@@ -122,11 +126,7 @@ since that contract is the thing consumers actually depend on:
   feature added to `full`).
 - **Patch**: a fix that doesn't change the schema at all.
 
-Earlier version bumps predate this policy and don't strictly follow it.
-
-______________________________________________________________________
-
-## Repository secrets
+### Repository secrets
 
 Only one, and only for the weekly `flake.lock` automation:
 
@@ -143,7 +143,3 @@ with no checks, that is why, and it needs a push or a close/reopen before it is
 safe to merge.
 
 Nothing else in CI needs a secret; `GITHUB_TOKEN` covers the rest.
-
-## Reporting issues
-
-For framework bugs or feature ideas, open an issue using the appropriate template. Personal config questions are better suited for a fork or a Nix community forum like [discourse.nixos.org](https://discourse.nixos.org).

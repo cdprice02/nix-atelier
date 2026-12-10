@@ -37,12 +37,12 @@
         # sharedModules = [ { atelier.features.lang-rust.enable = true; } ];
         # sharedSystemModules = [ ];
 
-        # One entry per machine, named however you like: the name is what you
+        # One entry per Host, named however you like: the name is what you
         # switch to (`nh home switch -c full .`). Delete the ones you don't
-        # need. Every `atelier.*` option, and the feature list, is declared in
-        # nix-atelier's modules/ directory.
+        # need. Every `atelier.*` option is listed in docs/options.md and every
+        # feature's tools in docs/tools.md, in the nix-atelier repository.
         #
-        # stateVersion is yours to set per Config, to the release the machine
+        # stateVersion is yours to set per Config, to the release the Host
         # was first switched on, and it is not a version pin: never bump it
         # without reading `home-manager news` first. nix-atelier sets none, so
         # a Config without one fails to evaluate.
@@ -58,13 +58,13 @@
             ];
           };
 
-          # A second machine with its own features, plus its own settings
-          # from machines/work.nix. Files inside this repo need no --impure;
+          # A second Config with its own features, plus its own settings
+          # from configs/work.nix. Files inside this repo need no --impure;
           # `git add` them, since a flake only sees tracked files.
           home.work = {
             system = "x86_64-linux";
             modules = [
-              ./machines/work.nix
+              ./configs/work.nix
               {
                 home.stateVersion = "26.11";
                 atelier.features.k8s.enable = false;
@@ -80,8 +80,8 @@
             ];
           };
 
-          # A headless machine: the tier is set here, extra packages in its
-          # own machines/<name>.nix.
+          # A headless Config: the tier is set here, extra packages in its
+          # own configs/<name>.nix.
           # home.server = {
           #   system = "aarch64-linux";
           #   modules = [
