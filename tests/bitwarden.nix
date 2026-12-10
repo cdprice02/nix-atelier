@@ -27,7 +27,7 @@ let
         system = "x86_64-linux";
         gui.enable = true;
       };
-      bw-full-excluded = {
+      bw-full-disabled = {
         system = "x86_64-linux";
         gui.enable = true;
         modules = [ (featuresOff [ "bitwarden" ]) ];
@@ -35,7 +35,7 @@ let
     };
     configs.darwin = {
       bw-darwin.system = "aarch64-darwin";
-      bw-darwin-excluded = {
+      bw-darwin-disabled = {
         system = "aarch64-darwin";
         modules = [ (featuresOff [ "bitwarden" ]) ];
       };
@@ -54,14 +54,14 @@ in
   bitwarden = mkEvalCheck "bitwarden" {
     minimal-has-none = !(hasAny (home "bw-minimal"));
     minimal-gui-has-none = !(hasAny (home "bw-minimal-gui"));
-    excluded-has-none = !(hasAny (home "bw-full-excluded"));
+    disabled-has-none = !(hasAny (home "bw-full-disabled"));
     full-has-cli = builtins.elem "bitwarden-cli" (home "bw-full");
     full-headless-skips-desktop = !(builtins.elem "bitwarden-desktop" (home "bw-full"));
     full-gui-has-cli = builtins.elem "bitwarden-cli" (home "bw-full-gui");
     full-gui-has-desktop = builtins.elem "bitwarden-desktop" (home "bw-full-gui");
     darwin-has-cli = builtins.elem "bitwarden-cli" (darwinHm "bw-darwin");
     darwin-has-cask = builtins.elem "bitwarden" (casks "bw-darwin");
-    darwin-excluded-has-no-cli = !(hasAny (darwinHm "bw-darwin-excluded"));
-    darwin-excluded-has-no-cask = !(builtins.elem "bitwarden" (casks "bw-darwin-excluded"));
+    darwin-disabled-has-no-cli = !(hasAny (darwinHm "bw-darwin-disabled"));
+    darwin-disabled-has-no-cask = !(builtins.elem "bitwarden" (casks "bw-darwin-disabled"));
   };
 }

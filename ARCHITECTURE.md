@@ -7,6 +7,9 @@ references ([options](docs/options.md), [tools](docs/tools.md),
 [configs](docs/configs.md)) are the source of truth for everything else, so
 file layouts and option lists are not repeated here.
 
+Terms such as Config, Host, Feature, Tier and System half are defined in
+[GLOSSARY.md](GLOSSARY.md).
+
 ## The quality bar
 
 Every change is reviewed against four rules:

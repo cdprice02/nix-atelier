@@ -2,7 +2,8 @@
 
 A Nix framework consumed through `flakeModules.default`, never forked. Read
 [ARCHITECTURE.md](ARCHITECTURE.md) before a structural change: it holds the
-design and the quality bar every change is reviewed against. The code and the
+design and the quality bar every change is reviewed against. Names follow
+[GLOSSARY.md](GLOSSARY.md): Config, Host, Feature, Tier. The code and the
 generated references are the source of truth, so look there before asking.
 
 ## Public repo
@@ -13,9 +14,8 @@ flake, never in this repo.
 
 ## Before saying done
 
-- `just check` passes: it is `nix flake check` for this system plus the
-  system-independent `.#lint` package (formatting, style, eval checks). Run
-  `just --list` for the rest of the interface.
+- `just check` passes (what it runs, and the rest of the interface, is in
+  [CONTRIBUTING.md](CONTRIBUTING.md#local-validation)).
 - `just docs` regenerates `docs/options.md`, `docs/tools.md` and
   `docs/configs.md`. Edit the option description, package metadata or
   `lib/docs-configs.nix`, then regenerate; the `docs-drift` check fails on a

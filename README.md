@@ -29,12 +29,11 @@ Every switch goes through [nh](https://github.com/nix-community/nh), which shows
 
 ## Tiers and features
 
-A Config sets `atelier.tier` to `minimal` (core only) or `full` (every
-feature that is not opt-in), then turns single features on or off with
-`atelier.features.<name>.enable`. [docs/options.md](docs/options.md) lists
-every `atelier.*` option, [docs/tools.md](docs/tools.md) what each feature
-installs, and [docs/configs.md](docs/configs.md) how the tiers compose.
-macOS configs are Apple Silicon only.
+A Config picks a tier, then turns single features on or off; the
+[glossary](GLOSSARY.md) defines these terms. [docs/options.md](docs/options.md)
+lists every `atelier.*` option, [docs/tools.md](docs/tools.md) the tools the
+framework installs, and [docs/configs.md](docs/configs.md) how the tiers
+compose. macOS Configs are Apple Silicon only.
 
 ## FAQ
 
@@ -59,6 +58,7 @@ It does, for Claude Code specifically (and anything you declare via `atelier.nat
 | -------------------------------------------------- | ---------------------------------------------------------------------------- |
 | [ARCHITECTURE.md](ARCHITECTURE.md)                 | The quality bar, how the framework composes, extension points, drift guards  |
 | [CHANGELOG.md](CHANGELOG.md)                       | One line per release, linking its full notes                                 |
+| [GLOSSARY.md](GLOSSARY.md)                         | The shared vocabulary: Config, Host, Feature, Tier                           |
 | [docs/setup/](docs/setup/README.md)                | First-time setup, per platform                                               |
 | [docs/options.md](docs/options.md)                 | Every `atelier.*` option, generated from the code                            |
 | [docs/configs.md](docs/configs.md)                 | How tiers and features compose                                               |
