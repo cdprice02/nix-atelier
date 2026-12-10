@@ -6,46 +6,22 @@ ______________________________________________________________________
 
 ## home-manager / nixpkgs release mismatch
 
-**Symptom (before the guard existed):** the switch *succeeds*, but prints a
-warning block plus unrelated-looking deprecation noise:
-
-```text
-trace: warning: You are using
-  Home Manager version 25.11 and
-  Nixpkgs version 26.11.
-evaluation warning: fold has been deprecated, use foldr instead
-evaluation warning: The xorg package set has been deprecated, ...
-There are 289 unread and relevant news items.
-```
-
-**Symptom (with the guard):** evaluation fails outright with
+**Symptom:** evaluation fails with
 
 ```text
 error: Linux/WSL2 (rolling): home-manager (25.11) and nixpkgs (26.11) releases disagree.
 ```
 
-**Cause:** one input of a release pair was updated without the other: e.g.
-`nixpkgs` bumped to a new unstable revision while `home-manager` stayed behind.
-The deprecation warnings are old HM module code calling nixpkgs APIs that the
-newer nixpkgs deprecated; the news backlog is the changelog for the months of
-HM history that got skipped.
+**Cause:** nix-atelier pins Home Manager, nix-darwin and nixpkgs as a matched
+set, and `checkReleasePair` refuses a set whose releases differ. A consumer
+flake only reaches this by overriding one of them, for example a
+`nixpkgs.follows` or `home-manager.follows` on the `nix-atelier` input.
 
-**Fix:** update both inputs of the pair together.
-
-```sh
-just update      # re-resolves all inputs; never update a single input
-just check       # confirm all Configs still build
-just switch
-```
-
-`just update` deliberately accepts no input name: see "Drift guards" in
-[ARCHITECTURE.md](../ARCHITECTURE.md). If you must update by hand, move the whole group together
-(each nix-darwin / home-manager is coupled to its nixpkgs release; nix-darwin
-hard-fails eval on a mismatch, and `checkReleasePair` guards the home-manager
-side):
+**Fix:** drop the override, or move all of the overridden inputs together,
+then bump the one input that carries the set:
 
 ```sh
-nix flake update nixpkgs home-manager nix-darwin
+nix flake update nix-atelier
 ```
 
 ______________________________________________________________________
