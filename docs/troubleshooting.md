@@ -92,7 +92,7 @@ ______________________________________________________________________
 
 **Symptom:** Home Manager warns about a backup file or fails to create `~/.claude`.
 
-**Cause:** `~/.claude` exists as a real directory (e.g. from a previous manual install) rather than a symlink. `just switch`/`just rebuild` pass `backupFileExtension = "bk"` (Linux via `-b bk`, darwin via the persistent module option), so it will rename the existing path to `~/.claude.bk` instead of failing outright. A bare `nh home switch` or `home-manager switch` without `-b bk` does not get this automatic backup and will fail on the conflict instead.
+**Cause:** `~/.claude` exists as a real directory (e.g. from a previous manual install) rather than a symlink. `just switch` passes `backupFileExtension = "bk"` (Linux via `-b bk`, darwin via the persistent module option), so it will rename the existing path to `~/.claude.bk` instead of failing outright. A bare `nh home switch` or `home-manager switch` without `-b bk` does not get this automatic backup and will fail on the conflict instead.
 
 **Fix:** After the switch, verify the symlink is in place:
 
