@@ -42,6 +42,7 @@ let
     [
       ../modules/atelier-lib.nix
       ../modules/atelier.nix
+      { _module.args.tierNames = builtins.attrNames tiers; }
       { atelier.gui.enable = lib.mkDefault gui; }
       ../modules/core/home.nix
       ../modules/core/shell.nix
