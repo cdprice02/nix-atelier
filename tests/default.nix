@@ -16,6 +16,7 @@ let
   };
   files = [
     ./schema.nix
+    ./flake-module.nix
     ./options.nix
     ./feature-contract.nix
     ./gui.nix
