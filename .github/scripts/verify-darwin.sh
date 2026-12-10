@@ -23,6 +23,14 @@ check() {
   fi
 }
 
+# Shown before the checks so a failure carries the evidence for diagnosing it.
+for d in "$HOME/Applications" "$HOME/Applications/Home Manager Apps" "$HOME/Applications/Home Manager Trampolines"; do
+  echo "== ls $d"
+  ls -la "$d" 2>&1 || true
+done
+echo "== Alacritty bundles under the home directory and /Applications"
+find "$HOME/Applications" /Applications -maxdepth 3 -iname 'alacritty*' 2>/dev/null || true
+
 trampoline="$HOME/Applications/Home Manager Trampolines/Alacritty.app"
 present=false
 [ -d "$trampoline" ] && present=true
