@@ -47,7 +47,7 @@ nix fmt         # auto-fixes: nixfmt, statix, deadnix, mdformat
 
 `just lint` builds `.#lint` alone: the checks that do not depend on the
 system (eval checks, the prose style scan, formatting and hooks), as CI's lint
-job runs them. `just eval-all` evaluates every Config without building, and
+job runs them. `just eval-all` evaluates every Config without building, keeps going past a failing one and lists the count, and
 `just --list` shows the rest.
 
 `nix develop` installs the pre-commit hook from git-hooks.nix; the same hook
@@ -88,7 +88,7 @@ ______________________________________________________________________
 
 ## Verifying large refactors
 
-For a change that's supposed to be behavior-preserving (a mechanism reorganization, not a functional change), `nix eval`'s output is a stronger check than "does it still build": capture every Config's `drvPath` before the change (`just eval-all` prints them), make the change, capture again, and diff. Any Config whose `drvPath` changed needs an explanation: either it's a real, intended behavior change, or the refactor wasn't actually behavior-preserving. This isn't a blanket CI gate (ordinary commits are *supposed* to change `drvPath`s), just a manual technique worth reaching for on big refactors specifically. A disposable `git worktree add <tmp-dir> <pre-change-commit>` is safer than `git stash` for getting a clean baseline when there's a lot of already-pending uncommitted work.
+For a change that's supposed to be behavior-preserving (a mechanism reorganization, not a functional change), `nix eval`'s output is a stronger check than "does it still build": capture every Config's `drvPath` before the change (`nix eval --raw .#<kind>.<name>.<attr>.drvPath` per Config; `just eval-all` only checks that each evaluates), make the change, capture again, and diff. Any Config whose `drvPath` changed needs an explanation: either it's a real, intended behavior change, or the refactor wasn't actually behavior-preserving. This isn't a blanket CI gate (ordinary commits are *supposed* to change `drvPath`s), just a manual technique worth reaching for on big refactors specifically. A disposable `git worktree add <tmp-dir> <pre-change-commit>` is safer than `git stash` for getting a clean baseline when there's a lot of already-pending uncommitted work.
 
 ______________________________________________________________________
 
