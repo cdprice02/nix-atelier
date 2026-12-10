@@ -1,0 +1,47 @@
+name: Update nix-atelier
+
+on:
+  schedule:
+    - cron: "17 6 * * 1" # weekly
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  bump:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: cachix/install-nix-action@v32.1.0
+      # Only the nix-atelier pin moves: its own inputs follow along through
+      # the lock, so the nixpkgs and Home Manager pair stays matched. The
+      # evaluation gate fails the run, and so opens no PR, when the new
+      # release breaks a Config.
+      - run: nix flake update nix-atelier
+      - run: ./scripts/eval-configs.sh
+      # A PAT, not GITHUB_TOKEN: a PR opened with GITHUB_TOKEN triggers no
+      # workflows, so it would get no checks. Without the secret the PR is
+      # still opened, and says so.
+      - uses: peter-evans/create-pull-request@v8.1.3
+        with:
+          token: ${{ secrets.FLAKE_UPDATE_TOKEN || secrets.GITHUB_TOKEN }}
+          commit-message: "chore: bump nix-atelier"
+          title: "chore: bump nix-atelier"
+          body: |
+            Moves the `nix-atelier` pin to its latest release. Every Config
+            evaluated cleanly with it; run `just switch <name> -n` to see
+            what changes before merging.
+
+            If no checks appear on this PR, the repository has no
+            `FLAKE_UPDATE_TOKEN` secret: push any commit to this branch to
+            run them.
+          branch: bump-nix-atelier
+          delete-branch: true
+          add-paths: flake.lock
