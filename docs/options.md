@@ -643,14 +643,13 @@ ssh host aliases tmux-sessionizer offers as sessions. Each opens a session of th
 ### `atelier.gui.defaultBrowser`
 
 Browser that opens http and https links. The OS file sets the default and
-allows a subset: on darwin `duckduckgo` (default), `chrome`, `firefox`,
-`safari`; on Linux `chrome` (x86_64 only, the default there) and
-`chromium` (the default elsewhere). A value the OS cannot install fails
+allows a subset: on darwin `duckduckgo`, `chrome`, `firefox`, `safari`; on Linux `chrome` (x86_64-linux only), `chromium`. The first listed that the
+system can install is the default. A value the OS cannot install fails
 evaluation. Chrome, or chromium where Chrome is not built, is installed
 whichever is chosen.
 
 
-- Type: one of "chrome", "chromium", "duckduckgo", "firefox", "safari"
+- Type: one of "duckduckgo", "chrome", "firefox", "safari", "chromium"
 
 ### `atelier.gui.enable`
 

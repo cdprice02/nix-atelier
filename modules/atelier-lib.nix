@@ -9,5 +9,8 @@
     failures = import ./lib/activation-failures.nix;
     # Bodies for atelier.doctor.checks.
     doctorChecks = import ../lib/doctorChecks.nix { inherit lib; };
+    # The browsers each OS can install, for the GUI module and its system
+    # adapters.
+    browsers = import ../lib/browsers.nix { inherit lib; };
   };
 }
