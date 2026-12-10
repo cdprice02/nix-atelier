@@ -74,6 +74,10 @@ Every page follows the same order, with its platform's differences:
    calls `nh` through `nix run`. Every later switch is `just switch`.
 8. `just doctor`.
 
+CI runs the first switch of the Linux and macOS pages on fresh runners: every
+block tagged `sh first-switch` is extracted from the page and executed by
+`.github/scripts/first-switch.sh`. Keep the tag on a command when you edit it.
+
 ## The vendor install script
 
 The `claude` feature runs the vendor's own install script

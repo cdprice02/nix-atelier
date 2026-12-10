@@ -5,6 +5,9 @@
     nix-atelier.url = "github:cdprice02/nix-atelier";
     # nix-atelier's own flake-parts, so the lock holds one copy.
     flake-parts.follows = "nix-atelier/flake-parts";
+    # nix-atelier's own nix-darwin, so `nix run --inputs-from . nix-darwin`
+    # (the first darwin switch) uses the locked revision.
+    nix-darwin.follows = "nix-atelier/nix-darwin";
   };
 
   outputs =
