@@ -392,10 +392,6 @@ HTML/CSS/JSON/ESLint language servers extracted from vscode
 
 Executes commands in response to file modifications [https://watchexec.github.io/](https://watchexec.github.io/)
 
-### websocat
-
-Command-line client for WebSockets (like netcat/socat) [https://github.com/vi/websocat](https://github.com/vi/websocat)
-
 ### wget
 
 Tool for retrieving files using HTTP, HTTPS, and FTP [https://www.gnu.org/software/wget/](https://www.gnu.org/software/wget/)
