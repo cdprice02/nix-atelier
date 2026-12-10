@@ -5,39 +5,42 @@
   lib,
   self,
   mkEvalCheck,
-  mkConfigsLib,
-  testIdentity,
+  mkFixture,
+  tier,
   ...
 }:
 let
-  configs = mkConfigsLib.mkConfigs {
-    identity = testIdentity;
+  configs = mkFixture {
     configs.home = {
       fresh = {
         system = "x86_64-linux";
       };
       live = {
         system = "x86_64-linux";
-        extraConfig.atelier.dotfiles.nvim.source = "/home/testuser/repos/nvim-config";
+        modules = [ { atelier.dotfiles.nvim.source = "/home/testuser/repos/nvim-config"; } ];
       };
       moved = {
         system = "x86_64-linux";
-        extraConfig.atelier.dotfiles.claude.target = ".config/claude";
+        modules = [ { atelier.dotfiles.claude.target = ".config/claude"; } ];
       };
       own = {
         system = "x86_64-linux";
-        extraConfig.atelier.dotfiles.notes = {
-          source = "/home/testuser/repos/notes";
-          target = "notes";
-        };
+        modules = [
+          {
+            atelier.dotfiles.notes = {
+              source = "/home/testuser/repos/notes";
+              target = "notes";
+            };
+          }
+        ];
       };
       relative = {
         system = "x86_64-linux";
-        extraConfig.atelier.dotfiles.nvim.source = "repos/nvim-config";
+        modules = [ { atelier.dotfiles.nvim.source = "repos/nvim-config"; } ];
       };
       minimal = {
         system = "x86_64-linux";
-        tier = "minimal";
+        modules = [ (tier "minimal") ];
       };
     };
   };

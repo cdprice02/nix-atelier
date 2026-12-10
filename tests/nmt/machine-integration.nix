@@ -2,7 +2,7 @@
 # (machine.nix, tmux): nativeInstallers, rust, tmux.sshSessions. These
 # render nothing extra under the harness's default fixture (user-declared,
 # not framework defaults), so this runs against its own nmt instance layering
-# in fixtures/machine-integration.nix via extraModulePaths, the same real
+# in fixtures/machine-integration.nix as one of the Config's modules, the same real
 # mechanism a private machine module uses.
 {
   generic-native-installer-renders-for-declared-binary = {

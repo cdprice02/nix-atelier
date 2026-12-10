@@ -1,17 +1,15 @@
-# Composition variant: runs against an nmt instance built with
-# userDataOverrides = { excludeFeatures = ["tmux"]; extraModulePaths =
-# [fixtures/private-identity.nix]; } (flake.nix's nmt-composition-* checks),
-# proving the two escape hatches actually work rather than just evaluating
-# without error. Combined into one instance instead of two separate ones:
-# a real machine plausibly uses both at once (a private module plus an
-# exclusion), and there's no interaction between them worth isolating.
+# Composition variant: runs against an nmt instance whose Config disables the
+# tmux feature and adds fixtures/private-identity.nix as one of its modules
+# (the nmt-composition-* checks), proving both escape hatches actually work
+# rather than just evaluating without error. Combined into one instance
+# instead of two separate ones: a real machine plausibly uses both at once (a
+# private module plus an exclusion), and there's no interaction between them
+# worth isolating.
 {
   exclude-features-drops-tmux = {
     nmt.description = ''
-      excludeFeatures = ["tmux"] should remove tmux.conf entirely, not just
-      leave it unconfigured; mkProfile subtracts the name from the
-      requested feature list before resolving modules, so the module (and
-      everything it owns) should never be imported at all.
+      Disabling the tmux feature should remove tmux.conf entirely, not just
+      leave it unconfigured.
     '';
     nmt.script = ''
       assertPathNotExists home-files/.config/tmux/tmux.conf
@@ -20,7 +18,7 @@
 
   extra-module-path-overrides-git-identity = {
     nmt.description = ''
-      extraModulePaths layers a private module on top of the profile;
+      A Config's own module layers a private module on top of the profile;
       fixtures/private-identity.nix mirrors templates/default/machines/work.nix's
       identity-override shape (hm-compat's gitIdentity with force = true) to
       prove the mechanism a real private module actually relies on: core/git.nix

@@ -145,8 +145,8 @@ audit *VULNIX_ARGS:
 # merge-conflict hooks), so a green `just check` already covers it; no
 # separate lint recipe needed.
 [group('check')]
-[doc('Full local validation (builds profiles for this system)')]
-check: flake-check
+[doc('Full local validation: this system plus the lint checks')]
+check: flake-check lint
 
 # `system` defaults to whatever's actually running this, so local use
 # (`just flake-check`, no args) is unchanged; CI's matrix passes each entry's
@@ -155,6 +155,14 @@ check: flake-check
 [doc("nix flake check only; CI's flake-check job uses this per system")]
 flake-check system=`nix eval --impure --raw --expr 'builtins.currentSystem'`:
     nix flake check --system {{ system }}
+
+# The checks whose result does not depend on the system (eval checks, the
+# style scan, formatting and hooks), as one package. CI's lint job builds it
+# once; `--keep-going` reports every failing check, not just the first.
+[group('check')]
+[doc('System-independent checks: eval, style, formatting, hooks')]
+lint:
+    nix build .#lint --no-link --keep-going -L
 
 [group('check')]
 [doc('Fast: eval every profile without building')]

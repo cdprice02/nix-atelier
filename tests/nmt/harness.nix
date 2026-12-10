@@ -1,16 +1,12 @@
-# The nmt test harness: builds the scrubbed, build-free module list and nmt
-# test-runner wiring flake.nix's `checks` output evaluates every nmt
-# instance (default, GUI, composition) through. Moved out of flake.nix
-# itself so the production entry point isn't three-quarters test
-# infrastructure; imported from there the same way tests/nmt/*.nix already
-# are for their own assertions.
+# The nmt test harness: every instance's Config is declared through
+# flakeModules.default (mkFixture), with one extra module that scrubs its
+# packages and switches off what would build a real derivation; the test
+# modules are then layered on that Config with extendModules.
 {
   nixpkgs,
-  home-manager,
   nmt,
   pkgsFor,
-  mkUser,
-  mkProfile,
+  mkFixture,
   installedPackageNames,
   userBase,
 }:
@@ -21,12 +17,6 @@ let
   # "@package-name@" placeholder, then runs bash assertions against the
   # rendered home-files tree. It never builds a real package, so it runs on
   # every system this flake targets.
-  nmtSrc = nmt;
-
-  # flake.nix's own placeholder identity, not a real one: tests must be
-  # identity-independent, not a description of whichever machine happens to
-  # be evaluating them.
-  testUser = mkUser userBase;
 
   # Replaces a single derivation's outPath with "@name@" (its own name, not
   # the caller's attribute name, so e.g. buildPackages.gettext and
@@ -136,137 +126,120 @@ let
       final: super: overlay final super // { buildPackages = super.buildPackages.extend overlay; }
     );
 
-  hmModules = home-manager + "/modules/modules.nix";
-  # Home Manager's own modules use an `lib.hm.*` namespace (deprecations,
-  # string-casing helpers, etc.) added by their own stdlib-extended.nix, not
-  # present in plain nixpkgs.lib. Every one of HM's modules assumes it is
-  # there; without it, evaluation dies on the first module that reaches for
-  # `lib.hm.deprecations` or similar. Mirrors home-manager's own test suite
-  # (tests/default.nix), which does the same thing for the same reason.
-  hmLib = import (home-manager + "/modules/lib/stdlib-extended.nix") nixpkgs.lib;
-
-  # The module list nmt evaluates: home-manager's own modules (scrubbed
-  # pkgs, check = false so HM's own option-type-mismatch warnings don't fire
-  # against placeholder values) plus this repo's own profile, plus a
-  # fixture supplying pkgs/user via _module.args; nmt's own
-  # evalModules call has no specialArgs passthrough, so anything a module
-  # destructures as a function argument (pkgs included) has to arrive this
-  # way instead. core/home.nix's own mkForce on home.homeDirectory (keyed off
-  # testUser.username and the target system) supersedes any default nmt
-  # would otherwise pick, so no separate override is needed here.
-  #
-  # tier/withGui/userData default to the harness's own baseline (full tier,
-  # headless, unmodified testUser) so the existing symlink/tmux/shell/dotfile
-  # tests need no changes; a variant test set (GUI, excludeFeatures,
-  # extraModulePaths) overrides one or more of these to get a different
-  # rendered tree out of the same harness plumbing. userData is layered onto
-  # testUser (// userDataOverrides), not substituted outright, so a variant
-  # only has to state what it's changing.
-  mkNmtModules =
-    {
-      system,
-      tier ? "full",
-      withGui ? false,
-      userDataOverrides ? { },
-    }:
+  # The module that makes a Config build-free: scrubbed pkgs and the switches
+  # below. Added to a Config from flakeModules.default, which supplies the
+  # rest of the profile.
+  scrubModule =
+    system:
     let
-      realPkgs = pkgsFor system;
-      scrubbedPkgs = mkScrubbedPkgs realPkgs;
-      effectiveUser = testUser // userDataOverrides;
+      scrubbedPkgs = mkScrubbedPkgs (pkgsFor system);
     in
-    import hmModules {
-      lib = hmLib;
-      pkgs = scrubbedPkgs;
-      check = false;
-    }
-    ++ mkProfile {
-      inherit tier withGui system;
-      userData = effectiveUser;
-    }
-    ++ [
-      {
-        _module.args = {
-          # mkForce: misc/nixpkgs.nix (pulled in by modules.nix above) also
-          # sets _module.args.pkgs, from its own reimport of pkgsPath at the
-          # same default priority as a bare assignment here; an outright
-          # conflict, not merely a default to override. mkForce breaks the
-          # tie in favor of the scrubbed pkgs, which is the one point of
-          # this harness. pkgsPath itself is forced to abort, matching
-          # home-manager's own test suite (tests/default.nix): nothing in
-          # this repo's modules should ever need a real nixpkgs reimport,
-          # and an abort here turns a silent real build into a loud failure
-          # if that assumption ever breaks.
-          pkgsPath = abort "pkgsPath is unavailable in the nmt harness: every package must come from the scrubbed pkgs";
-          pkgs = nixpkgs.lib.mkForce scrubbedPkgs;
-          user = effectiveUser;
-        };
-        # programs.fish.generateCompletions builds one real runCommand
-        # derivation per package in home.packages (reading each package's
-        # /share/man to synthesize completions), regardless of whether the
-        # package itself is scrubbed; unlike a string interpolation, this
-        # is home-manager's own module code constructing new, genuinely
-        # buildable derivations from the package list, which defeats the
-        # entire premise of a scrub-based, build-free harness. Off here
-        # only; the real profile still ships real completions.
-        programs.fish.generateCompletions = false;
-        # The profile sets no stateVersion; the harness is its own Config.
-        home.stateVersion = "25.05";
-        # manual.manpages.enable (on by default) builds an options.json and
-        # a full manpage from the whole option tree, using python3 as a
-        # real build input; python3 is also something this repo installs
-        # (lang-python.nix), so mkScrubbedPkgs scrubs it, and the manual
-        # build then fails on a fake build input. Matches home-manager's
-        # own test suite (tests/default.nix), whose comment is the reason
-        # to disable this rather than add another scrub exception: "Avoid
-        # including documentation since this will cause unnecessary
-        # rebuilds of the tests."
-        manual.manpages.enable = false;
-      }
-    ];
+    {
+      # Option-type mismatches would fire against the "@name@" placeholders.
+      _module.check = nixpkgs.lib.mkForce false;
+      _module.args = {
+        # mkForce: misc/nixpkgs.nix also sets _module.args.pkgs, from its own
+        # reimport of pkgsPath at the same default priority as a bare
+        # assignment here; an outright conflict, not merely a default to
+        # override. mkForce breaks the tie in favor of the scrubbed pkgs,
+        # which is the one point of this harness. pkgsPath itself is forced
+        # to abort, matching home-manager's own test suite (tests/default.nix):
+        # nothing in this repo's modules should ever need a real nixpkgs
+        # reimport, and an abort here turns a silent real build into a loud
+        # failure if that assumption ever breaks.
+        pkgsPath = abort "pkgsPath is unavailable in the nmt harness: every package must come from the scrubbed pkgs";
+        pkgs = nixpkgs.lib.mkForce scrubbedPkgs;
+      };
+      # programs.fish.generateCompletions builds one real runCommand
+      # derivation per package in home.packages (reading each package's
+      # /share/man to synthesize completions), regardless of whether the
+      # package itself is scrubbed; unlike a string interpolation, this
+      # is home-manager's own module code constructing new, genuinely
+      # buildable derivations from the package list, which defeats the
+      # entire premise of a scrub-based, build-free harness. Off here
+      # only; the real profile still ships real completions.
+      programs.fish.generateCompletions = false;
+      # manual.manpages.enable (on by default) builds an options.json and
+      # a full manpage from the whole option tree, using python3 as a
+      # real build input; python3 is also something this repo installs
+      # (lang-python.nix), so mkScrubbedPkgs scrubs it, and the manual
+      # build then fails on a fake build input. Matches home-manager's
+      # own test suite (tests/default.nix), whose comment is the reason
+      # to disable this rather than add another scrub exception: "Avoid
+      # including documentation since this will cause unnecessary
+      # rebuilds of the tests."
+      manual.manpages.enable = false;
+    };
 
-  # nmt's own `pkgs` (unlike the scrubbed pkgs above) must be real: it backs
-  # the handful of packages (coreutils, ncurses, diffutils, findutils,
-  # gnugrep, gnused) that actually run the assertion scripts themselves, via
-  # a real runCommandLocal build. Tests live in ./tests/nmt, one file per
-  # area, folded together the same way home-manager's own tests/default.nix
-  # folds its per-module test directories.
+  # Tests live in ./tests/nmt, one file per area, folded together the same way
+  # home-manager's own tests/default.nix folds its per-module test directories.
   #
-  # Each distinct (tier, withGui, userDataOverrides) combination needs its
-  # own nmt instance, since nmt evaluates one fixed module list per
-  # instance: a test asserting on a GUI-only or excludeFeatures-only
-  # rendered tree can't share the harness's default full/headless instance.
-  # `tests` is an already-imported attrset (not a path): callers below
-  # sometimes merge in a system-conditional subset (e.g. darwin's
-  # keybindings.toml only applies on darwin systems), which is simplest to
-  # decide with a plain Nix `lib.optionalAttrs` at the call site rather than
-  # smuggling system-detection into the bash assertion scripts themselves.
+  # Each distinct (tier, withGui, modules) combination needs its own Config,
+  # since a test asserting on a GUI-only or feature-excluded rendered tree
+  # cannot share the default full/headless one. `tests` is an already-imported
+  # attrset (not a path): callers sometimes merge in a system-conditional
+  # subset (darwin's keybindings.toml only applies on darwin systems), which is
+  # simplest to decide with a plain Nix `lib.optionalAttrs` at the call site
+  # rather than smuggling system-detection into the bash assertion scripts.
+  #
+  # nmt's own default.nix evaluates each test against a module list it is
+  # handed, which a built Config does not expose; so this takes the part of it
+  # that matters, one extendModules per test over nmt's own nmt.nix, and
+  # returns the same `build` attrset (with its `all` aggregate).
   mkNmtTests =
     {
       system,
       tier ? "full",
       withGui ? false,
-      userDataOverrides ? { },
+      modules ? [ ],
       tests,
     }:
-    import nmtSrc {
-      lib = hmLib;
-      pkgs = pkgsFor system;
-      modules = mkNmtModules {
-        inherit
-          system
-          tier
-          withGui
-          userDataOverrides
-          ;
+    let
+      config =
+        (mkFixture {
+          identity = userBase;
+          configs.home.nmt = {
+            inherit system;
+            gui.enable = withGui;
+            modules = [
+              { atelier.tier = tier; }
+              (scrubModule system)
+            ]
+            ++ modules;
+          };
+        }).homeConfigurations.nmt;
+
+      evalTest =
+        name: test:
+        config.extendModules {
+          modules = [
+            (
+              { config, ... }:
+              {
+                nmt.name = name;
+                nmt.tested = config.home.activationPackage;
+              }
+            )
+            "${nmt}/nmt.nix"
+            test
+          ];
+        };
+
+      # Each test's build is forced to a string so no evaluation stays live
+      # while the aggregate is assembled, as nmt's own buildAllTests does.
+      builds = nixpkgs.lib.mapAttrs (name: test: (evalTest name test).config.nmt.result.build) tests;
+    in
+    {
+      build = builds // {
+        all = (pkgsFor system).linkFarm "nmt-all-tests" (
+          nixpkgs.lib.mapAttrsToList (name: path: {
+            inherit name;
+            path = "${path}";
+          }) builds
+        );
       };
-      testedAttrPath = [
-        "home"
-        "activationPackage"
-      ];
-      inherit tests;
     };
 in
 {
-  # mkNmtModules stays internal: only mkNmtTests (below) calls it.
-  inherit testUser mkNmtTests;
+  inherit mkNmtTests;
 }

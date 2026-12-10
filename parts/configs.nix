@@ -1,7 +1,7 @@
 # What this flake exports as its entry points (the flake-parts module,
 # lib.mkConfigs, the consumer template) and the Configs it builds for itself
 # to prove them: the home matrix (tier x gui x arch), one darwin and the
-# NixOS pair, through mkConfigs.
+# NixOS pair, declared through the flake-parts module a consumer imports.
 {
   inputs,
   framework,
@@ -17,7 +17,7 @@ let
     nixosHardwareStub
     ;
 
-  withStateVersions = import ../tests/fixtures/mk-configs-with-state-versions.nix;
+  flakeModule = inputs.flake-parts.lib.importApply ../lib/flake-module.nix { inherit framework; };
 
   homeConfigsAttrs = builtins.listToAttrs (
     lib.concatMap (
@@ -28,9 +28,9 @@ let
           map (arch: {
             name = systemsLib.mkHomeConfigName tierName withGui arch;
             value = {
-              tier = tierName;
-              inherit withGui;
               system = arch;
+              gui.enable = withGui;
+              modules = [ { atelier.tier = tierName; } ];
             };
           }) systemsLib.linuxSystems
         )
@@ -40,8 +40,13 @@ let
         ]
     ) (builtins.attrNames tiers)
   );
+in
+{
+  imports = [ flakeModule ];
 
-  thisRepoConfigs = withStateVersions mkConfigsLib.mkConfigs {
+  atelier = {
+    sharedModules = [ ../tests/fixtures/state-version-home.nix ];
+    sharedSystemModules = [ ../tests/fixtures/state-version-system.nix ];
     identity = {
       inherit (userBase)
         username
@@ -56,21 +61,20 @@ let
       nixos = {
         "full-nixos" = {
           system = "x86_64-linux";
+          gui.enable = true;
           hardwareModule = nixosHardwareStub;
         };
         "full-nixos-aarch64" = {
           system = "aarch64-linux";
+          gui.enable = true;
           hardwareModule = nixosHardwareStub;
         };
       };
     };
   };
-in
-{
+
   flake = {
-    flakeModules.default = inputs.flake-parts.lib.importApply ../lib/flake-module.nix {
-      inherit framework;
-    };
+    flakeModules.default = flakeModule;
 
     lib = {
       inherit (mkConfigsLib) mkConfigs;
@@ -86,11 +90,5 @@ in
         See README.md for more.
       '';
     };
-
-    inherit (thisRepoConfigs)
-      homeConfigurations
-      darwinConfigurations
-      nixosConfigurations
-      ;
   };
 }

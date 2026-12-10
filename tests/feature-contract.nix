@@ -10,13 +10,17 @@
 {
   lib,
   mkEvalCheck,
-  mkConfigsLib,
-  testIdentity,
+  mkFixture,
+  tier,
+  featuresOn,
+  featuresOff,
+  declarations,
+  tiers,
+  mkFeature,
   nixosHardwareStub,
   ...
 }:
 let
-  inherit (mkConfigsLib) declarations tiers mkFeature;
   names = builtins.attrNames declarations;
 
   homeSystem = "x86_64-linux";
@@ -24,38 +28,48 @@ let
 
   disabled = n: { atelier.features.${n}.enable = lib.mkForce false; };
 
-  # Every configuration the rules compare, built in one mkConfigs call.
+  # Every configuration the rules compare, built in one fixture.
   # `on` enables the feature alone; `off` removes it; `forcedOff` enables it
   # then overrides the enable, so nothing may leak out of the disabled gate.
   exercised = n: declarations.${n}.exercise or { };
   homeFor = n: {
     "${n}-on" = {
       system = homeSystem;
-      tier = "minimal";
-      features.extra = [ n ];
-      extraConfig = exercised n;
+      modules = [
+        (tier "minimal")
+        (featuresOn [ n ])
+        (exercised n)
+      ];
     };
     "${n}-forced-off" = {
       system = homeSystem;
-      tier = "minimal";
-      features.extra = [ n ];
-      extraConfig = lib.recursiveUpdate (exercised n) (disabled n);
+      modules = [
+        (tier "minimal")
+        (featuresOn [ n ])
+        (exercised n)
+        (disabled n)
+      ];
     };
   };
   darwinFor = n: {
     "${n}-on" = {
       system = darwinSystem;
-      features.extra = [ n ];
-      extraConfig = exercised n;
+      modules = [
+        (featuresOn [ n ])
+        (exercised n)
+      ];
     };
     "${n}-off" = {
       system = darwinSystem;
-      features.exclude = [ n ];
+      modules = [ (featuresOff [ n ]) ];
     };
     "${n}-forced-off" = {
       system = darwinSystem;
-      features.exclude = [ n ];
-      extraConfig = lib.recursiveUpdate (exercised n) (disabled n);
+      modules = [
+        (featuresOff [ n ])
+        (exercised n)
+        (disabled n)
+      ];
     };
   };
   nixosFor =
@@ -65,6 +79,7 @@ let
       c
       // {
         system = homeSystem;
+        gui.enable = true;
         hardwareModule = nixosHardwareStub;
       }
     ) (darwinFor n);
@@ -72,8 +87,7 @@ let
   withSystemHalf = kind: lib.filter (n: declarations.${n}.system ? ${kind}) names;
   merged = lib.foldl' lib.recursiveUpdate { };
 
-  configs = mkConfigsLib.mkConfigs {
-    identity = testIdentity;
+  configs = mkFixture {
     configs = {
       home = merged (
         map homeFor names
@@ -81,15 +95,15 @@ let
           {
             base = {
               system = homeSystem;
-              tier = "minimal";
+              modules = [ (tier "minimal") ];
             };
             tier-minimal = {
               system = homeSystem;
-              tier = "minimal";
+              modules = [ (tier "minimal") ];
             };
             tier-full = {
               system = homeSystem;
-              tier = "full";
+              modules = [ (tier "full") ];
             };
           }
         ]
@@ -189,14 +203,13 @@ let
     }).module;
   plantedHome =
     extraConfig:
-    (mkConfigsLib.mkConfigs {
-      identity = testIdentity;
+    (mkFixture {
       configs.home.planted = {
         system = homeSystem;
-        extraConfig = {
-          imports = [ planted ];
-        }
-        // extraConfig;
+        modules = [
+          { imports = [ planted ]; }
+          extraConfig
+        ];
       };
     }).homeConfigurations.planted.config;
   # Home Manager throws its failed assertions on first access to the config.

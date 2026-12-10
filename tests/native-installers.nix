@@ -4,24 +4,25 @@
 # the script but never executes it.
 #
 # `activationFor` takes a nativeInstallers list and returns the home.activation
-# attrset of a real configuration declaring it (built through mkConfigs), so the
+# attrset of a real configuration declaring it (built through flakeModules.default), so the
 # scripts come from the module interface and not from the renderer directly.
 {
   pkgs,
   system,
-  mkConfigsLib,
-  testIdentity,
+  mkFixture,
+  tier,
   ...
 }:
 let
   activationFor =
     installers:
-    (mkConfigsLib.mkConfigs {
-      identity = testIdentity;
+    (mkFixture {
       configs.home.native-installers = {
         inherit system;
-        tier = "minimal";
-        extraConfig.atelier.nativeInstallers = installers;
+        modules = [
+          (tier "minimal")
+          { atelier.nativeInstallers = installers; }
+        ];
       };
     }).homeConfigurations.native-installers.config.home.activation;
 

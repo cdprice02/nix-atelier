@@ -1,64 +1,77 @@
-# lib.mkConfigs's typed schema and per-kind dispatch. Pure eval: no config is
+# The flake module's typed schema and per-kind dispatch. Pure eval: no config is
 # built, only its option values are read.
 {
+  lib,
+  self,
   mkEvalCheck,
-  mkConfigsLib,
+  mkFixture,
+  featuresOff,
   testIdentity,
   ...
 }:
 let
-  # builtins.deepSeq forces the whole config tree: the module system's
-  # "option does not exist" check fires when a submodule's fields resolve,
-  # not when its container's key set does.
+  # The module's own option set, evaluated beside a stub of the `flake`
+  # option it writes to, so a bad field fails on its own without a whole
+  # flake-parts evaluation. builtins.deepSeq forces the whole option tree: the
+  # module system's "option does not exist" check fires when a submodule's
+  # fields resolve, not when its container's key set does.
   evalSucceeds =
     configs:
     (builtins.tryEval (
-      builtins.deepSeq (mkConfigsLib.evalConfig {
-        identity = testIdentity;
-        inherit configs;
-      }) true
+      builtins.deepSeq
+        (lib.evalModules {
+          modules = [
+            self.flakeModules.default
+            { options.flake = lib.mkOption { type = lib.types.lazyAttrsOf lib.types.raw; }; }
+            {
+              atelier = {
+                identity = testIdentity;
+                inherit configs;
+              };
+            }
+          ];
+        }).config.atelier
+        true
     )).success;
 
-  dispatched = mkConfigsLib.mkConfigs {
-    identity = testIdentity;
+  dispatched = mkFixture {
     configs.home.test.system = "x86_64-linux";
     configs.darwin.test.system = "aarch64-darwin";
   };
 
-  perConfigFeatures = mkConfigsLib.mkConfigs {
-    identity = testIdentity;
+  perConfigFeatures = mkFixture {
     configs.home.with-tmux.system = "x86_64-linux";
     configs.home.without-tmux = {
       system = "x86_64-linux";
-      features.exclude = [ "tmux" ];
+      modules = [ (featuresOff [ "tmux" ]) ];
     };
   };
 
-  perConfigUsername = mkConfigsLib.mkConfigs {
-    identity = testIdentity;
+  perConfigUsername = mkFixture {
     configs.home.default-user.system = "x86_64-linux";
     configs.home.other-user = {
       system = "x86_64-linux";
-      username = "keeper";
+      identity.username = "keeper";
     };
     configs.darwin.other-user = {
       system = "aarch64-darwin";
-      username = "keeper";
+      identity.username = "keeper";
     };
   };
   usernameOverride = perConfigUsername.homeConfigurations.other-user.config.home;
   usernameDefault = perConfigUsername.homeConfigurations.default-user.config.home;
   usernameDarwin = perConfigUsername.darwinConfigurations.other-user.config;
 
-  systemConfigs = mkConfigsLib.mkConfigs {
-    identity = testIdentity;
+  systemConfigs = mkFixture {
     configs.darwin.with-system = {
       system = "aarch64-darwin";
-      systemConfig = {
-        homebrew.casks = [ "firefox" ];
-        system.defaults.dock.tilesize = 64;
-        networking.hostName = "consumer-host";
-      };
+      systemModules = [
+        {
+          homebrew.casks = [ "firefox" ];
+          system.defaults.dock.tilesize = 64;
+          networking.hostName = "consumer-host";
+        }
+      ];
     };
     configs.darwin.without-system.system = "aarch64-darwin";
   };
@@ -76,15 +89,15 @@ in
       !evalSucceeds {
         home.test = {
           system = "x86_64-linux";
-          tierr = "full";
+          systemm = "x86_64-linux";
         };
       };
-    # tier is a home-only field: the kind split must keep it off darwin.
+    # hardwareModule is a nixos-only field: the kind split must keep it off darwin.
     cross-kind-rejected =
       !evalSucceeds {
         darwin.test = {
           system = "aarch64-darwin";
-          tier = "full";
+          hardwareModule = { };
         };
       };
   };
@@ -93,20 +106,20 @@ in
     keeps-tmux-by-default = perConfigFeatures.homeConfigurations.with-tmux.config.programs.tmux.enable;
     excludes-tmux-per-config =
       !perConfigFeatures.homeConfigurations.without-tmux.config.programs.tmux.enable;
-    # extraSystemModulePaths only extends darwin/nixos, so a home entry
-    # setting it must be a schema error, not accepted and ignored.
-    home-rejects-system-paths =
+    # systemModules only extends darwin/nixos, so a home entry setting it
+    # must be a schema error, not accepted and ignored.
+    home-rejects-system-modules =
       !evalSucceeds {
         home.test = {
           system = "x86_64-linux";
-          features.extraSystemModulePaths = [ "/does/not/exist.nix" ];
+          systemModules = [ { } ];
         };
       };
     # Keeps the rejection above from passing by rejecting the field everywhere.
-    darwin-accepts-system-paths = evalSucceeds {
+    darwin-accepts-system-modules = evalSucceeds {
       darwin.test = {
         system = "aarch64-darwin";
-        features.extraSystemModulePaths = [ "/does/not/exist.nix" ];
+        systemModules = [ { } ];
       };
     };
   };
@@ -121,7 +134,7 @@ in
     darwin-primary-user = usernameDarwin.system.primaryUser == "keeper";
   };
 
-  # systemConfig is a nix-darwin module merged after system/darwin.nix: it
+  # systemModules entries are nix-darwin modules merged after system/darwin.nix: it
   # adds to the framework's brews and defaults rather than replacing them.
   mkconfigs-darwin-system-config = mkEvalCheck "mkconfigs-darwin-system-config" {
     cask-added = builtins.elem "firefox" (caskNames withSystem);
