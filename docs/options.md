@@ -647,7 +647,8 @@ allows a subset: on darwin `duckduckgo` (default), `chrome`, `firefox`,
 `safari`; on Linux `chrome` (x86_64 only, the default there) and
 `chromium` (the default elsewhere). A value the OS cannot install fails
 evaluation. Chrome, or chromium where Chrome is not built, is installed
-whichever is chosen.
+whichever is chosen. On darwin the choice is applied at activation, and
+macOS shows a confirmation dialog only when the default actually changes.
 
 
 - Type: one of "chrome", "chromium", "duckduckgo", "firefox", "safari"

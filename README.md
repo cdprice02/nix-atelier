@@ -34,7 +34,7 @@ feature that is not opt-in), then turns single features on or off with
 `atelier.features.<name>.enable`. [docs/options.md](docs/options.md) lists
 every `atelier.*` option, [docs/tools.md](docs/tools.md) the tools the
 framework installs (the [glossary](GLOSSARY.md) defines Config, Host, Feature
-and Tier), and [docs/configs.md](docs/configs.md) how the tiers compose.
+and Tier), and [docs/configs.md](docs/configs.md) every Config and the features each Tier turns on.
 macOS configs are Apple Silicon only.
 
 ## FAQ
@@ -63,7 +63,7 @@ It does, for Claude Code specifically (and anything you declare via `atelier.nat
 | [GLOSSARY.md](GLOSSARY.md)                         | The shared vocabulary: Config, Host, Feature, Tier                          |
 | [docs/setup/](docs/setup/README.md)                | First-time setup, per platform                                              |
 | [docs/options.md](docs/options.md)                 | Every `atelier.*` option, generated from the code                           |
-| [docs/configs.md](docs/configs.md)                 | How tiers and features compose                                              |
+| [docs/configs.md](docs/configs.md)                 | Every Config, and the features each Tier turns on                           |
 | [docs/tools.md](docs/tools.md)                     | What each feature installs                                                  |
 | [docs/troubleshooting.md](docs/troubleshooting.md) | Common first-boot failures                                                  |
 | [templates/default/](templates/default/)           | What `nix flake init -t` scaffolds: a flake, a Config module, sops examples |
