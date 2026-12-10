@@ -58,6 +58,13 @@ let
   };
   off = disabledHome.sops;
 
+  # A secret declared straight on sops-nix, outside the feature.
+  rawSopsHome = evalHome "secrets-raw-sops-check" {
+    sops.defaultSopsFile = fixtureFile;
+    sops.age.keyFile = "${homeDir}/.config/sops/age/keys.txt";
+    sops.secrets.GITHUB_PERSONAL_ACCESS_TOKEN = { };
+  };
+
   # Enabled without a file: the one misconfiguration, reported by assertion.
   # Home Manager throws failed assertions on any read of the config, and a
   # throw's message cannot be inspected, so the enabled-with-file case beside
@@ -137,6 +144,18 @@ in
     systemd-activation-uses-systemctl = hasSubstr "systemctl" systemd.home.activation.sops-nix.data;
     systemd-reload-is-set = systemd.home.activation.reloadSystemd.data != "";
     systemd-mount-point = systemd.sops.defaultSecretsMountPoint == "%r/secrets.d";
+  };
+
+  # The doctor defaults a token's file to the secret of that name declared
+  # through the feature, and only while the feature is enabled.
+  secrets-doctor-token-file = mkEvalCheck "secrets-doctor-token-file" {
+    follows-declared-secret =
+      onHome.atelier.doctor.online.github.tokenFile
+      == onHome.atelier.features.secrets.secrets.GITHUB_PERSONAL_ACCESS_TOKEN.path;
+    unset-for-undeclared-secret = onHome.atelier.doctor.online.jira.tokenFile == null;
+    unset-when-disabled-with-file-and-secret =
+      disabledHome.atelier.doctor.online.github.tokenFile == null;
+    unset-for-raw-sops-secret = rawSopsHome.atelier.doctor.online.github.tokenFile == null;
   };
 
   sops-install-secrets = mkEvalCheck "sops-install-secrets-eval" {
