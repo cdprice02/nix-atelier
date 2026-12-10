@@ -1,5 +1,5 @@
 # Fixture for composition.nix's private-module test: stands in for a real
-# private module (see templates/default/machines/work.nix for the shape
+# private module (see templates/default/configs/work.nix for the shape
 # this mirrors), so the test exercises the actual force-override mechanism
 # private modules rely on rather than a synthetic shortcut. Lives inside the
 # repo's own tree (not a real "private" path) purely because a test fixture

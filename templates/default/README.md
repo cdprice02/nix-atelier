@@ -3,16 +3,16 @@
 Scaffolded by `nix flake init -t github:cdprice02/nix-atelier`.
 
 ```text
-flake.nix              # atelier.identity + one entry per machine
-machines/work.nix      # settings only the `work` machine gets
-secrets/*.yaml.example # the shape of a machine's sops secrets file
+flake.nix              # atelier.identity + one entry per Config
+configs/work.nix       # settings only the `work` Config gets
+secrets/*.yaml.example # the shape of a Host's sops secrets file
 .sops.yaml.example     # who can decrypt them
 ```
 
 ## Next steps
 
 1. Edit `flake.nix`: fill in your real `atelier.identity`, then keep, rename
-   or delete the example configs. Copy `machines/work.nix` for another machine
+   or delete the example configs. Copy `configs/work.nix` for another Config
    that needs its own settings.
 
 2. `git init && git add -A`: a flake only sees files git tracks.

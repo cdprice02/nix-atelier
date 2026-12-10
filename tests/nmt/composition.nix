@@ -19,7 +19,7 @@
   extra-module-overrides-git-identity = {
     nmt.description = ''
       A Config's own module layers a private module on top of the Config's modules;
-      fixtures/private-identity.nix mirrors templates/default/machines/work.nix's
+      fixtures/private-identity.nix mirrors templates/default/configs/work.nix's
       identity-override shape (lib.mkForce on the identity) to
       prove the mechanism a real private module actually relies on: core/git.nix
       sets the personal identity at a real priority (not mkDefault), so an

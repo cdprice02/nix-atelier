@@ -58,13 +58,13 @@
             ];
           };
 
-          # A second machine with its own features, plus its own settings
-          # from machines/work.nix. Files inside this repo need no --impure;
+          # A second Config with its own features, plus its own settings
+          # from configs/work.nix. Files inside this repo need no --impure;
           # `git add` them, since a flake only sees tracked files.
           home.work = {
             system = "x86_64-linux";
             modules = [
-              ./machines/work.nix
+              ./configs/work.nix
               {
                 home.stateVersion = "26.11";
                 atelier.features.k8s.enable = false;
@@ -80,8 +80,8 @@
             ];
           };
 
-          # A headless machine: the tier is set here, extra packages in its
-          # own machines/<name>.nix.
+          # A headless Config: the tier is set here, extra packages in its
+          # own configs/<name>.nix.
           # home.server = {
           #   system = "aarch64-linux";
           #   modules = [
