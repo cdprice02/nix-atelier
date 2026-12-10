@@ -67,7 +67,7 @@ let
   #  - Everything else here: also something this repo installs, but also
   #    something Home Manager's own internal derivations (fish config
   #    rendering, session-vars generation, gettext-based message
-  #    formatting, mime-database updates in the profile's own activation)
+  #    formatting, mime-database updates in the Config's own activation)
   #    or nixpkgs' own darwin bootstrap (apple-sdk's build needs real jq)
   #    depend on as a genuine build input, independent of anything in this
   #    repo's own modules. Unlike programs.fish's generateCompletions or
@@ -128,7 +128,7 @@ let
 
   # The module that makes a Config build-free: scrubbed pkgs and the switches
   # below. Added to a Config from flakeModules.default, which supplies the
-  # rest of the profile.
+  # rest of the Config.
   scrubModule =
     system:
     let
@@ -157,7 +157,7 @@ let
       # is home-manager's own module code constructing new, genuinely
       # buildable derivations from the package list, which defeats the
       # entire premise of a scrub-based, build-free harness. Off here
-      # only; the real profile still ships real completions.
+      # only; a real Config still ships real completions.
       programs.fish.generateCompletions = false;
       # manual.manpages.enable (on by default) builds an options.json and
       # a full manpage from the whole option tree, using python3 as a
@@ -175,7 +175,7 @@ let
   # home-manager's own tests/default.nix folds its per-module test directories.
   #
   # Each distinct (tier, gui, modules) combination needs its own Config,
-  # since a test asserting on a GUI-only or feature-excluded rendered tree
+  # since a test asserting on a GUI-only or feature-disabled rendered tree
   # cannot share the default full/headless one. `tests` is an already-imported
   # attrset (not a path): callers sometimes merge in a system-conditional
   # subset (darwin's keybindings.toml only applies on darwin systems), which is

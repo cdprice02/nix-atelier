@@ -8,7 +8,7 @@
 #
 # Imported universally alongside the core modules (see lib/builders.nix): the
 # variables and bin dirs are harmless on tiers that don't install the tool, and
-# PATH policy is inherently profile-wide.
+# PATH policy is inherently Config-wide.
 {
   config,
   pkgs,

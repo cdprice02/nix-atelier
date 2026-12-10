@@ -4,7 +4,7 @@ How nix-atelier actually thinks: the quality bar, the compositor model, the
 extension points, and the checks that fail loudly rather than silently
 drifting. This is the single design document; the code and the generated
 references ([options](docs/options.md), [tools](docs/tools.md),
-[profiles](docs/profiles.md)) are the source of truth for everything else, so
+[configs](docs/configs.md)) are the source of truth for everything else, so
 file layouts and option lists are not repeated here.
 
 ## The quality bar
@@ -52,7 +52,8 @@ on, `full` every feature that is not opt-in. A Config's own
 A Config's `gui.enable` adds `gui-linux.nix` or `gui-darwin.nix` based on
 `system`, and defaults to on for darwin entries. This repo's own matrix has
 no `minimal-darwin`, because a headless Mac isn't a real use case this
-framework targets.
+framework targets: a darwin Config with `atelier.gui.enable = false` fails
+evaluation with an assertion.
 
 ## The entry point: `flakeModules.default`
 
@@ -69,7 +70,7 @@ error, not a typo that quietly gets ignored.
 Home and darwin configs are built by handing the Config's module list to
 `home-manager.lib.homeManagerConfiguration` or `nix-darwin.lib.darwinSystem`
 respectively; the nixos kind calls `nixpkgs.lib.nixosSystem` directly. None
-of this repo's own dogfooding matrix (this repo's `flake.nix` builds every
+of this repo's own dogfooding matrix (`parts/configs.nix` builds every
 tier × GUI × architecture combination of its own placeholder identity) is
 imposed on a real consumer; the flake module does no matrix generation.
 You name exactly the configs you want.
@@ -93,7 +94,7 @@ from one table, so a new feature is covered without an edit.
 
 ### Adding a new config
 
-This is entirely a consumer-side concern now, not something you edit in
+This is entirely a consumer-side concern, not something you edit in
 this repo. A real machine's config lives in that machine's own `flake.nix`,
 importing `flakeModules.default` with whatever `atelier.configs.home.<name>` /
 `darwin.<name>` / `nixos.<name>` entries it wants. See
@@ -118,7 +119,7 @@ which is easy to miss. Update both inputs of the pair together (`just update`
 inside this repo takes no input argument, by design, so it can't update
 only half the pair).
 
-**Generated docs drift.** `docs/options.md`, `docs/profiles.md` and
+**Generated docs drift.** `docs/options.md`, `docs/configs.md` and
 `docs/tools.md` are generated; the `docs-drift` check fails when a committed
 copy is stale. A `lib/tool-why.nix` key naming an uninstalled package fails
 evaluation.
@@ -143,9 +144,10 @@ Two kinds, deliberately not one:
 - **API keys and other real secrets** are never committed, not even
   encrypted, unless you opt in. The default path is a hand-maintained
   `~/.config/secrets/env` (gitignored, sourced by every shell; template at
-  `secrets.env.example`). `atelier.features.secrets` is an optional upgrade
-  to sops-nix, and its `file` option is the on/off switch for the whole
-  mechanism, with no separate boolean. It is per machine rather than one
+  `secrets.env.example`). `atelier.features.secrets` is an opt-in upgrade
+  to sops-nix, and its `enable` is the one switch for the whole mechanism:
+  off, any `file` or `secrets` a Config sets are inert; on without a `file`,
+  evaluation fails with an assertion. It is per machine rather than one
   shared file, since the same secret name can carry a different value on a
   work machine than on a personal one. Each secret is `file` (the default,
   not exported) or `export`; the option descriptions in
@@ -176,7 +178,7 @@ that were hard to reverse and had real alternatives have an
 
 - [CONTRIBUTING.md](CONTRIBUTING.md): what kind of change belongs in a PR
   here versus in your own flake.nix, and how to validate one locally
-- [docs/profiles.md](docs/profiles.md): the generated reference for every
+- [docs/configs.md](docs/configs.md): the generated reference for every
   tier/GUI/architecture combination this repo builds of itself
 - [docs/setup/](docs/setup/README.md): first-time setup, per platform
 - [docs/adr/](docs/adr/): decisions that were hard to reverse, with the

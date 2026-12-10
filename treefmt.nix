@@ -1,5 +1,5 @@
-# Config for treefmt-nix (see flake.nix's treefmt-nix input and its
-# formatter/devShells/checks wiring). One config, four tools, shared by
+# Config for treefmt-nix (see parts/formatter.nix and
+# lib/framework.nix for the wiring). One config, shared by
 # `nix fmt`, .pre-commit-config.yaml, and CI.
 _: {
   # Default tree-root detection searches upward for .git/config, which
@@ -73,15 +73,15 @@ _: {
     # diff and matches the prior convention rather than defaulting into
     # mdformat's opinion.
     settings.number = true;
-    # docs/profiles.md, docs/options.md and docs/tools.md are generated
-    # (modules/docs-gen.nix, lib/docs-reference.nix), not hand-written; their canonical formatting is whatever that
+    # docs/configs.md, docs/options.md and docs/tools.md are generated
+    # (lib/docs-configs.nix, lib/docs-reference.nix), not hand-written; their canonical formatting is whatever that
     # generator emits, checked byte-for-byte against the committed file by
-    # flake.nix's own docs-drift check. mdformat-gfm pads GFM table
+    # the docs-drift check (parts/docs.nix). mdformat-gfm pads GFM table
     # columns; the generators' own templates render tight ones. Letting
     # mdformat touch these files would make every `just docs` regeneration
     # immediately drift from what was just committed and fail docs-drift.
     excludes = [
-      "docs/profiles.md"
+      "docs/configs.md"
       "docs/options.md"
       "docs/tools.md"
     ];

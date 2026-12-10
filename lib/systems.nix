@@ -1,6 +1,6 @@
 # Everything about "which pkgs, home-manager and nix-darwin does a system
 # use": one cohesive unit rather than the same bindings spread across
-# flake.nix and lib/builders.nix, which both import this.
+# parts/configs.nix and lib/builders.nix, which both import this.
 {
   nixpkgs,
   home-manager,
@@ -54,11 +54,9 @@ let
 
   pairOk = checkReleasePair "rolling" home-manager nixpkgs;
 
-  # The one, single definition of this repo's homeConfigurations naming
-  # scheme: flake.nix's own matrix construction and docs-gen.nix's
-  # profile table both call this directly now, instead of docs-gen.nix
-  # carrying a second copy reconciled by an eval-time throw. A renamed
-  # scheme cannot make the two disagree; there is only one function.
+  # The one definition of this repo's homeConfigurations naming scheme,
+  # shared by parts/configs.nix's matrix and the generated docs/configs.md
+  # table, so a renamed scheme cannot make the two disagree.
   mkHomeConfigName =
     tierName: gui: arch:
     tierName

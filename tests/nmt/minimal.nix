@@ -10,7 +10,7 @@
     nmt.description = ''
       core (ssh config, git identity) and its secrets/env sourcing
       (also core, not feature-gated) still render under minimal: these
-      come from the profile's always-on module list, never from a tier's
+      come from the always-on module list, never from a tier's
       feature set.
     '';
     nmt.script = ''

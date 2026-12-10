@@ -45,9 +45,10 @@ in
         default =
           let
             name = config.atelier.doctor.online.${service}.tokenVar;
+            secrets = config.atelier.features.secrets;
           in
-          if config.sops.secrets ? ${name} then config.sops.secrets.${name}.path else null;
-        defaultText = lib.literalMD "the path of the sops secret named by `tokenVar` when one is declared, otherwise `null`";
+          if secrets.enable && secrets.secrets ? ${name} then secrets.secrets.${name}.path else null;
+        defaultText = lib.literalMD "the path of the secret named by `tokenVar` in `atelier.features.secrets.secrets` when the feature is enabled and declares one, otherwise `null`";
         description = "File holding the ${service} token. Read before tokenVar, so a secret decrypted to a file needs no exported variable. When neither yields a token the check warns and skips.";
       };
     });

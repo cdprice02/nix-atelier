@@ -14,15 +14,16 @@ body:
       options:
         - macOS (nix-darwin)
         - Linux
+        - NixOS
         - WSL2
     validations:
       required: true
 
   - type: input
-    id: profile
+    id: config
     attributes:
-      label: Profile
-      description: Which profile were you applying? (e.g. `full`, `full-darwin`)
+      label: Config
+      description: Which Config were you applying? (its name under `atelier.configs`, e.g. `full`, `full-darwin`)
       placeholder: full
     validations:
       required: true

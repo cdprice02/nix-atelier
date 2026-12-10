@@ -1,6 +1,6 @@
 # Recipes prefixed with `_` are CI-internal plumbing, hidden from `just
 # --list` by design (just's own private-recipe convention) but still
-# runnable (`just _build-linux personal`) and inspectable (`just --show
+# runnable (`just _build-linux full`) and inspectable (`just --show
 # _build-linux`), not a black box, just not cluttering the everyday list.
 #
 # Relative paths below are bare (`.`, `docs/...`) rather than
@@ -53,7 +53,7 @@ lint:
     nix build .#lint --no-link --keep-going -L
 
 [group('check')]
-[doc('Fast: eval every profile without building')]
+[doc('Fast: eval every Config without building')]
 eval-all:
     #!/usr/bin/env bash
     set -euo pipefail
@@ -73,10 +73,10 @@ eval-all:
         nix eval --raw .#nixosConfigurations."$p".config.system.build.toplevel.drvPath >/dev/null
     done
     total=$(( ${#linux[@]} + ${#darwin[@]} + ${#nixos[@]} ))
-    echo "All $total profiles evaluated cleanly."
+    echo "All $total Configs evaluated cleanly."
 
 # Wraps the run in `nix develop` because the hook set and its tool versions
-# come from the devShell (flake.nix's preCommitFor), which also generates the
+# come from the devShell (lib/framework.nix's preCommitFor), which also generates the
 # .pre-commit-config.yaml that `pre-commit` reads.
 [group('check')]
 [doc('Run every pre-commit hook over all files, inside the devShell')]
@@ -95,18 +95,18 @@ fmt:
     nix fmt
 
 # Every file here is generated: edit the option descriptions, package
-# metadata or modules/docs-gen.nix, never the output.
+# metadata or lib/docs-configs.nix, never the output.
 [group('generate')]
-[doc('Regenerate docs/profiles.md, options.md and tools.md from Nix')]
+[doc('Regenerate docs/configs.md, options.md and tools.md from Nix')]
 docs:
     #!/usr/bin/env bash
     set -euo pipefail
     system="$(nix eval --impure --raw --expr 'builtins.currentSystem')"
-    for name in profiles options tools; do
+    for name in configs options tools; do
         cp "$(nix build .#packages."$system".docs-"$name"-md --no-link --print-out-paths)" docs/"$name".md
         chmod +w docs/"$name".md
     done
-    echo "docs/profiles.md, options.md and tools.md regenerated."
+    echo "docs/configs.md, options.md and tools.md regenerated."
 
 [private]
 _list-linux-profiles:
@@ -121,15 +121,15 @@ _list-nixos-profiles:
     @nix eval --json .#nixosConfigurations --apply builtins.attrNames
 
 [private]
-_build-linux PROFILE:
-    nix build .#homeConfigurations.{{ PROFILE }}.activationPackage
+_build-linux CONFIG:
+    nix build .#homeConfigurations.{{ CONFIG }}.activationPackage
 
 [private]
-_build-darwin PROFILE:
-    nix build .#darwinConfigurations.{{ PROFILE }}.system
+_build-darwin CONFIG:
+    nix build .#darwinConfigurations.{{ CONFIG }}.system
 
 # Build-verified only: system.build.toplevel proves the config
 # evaluates and builds, not that it has run on real hardware.
 [private]
-_build-nixos PROFILE:
-    nix build .#nixosConfigurations.{{ PROFILE }}.config.system.build.toplevel
+_build-nixos CONFIG:
+    nix build .#nixosConfigurations.{{ CONFIG }}.config.system.build.toplevel

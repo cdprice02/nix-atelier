@@ -70,6 +70,7 @@
                 atelier.features.k8s.enable = false;
                 # Secrets: see secrets/work.yaml.example and .sops.yaml.example.
                 # atelier.features.secrets = {
+                #   enable = true;
                 #   file = "${inputs.self}/secrets/work.yaml";
                 #   # mode "file" (default): decrypted to its own file only.
                 #   # mode "export": also exported into every shell.
