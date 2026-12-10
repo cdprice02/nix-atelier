@@ -97,6 +97,7 @@ let
       };
       modules = [
         ../modules/atelier-lib.nix
+        ../system/home-manager.nix
         ../system/darwin.nix
         ../system/darwin-browser.nix
         nixHomebrewModule
@@ -145,6 +146,7 @@ let
       };
       modules = [
         ../modules/atelier-lib.nix
+        ../system/home-manager.nix
         ../system/nixos.nix
         hardwareModule
       ]

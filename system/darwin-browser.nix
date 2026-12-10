@@ -3,13 +3,14 @@
   lib,
   user,
   atelierLib,
+  hmConfig,
   ...
 }:
 let
   # The choice is a per-Config Home Manager option (atelier.gui.defaultBrowser,
   # modules/gui.nix); the system side only applies it, so one setting reaches
   # both halves.
-  chosen = config.home-manager.users.${user.username}.atelier.gui.defaultBrowser;
+  chosen = hmConfig.atelier.gui.defaultBrowser;
   inherit (atelierLib) failures doctorChecks;
 
   # The cask that installs each browser (null for Safari, which ships with
@@ -51,13 +52,11 @@ in
   config = {
     # The doctor lives in the user's Home Manager config, which cannot see
     # this module's handler, so the check is declared here beside it.
-    home-manager.users.${user.username}.atelier.doctor.checks.default-browser =
-      doctorChecks.defaultBrowser
-        {
-          tool = db;
-          inherit handler;
-          inherit browser;
-        };
+    atelier.homeManager.atelier.doctor.checks.default-browser = doctorChecks.defaultBrowser {
+      tool = db;
+      inherit handler;
+      inherit browser;
+    };
 
     homebrew = {
       brews = [ "defaultbrowser" ];

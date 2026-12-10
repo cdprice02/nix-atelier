@@ -86,9 +86,9 @@ let
   # their identities.
   installedPackages =
     let
-      user = builders.mkUser userBase;
       homePkgLists = map (cfg: cfg.config.home.packages) (builtins.attrValues self.homeConfigurations);
-      nestedPkgLists = map (cfg: cfg.config.home-manager.users.${user.username}.home.packages) (
+      # `_module` is stripped from `config` but kept on the evaluation itself.
+      nestedPkgLists = map (cfg: cfg._module.args.hmConfig.home.packages) (
         builtins.attrValues self.darwinConfigurations ++ builtins.attrValues self.nixosConfigurations
       );
     in
