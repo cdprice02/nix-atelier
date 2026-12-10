@@ -4,6 +4,7 @@
 {
   self,
   inputs,
+  lib,
   mkEvalCheck,
   testIdentity,
   nixosHardwareStub,
@@ -67,5 +68,13 @@ in
     git-name-overridden = (gitUser.name or null) == "Your Work Name";
     git-email-overridden = (gitUser.email or null) == "you@work.example.com";
     feature-disabled-in-module = !work.atelier.features.k8s.enable;
+  };
+
+  # The framework's own eval-all recipe runs the script the template ships,
+  # so the consumer's copy is exercised here and cannot drift.
+  template-eval-script = mkEvalCheck "template-eval-script" {
+    framework-recipe-runs-it = lib.hasInfix "templates/default/scripts/eval-configs.sh" (
+      builtins.readFile ../justfile
+    );
   };
 }

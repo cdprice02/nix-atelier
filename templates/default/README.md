@@ -49,11 +49,11 @@ Optional: without them, nix-atelier reads `~/.config/secrets/env` instead.
   declares `atelier.identity`, `atelier.sharedModules`,
   `atelier.sharedSystemModules` and every field of
   `atelier.configs.home`/`.darwin`/`.nixos`.
-- [`modules/features/`](https://github.com/cdprice02/nix-atelier/tree/main/modules/features)
-  lists every feature; turn one on or off with
-  `atelier.features.<name>.enable` in a Config's `modules`.
-- [`modules/machine.nix`](https://github.com/cdprice02/nix-atelier/blob/main/modules/machine.nix)
-  documents the per-machine `atelier.*` options: set any of them in a
-  Config's `modules`.
+- [`docs/options.md`](https://github.com/cdprice02/nix-atelier/blob/main/docs/options.md)
+  lists every `atelier.*` option, including
+  `atelier.features.<name>.enable` to turn a feature on or off in a Config's
+  `modules`.
+- [`docs/tools.md`](https://github.com/cdprice02/nix-atelier/blob/main/docs/tools.md)
+  lists what the features install.
 - [`docs/setup/`](https://github.com/cdprice02/nix-atelier/blob/main/docs/setup/README.md)
   covers installing Nix and per-platform setup.

@@ -39,8 +39,8 @@
 
         # One entry per machine, named however you like: the name is what you
         # switch to (`nh home switch -c full .`). Delete the ones you don't
-        # need. Every `atelier.*` option, and the feature list, is declared in
-        # nix-atelier's modules/ directory.
+        # need. Every `atelier.*` option is listed in docs/options.md and every
+        # feature's tools in docs/tools.md, in the nix-atelier repository.
         #
         # stateVersion is yours to set per Config, to the release the machine
         # was first switched on, and it is not a version pin: never bump it
