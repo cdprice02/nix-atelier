@@ -100,9 +100,13 @@ ______________________________________________________________________
 - Update docs if the change affects setup, option behaviour, or module composition; generated references come from `just docs`, never by hand
 - Add an ADR in `docs/adr/` only for a decision that is hard to reverse, surprising without context, and chosen over real alternatives
 
-______________________________________________________________________
+## Reporting issues
 
-## Releases and versioning
+For framework bugs or feature ideas, open an issue using the appropriate template. Personal config questions are better suited for a fork or a Nix community forum like [discourse.nixos.org](https://discourse.nixos.org).
+
+## Maintainers
+
+### Releases and versioning
 
 A release marks a meaningful milestone, not a schedule: there's no fixed
 cadence, and not every merged PR needs one. When a tag goes out, the GitHub
@@ -122,11 +126,7 @@ since that contract is the thing consumers actually depend on:
   feature added to `full`).
 - **Patch**: a fix that doesn't change the schema at all.
 
-Earlier version bumps predate this policy and don't strictly follow it.
-
-______________________________________________________________________
-
-## Repository secrets
+### Repository secrets
 
 Only one, and only for the weekly `flake.lock` automation:
 
@@ -143,7 +143,3 @@ with no checks, that is why, and it needs a push or a close/reopen before it is
 safe to merge.
 
 Nothing else in CI needs a secret; `GITHUB_TOKEN` covers the rest.
-
-## Reporting issues
-
-For framework bugs or feature ideas, open an issue using the appropriate template. Personal config questions are better suited for a fork or a Nix community forum like [discourse.nixos.org](https://discourse.nixos.org).
