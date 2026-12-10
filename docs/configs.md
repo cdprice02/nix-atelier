@@ -89,8 +89,8 @@ Darwin always includes GUI (`gui-darwin.nix`) and is always the `full` tier.
 |--------|---------|
 | `full-darwin` | macOS (Apple Silicon) |
 
-Apple Silicon only: Intel Macs are not supported from v5, and stay on
-v4.6.0.
+Apple Silicon only. An Intel Mac is not supported; see
+[ADR 0003](adr/0003-intel-macs-are-dropped.md) for what to do instead.
 
 These are this repo's own configs (placeholder identity, not meant to
 be switched to directly, same as the home ones above). `darwin-rebuild`
