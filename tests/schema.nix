@@ -74,9 +74,16 @@ let
       ];
     };
     configs.darwin.without-system.system = "aarch64-darwin";
+    configs.darwin.no-claude = {
+      system = "aarch64-darwin";
+      modules = [ { atelier.features.claude.enable = false; } ];
+    };
   };
   withSystem = systemFixture.darwinConfigurations.with-system.config;
   withoutSystem = systemFixture.darwinConfigurations.without-system.config;
+  noClaude = systemFixture.darwinConfigurations.no-claude.config;
+  hasTimeoutShim = cfg: builtins.any (p: (p.name or "") == "timeout") cfg.environment.systemPackages;
+  brewNames = cfg: map (b: b.name) cfg.homebrew.brews;
   caskNames = cfg: map (c: c.name) cfg.homebrew.casks;
 in
 {
@@ -139,7 +146,10 @@ in
   # adds to the framework's brews and defaults rather than replacing them.
   config-darwin-system = mkEvalCheck "config-darwin-system" {
     cask-added = builtins.elem "firefox" (caskNames withSystem);
-    brews-kept = builtins.elem "coreutils" (map (b: b.name) withSystem.homebrew.brews);
+    claude-brings-coreutils = builtins.elem "coreutils" (brewNames withSystem);
+    claude-brings-the-timeout-shim = hasTimeoutShim withSystem;
+    no-claude-no-coreutils = !(builtins.elem "coreutils" (brewNames noClaude));
+    no-claude-no-timeout-shim = !(hasTimeoutShim noClaude);
     framework-default-kept = withSystem.system.defaults.trackpad.Clicking;
     default-overridden = withSystem.system.defaults.dock.tilesize == 64;
     host-name-set = withSystem.networking.hostName == "consumer-host";
