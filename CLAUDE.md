@@ -74,8 +74,7 @@ Claude Code, Neovim and gitalias configs are pinned non-flake inputs, linked rea
   .github/actions/
     setup-nix/                 # Composite action: Nix install + per-job store cache (callers check out first)
   .github/workflows/
-    check.yml                  # get-profiles, flake-check matrix (incl. formatting), eval-all, build matrices, ci-ok (the only required check)
-    bootstrap-smoke-test.yml   # Documented bootstrap (template scaffold), from scratch, in a container
+    check.yml                  # get-profiles, flake-check matrix (incl. formatting), eval-all, build matrices, first-switch, ci-ok (the only required check)
     security.yml               # gitleaks
     update-flake-lock.yml      # Weekly atomic `just update` PR
 ```
