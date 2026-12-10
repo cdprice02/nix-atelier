@@ -33,7 +33,7 @@ A Config sets `atelier.tier` to `minimal` (core only) or `full` (every
 feature that is not opt-in), then turns single features on or off with
 `atelier.features.<name>.enable`. [docs/options.md](docs/options.md) lists
 every `atelier.*` option, [docs/tools.md](docs/tools.md) what each feature
-installs, and [docs/profiles.md](docs/profiles.md) how the tiers compose.
+installs, and [docs/configs.md](docs/configs.md) how the tiers compose.
 macOS configs are Apple Silicon only.
 
 ## FAQ
@@ -61,7 +61,7 @@ It does, for Claude Code specifically (and anything you declare via `atelier.nat
 | [CHANGELOG.md](CHANGELOG.md)                       | One line per release, linking its full notes                                 |
 | [docs/setup/](docs/setup/README.md)                | First-time setup, per platform                                               |
 | [docs/options.md](docs/options.md)                 | Every `atelier.*` option, generated from the code                            |
-| [docs/profiles.md](docs/profiles.md)               | How tiers and features compose                                               |
+| [docs/configs.md](docs/configs.md)                 | How tiers and features compose                                               |
 | [docs/tools.md](docs/tools.md)                     | What each feature installs                                                   |
 | [docs/troubleshooting.md](docs/troubleshooting.md) | Common first-boot failures                                                   |
 | [templates/default/](templates/default/)           | What `nix flake init -t` scaffolds: a flake, a machine module, sops examples |

@@ -41,7 +41,7 @@ Before opening a PR, run:
 
 ```sh
 just check      # nix flake check for this system, plus the .#lint package
-just docs       # regenerate docs/options.md, tools.md and profiles.md
+just docs       # regenerate docs/options.md, tools.md and configs.md
 nix fmt         # auto-fixes: nixfmt, statix, deadnix, mdformat
 ```
 

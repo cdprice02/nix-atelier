@@ -4,7 +4,7 @@ How nix-atelier actually thinks: the quality bar, the compositor model, the
 extension points, and the checks that fail loudly rather than silently
 drifting. This is the single design document; the code and the generated
 references ([options](docs/options.md), [tools](docs/tools.md),
-[profiles](docs/profiles.md)) are the source of truth for everything else, so
+[configs](docs/configs.md)) are the source of truth for everything else, so
 file layouts and option lists are not repeated here.
 
 ## The quality bar
@@ -118,7 +118,7 @@ which is easy to miss. Update both inputs of the pair together (`just update`
 inside this repo takes no input argument, by design, so it can't update
 only half the pair).
 
-**Generated docs drift.** `docs/options.md`, `docs/profiles.md` and
+**Generated docs drift.** `docs/options.md`, `docs/configs.md` and
 `docs/tools.md` are generated; the `docs-drift` check fails when a committed
 copy is stale. A `lib/tool-why.nix` key naming an uninstalled package fails
 evaluation.
@@ -176,7 +176,7 @@ that were hard to reverse and had real alternatives have an
 
 - [CONTRIBUTING.md](CONTRIBUTING.md): what kind of change belongs in a PR
   here versus in your own flake.nix, and how to validate one locally
-- [docs/profiles.md](docs/profiles.md): the generated reference for every
+- [docs/configs.md](docs/configs.md): the generated reference for every
   tier/GUI/architecture combination this repo builds of itself
 - [docs/setup/](docs/setup/README.md): first-time setup, per platform
 - [docs/adr/](docs/adr/): decisions that were hard to reverse, with the

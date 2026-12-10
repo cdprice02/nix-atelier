@@ -21,7 +21,7 @@ let
     }).options;
 
   docsGenerated =
-    (import ../modules/docs-gen.nix {
+    (import ../lib/docs-configs.nix {
       inherit lib;
       inherit (systemsLib) mkHomeConfigName;
       linuxArches = systemsLib.linuxSystems;
@@ -50,7 +50,7 @@ let
   };
 
   generated = {
-    "profiles.md" = docsGenerated.profilesMd;
+    "configs.md" = docsGenerated.configsMd;
     "options.md" = optionsMd;
     "tools.md" = toolsMd;
   };
@@ -66,7 +66,7 @@ in
       # writeText needs a builder matching the system, so these cover every
       # system and `just docs` builds natively wherever it runs.
       packages = {
-        docs-profiles-md = files."profiles.md";
+        docs-configs-md = files."configs.md";
         docs-options-md = files."options.md";
         docs-tools-md = files."tools.md";
       };

@@ -1,8 +1,8 @@
-# Profiles
+# Configs
 
-## Choosing a profile
+## Choosing a Config
 
-Every profile is `tier` (`minimal` or `full`) crossed with `gui` (on or
+Every Config here is a `tier` (`minimal` or `full`) crossed with `gui` (on or
 off) crossed with CPU architecture. There's no third axis to reason
 about, and nothing to configure beyond that: `full` is every feature this
 repo has, `minimal` is none of them.
@@ -21,7 +21,7 @@ Darwin, and there is no `minimal` Mac config.
 
 ---
 
-Profiles are composed from three axes by `lib/builders.nix`. You
+A Config is composed from three axes by `lib/builders.nix`. You
 never manually list modules.
 
 ```text
@@ -38,29 +38,28 @@ feature: see `templates/default/flake.nix`.
 
 ## Module composition
 
-Hand-maintained, not generated (below the per-profile tables).
+Hand-maintained, not generated (below the per-Config tables).
 
 | Module | Included when |
 |--------|--------------|
-| `core/*.nix` | always |
-| `env.nix` | always |
+| `core/*.nix`, `env.nix`, `machine.nix`, `dotfiles.nix`, `doctor.nix` | always |
 | every `features/*.nix` | tier = full (unless opt-in), or `atelier.features.<name>.enable = true` |
 | the Config's own `modules` | always (private, machine-specific modules) |
 | `gui.nix` | Shared GUI settings and the `atelier.gui.defaultBrowser` option; imported by both files below |
 | `gui-linux.nix` | gui = true, Linux |
 | `gui-darwin.nix` | gui = true, Darwin (always on macOS) |
 
-`minimal` gets only `core` + `env`: no shell comfort tools, no language
+`minimal` gets only the always-on modules above: no shell comfort tools, no language
 toolchains, no tmux. It keeps `jq`/`wget`/`git-lfs`/`rsync`/`tree`/`ncdu`/`htop`
 in `core` itself: bootstrap/scripting/ops utilities, not comfort tools, so
 "minimal" means lean rather than feature-free.
 
 ## homeConfigurations (Linux / WSL2)
 
-Each profile is built for both `x86_64-linux` and `aarch64-linux`. The `aarch64` variant has a `-aarch64` suffix.
+Each Config is built for both `x86_64-linux` and `aarch64-linux`. The `aarch64` variant has a `-aarch64` suffix.
 
-| Profile | Modules | Use for |
-|---------|---------|---------|
+| Config | Modules | Use for |
+|--------|---------|---------|
 | `minimal` | core only | Bootstrap or low-resource machine |
 | `minimal-aarch64` | core only | Bootstrap or low-resource machine |
 | `minimal-gui` | core only + gui-linux | Minimal desktop Linux |
@@ -86,8 +85,8 @@ nh home switch -c <name> .
 
 Darwin always includes GUI (`gui-darwin.nix`) and is always the `full` tier.
 
-| Profile | Use for |
-|---------|---------|
+| Config | Use for |
+|--------|---------|
 | `full-darwin` | macOS (Apple Silicon) |
 
 Apple Silicon only: Intel Macs are not supported from v5, and stay on
