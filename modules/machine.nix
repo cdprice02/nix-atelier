@@ -4,7 +4,7 @@
 # not disable the mechanism for someone using it for something unrelated to
 # Claude. Feature-owned options live under atelier.features.<name>.
 #
-# mkConfigs callers set these through a config's own extraConfig.
+# A Config sets these through its own `modules`.
 {
   config,
   lib,

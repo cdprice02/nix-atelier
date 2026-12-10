@@ -1,10 +1,7 @@
 # templates/default/flake.nix, called directly the way a consumer's flake
 # would call it (nix-atelier = self stands in for the flake input), so a
-# stale option name fails here without a `nix flake init` round trip. The
-# template goes through flakeModules.default only: evaluating it needs no
-# mkConfigs.
+# stale option name fails here without a `nix flake init` round trip.
 {
-  lib,
   self,
   inputs,
   mkEvalCheck,
@@ -52,8 +49,6 @@ in
         "work"
       ]
       && builtins.attrNames outputs.darwinConfigurations == [ "laptop" ];
-    uses-flake-module-only =
-      !lib.hasInfix "mkConfigs" (builtins.readFile ../templates/default/flake.nix);
   };
 
   template-state-version = mkEvalCheck "template-state-version" {

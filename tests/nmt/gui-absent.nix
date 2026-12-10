@@ -1,7 +1,7 @@
 # Negative half of the GUI/headless pair: the harness's default
-# instance is withGui = false, so this runs for free against the existing
+# instance is gui = false, so this runs for free against the existing
 # baseline fixture. The positive half (alacritty present on a GUI build) is
-# in gui.nix, which needs its own withGui = true nmt instance; see
+# in gui.nix, which needs its own gui = true nmt instance; see
 # flake.nix's nmt-gui-* checks.
 {
   headless-has-no-alacritty = {

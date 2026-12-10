@@ -159,7 +159,7 @@ The machine is then half-applied: `/nix/var/nix/profiles/system` has advanced bu
 
 **Cause:** Homebrew 7.0 removed `brew bundle --cleanup`. An older nix-darwin compiles `homebrew.onActivation.cleanup = "uninstall"` or `"zap"` down to that switch. Current nix-darwin passes `--force-cleanup` instead, so an up-to-date nix-atelier (which pins both) does not hit this.
 
-**Fix:** run `just update` (or update your flake's `nix-atelier` input) so nix-darwin is current, then rerun `nh darwin switch -H <name> .`. Pinning an old nix-darwin in your own flake brings the error back; as a stopgap set `homebrew.onActivation.cleanup = "none"` in `systemConfig`, which leaves removed casks installed.
+**Fix:** run `just update` (or update your flake's `nix-atelier` input) so nix-darwin is current, then rerun `nh darwin switch -H <name> .`. Pinning an old nix-darwin in your own flake brings the error back; as a stopgap set `homebrew.onActivation.cleanup = "none"` in the Config's `systemModules`, which leaves removed casks installed.
 
 ______________________________________________________________________
 

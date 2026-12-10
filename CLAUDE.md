@@ -4,9 +4,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What This Repo Is
 
-A Nix framework, consumed rather than forked. `lib.mkConfigs` (`lib/mkConfigs.nix`) is the entry point: a consumer's own flake.nix pins this repo as a flake input and calls it with their identity and the configs they want. Nix is the only path; there are no fallback scripts. Supports macOS (nix-darwin, Apple Silicon), any Linux/WSL2 via standalone Home Manager, and NixOS (build-verified only: no real hardware in this loop, see `system/nixos.nix` and `tests/fixtures/nixos-hardware-stub.nix`).
+A Nix framework, consumed rather than forked. `flakeModules.default` (`lib/flake-module.nix`) is the only entry point: a consumer's own flake.nix pins this repo as a flake input, imports it and sets their identity and the configs they want. Nix is the only path; there are no fallback scripts. Supports macOS (nix-darwin, Apple Silicon), any Linux/WSL2 via standalone Home Manager, and NixOS (build-verified only: no real hardware in this loop, see `system/nixos.nix` and `tests/fixtures/nixos-hardware-stub.nix`).
 
-This repo's own `flake.nix` is the first real caller of `lib.mkConfigs`, using a placeholder identity (not meant to be switched to on a real machine) to prove the entry point works standalone rather than as a special-cased internal path.
+This repo's own `flake.nix` is the first real consumer of `flakeModules.default`, using a placeholder identity (not meant to be switched to on a real machine) to prove the entry point works standalone rather than as a special-cased internal path.
 
 Claude Code, Neovim and gitalias configs are pinned non-flake inputs, linked read-only from the Nix store through `atelier.dotfiles.<name>` (`modules/dotfiles.nix`): a fresh Config needs no clone and no key. Set an entry's `source` to a local clone to edit it live; a fork swaps an input with `follows`.
 
@@ -14,7 +14,7 @@ Claude Code, Neovim and gitalias configs are pinned non-flake inputs, linked rea
 
 ```text
   flake.nix                    # Inputs, then flake-parts mkFlake over parts/*.nix
-  parts/                       # configs.nix (flakeModules.default, lib.mkConfigs, template, this repo's own Configs), checks.nix, docs.nix, formatter.nix
+  parts/                       # configs.nix (flakeModules.default, template, this repo's own Configs), checks.nix, docs.nix, formatter.nix
   flake.lock
   justfile                     # Task runner, the sole interface (`just --list`)
   .sops.yaml                   # Placeholder-recipient example; real one lives in your private repo
@@ -22,7 +22,7 @@ Claude Code, Neovim and gitalias configs are pinned non-flake inputs, linked rea
   secrets.env.example          # Template for the manual ~/.config/secrets/env
   treefmt.nix                  # nix fmt / CI formatting config: nixfmt, statix, deadnix, mdformat
   lib/
-    mkConfigs.nix               # lib.mkConfigs: typed schema (lib.evalModules); also the per-kind builders both entry points share
+    builders.nix                # Per-kind builders (home, darwin, nixos) and the profile module list
     flake-module.nix            # flakeModules.default: atelier.identity, atelier.configs.{home,darwin,nixos}.<name>, shared module lists
     framework.nix               # Bindings shared by the parts and the flake module, built from the inputs
     systems.nix                 # The resolved pkgs/home-manager/nix-darwin
@@ -36,7 +36,6 @@ Claude Code, Neovim and gitalias configs are pinned non-flake inputs, linked rea
     atelier.nix                 # atelier.tier and atelier.gui.enable: the selectors features read
     docs-gen.nix                # Generates docs/profiles.md
     lib/
-      hm-compat.nix              # Option-name helpers for renamed home-manager options
       native-installer.nix       # Shared curl-piped-installer runner, used by claude.nix and machine.nix
     features/
       shell-tools.nix          # fonts, zoxide/fzf/direnv, ripgrep/bat/eza/hyperfine/etc.
@@ -60,7 +59,7 @@ Claude Code, Neovim and gitalias configs are pinned non-flake inputs, linked rea
   pkgs/                        # Derivations nixpkgs lacks or that need a pin: bitwarden-cli-darwin.nix
   system/
     darwin.nix                 # macOS system settings + Homebrew
-    nixos.nix                  # NixOS system settings; referenced by lib/mkConfigs.nix's nixos kind
+    nixos.nix                  # NixOS system settings; referenced by lib/builders.nix's nixos builder
   docs/                        # profiles.md, options.md and tools.md are GENERATED; edit their generators
     bootstrap.md               # First-time setup per target
     profiles.md                # Profile reference (generated)
@@ -112,16 +111,21 @@ A real machine's config lives in its own flake.nix, not in this repo:
 ```nix
 {
   inputs.nix-atelier.url = "github:cdprice02/nix-atelier";
-  outputs = { nix-atelier, ... }:
-    nix-atelier.lib.mkConfigs {
-      identity = { username; name; email; github.user; };
-      configs.home.full = { tier = "full"; system = "x86_64-linux"; };
-      # configs.darwin.<name> / configs.nixos.<name> also available.
+  inputs.flake-parts.follows = "nix-atelier/flake-parts";
+  outputs = inputs@{ flake-parts, nix-atelier, ... }:
+    flake-parts.lib.mkFlake { inherit inputs; } {
+      imports = [ nix-atelier.flakeModules.default ];
+      systems = [ "x86_64-linux" ];
+      atelier = {
+        identity = { username = "..."; name = "..."; email = "..."; github.user = "..."; };
+        configs.home.full = { system = "x86_64-linux"; modules = [ { home.stateVersion = "26.11"; } ]; };
+        # configs.darwin.<name> / configs.nixos.<name> also available.
+      };
     };
 }
 ```
 
-`nix flake init -t github:cdprice02/nix-atelier` scaffolds exactly this (`templates/default/flake.nix`). `lib/mkConfigs.nix`'s schema (`lib.evalModules`, so a misspelled field is a real error, not a silent no-op) documents every field `configs.home`/`.darwin`/`.nixos` accepts. Machine-level integration that isn't part of the schema is set per-config via `extraConfig`: native installers via the `atelier.*` options `modules/machine.nix` declares, and feature options (AWS profile, sops secrets) via `atelier.features.<name>.*`.
+`nix flake init -t github:cdprice02/nix-atelier` scaffolds exactly this (`templates/default/flake.nix`). `lib/flake-module.nix`'s option declarations (a misspelled field is a real error, not a silent no-op) document every field `atelier.configs.home`/`.darwin`/`.nixos` accepts. Everything else is set in a Config's `modules`: native installers via the `atelier.*` options `modules/machine.nix` declares, and feature options (AWS profile, sops secrets) via `atelier.features.<name>.*`.
 
 ## Architecture
 
@@ -149,21 +153,18 @@ Intel Macs are not supported from v5; see
 
 Outputs:
 
-- `lib.mkConfigs`: the consumable entry point (see "Consuming this framework" above)
-- `homeConfigurations`/`darwinConfigurations`/`nixosConfigurations`: this repo's own placeholder-identity configs, built through `lib.mkConfigs` the same way any consumer's would be. Not meant to be switched to on a real machine.
+- `flakeModules.default`: the consumable entry point (see "Consuming this framework" above)
+- `homeConfigurations`/`darwinConfigurations`/`nixosConfigurations`: this repo's own placeholder-identity configs, built through `flakeModules.default` the same way any consumer's would be. Not meant to be switched to on a real machine.
 
-### `lib/mkConfigs.nix`
+### `lib/flake-module.nix` and `lib/builders.nix`
 
-`{ identity; configs; features; }` -> `{ homeConfigurations; darwinConfigurations; nixosConfigurations; }`. `configs` splits by kind (`configs.home`/`.darwin`/`.nixos`) rather than one attrset with a `kind` field, so a field belonging to one kind can't leak into another. Home and darwin kinds reuse `mkProfile` (below) unchanged; the nixos kind uses `nixpkgs.lib.nixosSystem` directly, no new flake input. Deliberately does no matrix generation (tier x gui x arch and similar): that's this repo's own convenience for dogfooding every combination, done in `flake.nix` before calling `mkConfigs`, not something the function imposes on every consumer.
+`flake-module.nix` declares `atelier.identity`, `atelier.configs.{home,darwin,nixos}.<name>` and the shared module lists, and maps each entry through `builders.nix` into `homeConfigurations`/`darwinConfigurations`/`nixosConfigurations`. `configs` splits by kind rather than one attrset with a `kind` field, so a field belonging to one kind can't leak into another. Home and darwin kinds share one profile module list; the nixos kind uses `nixpkgs.lib.nixosSystem` directly, no new flake input. No matrix generation (tier x gui x arch and similar): that's this repo's own convenience for dogfooding every combination, done in `parts/configs.nix`.
 
-### Profile compositor
+### Profile module list
 
-`mkProfile { tier, withGui, system, userData }` produces the module list for a profile:
+`profileModules` in `lib/builders.nix` produces the module list for a Config from its system and `atelier.gui.enable`. `atelier.tier` (`minimal` | `full`, derived from the declarations in `modules/features/`: `minimal` none, `full` every feature that is not opt-in) only sets each `atelier.features.<name>.enable` default, so a new feature joins `full` automatically with no list to maintain.
 
-- `tier`: `minimal` | `full`, derived from the declarations in `modules/features/` (`lib/features.nix`: `minimal` none, `full` every feature that is not opt-in), so a new feature joins `full` automatically with no list to maintain; `atelier.tier` only sets each `atelier.features.<name>.enable` default
-- `withGui`: bool, auto-selects `gui-linux.nix` or `gui-darwin.nix`
-
-Every profile starts with `core/*.nix` + `env.nix` + `machine.nix` + caret (all always-on), then every feature declaration (each gated by its own enable; `userData.extraFeatures`/`features.extra` in a mkConfigs call set enables true and `excludeFeatures`/`features.exclude` set them false), then any `extraModulePaths`/`features.extraModulePaths` entries (private, machine-specific modules outside this repo, imported by absolute path), then GUI. `homeConfigurations`/`darwinConfigurations` names for this repo's own configs are generated from tier × gui × arch in `flake.nix`, not hand-listed.
+Every profile starts with `core/*.nix` + `env.nix` + `machine.nix` + caret (all always-on), then every feature declaration (each gated by its own enable), then GUI (`gui-linux.nix` or `gui-darwin.nix`, chosen by system). A Config's own `modules` follow. `homeConfigurations`/`darwinConfigurations` names for this repo's own configs are generated from tier × gui × arch in `parts/configs.nix`, not hand-listed.
 
 ### Secrets
 
@@ -180,7 +181,7 @@ Binary managed by Nix. Extensions and settings via GitHub Settings Sync; nothing
 
 `programs.ssh` in `modules/core/ssh.nix` generates `~/.ssh/config`. Key name derived from email prefix (part of `identity`). Key generated on first activation if missing.
 
-`modules/core/ssh.nix` also sets `includes = ["~/.ssh/config.d/*"]` unconditionally, so machine-specific SSH stubs (a work VPN jump host, a private GitLab instance) are unmanaged files dropped there by hand or by an `extraModulePaths` module, never a tracked file in this repo.
+`modules/core/ssh.nix` also sets `includes = ["~/.ssh/config.d/*"]` unconditionally, so machine-specific SSH stubs (a work VPN jump host, a private GitLab instance) are unmanaged files dropped there by hand or by a Config's own module, never a tracked file in this repo.
 
 ### CA bundle env vars (Linux/WSL2 only)
 

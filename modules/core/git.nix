@@ -1,14 +1,11 @@
 {
   config,
-  options,
   lib,
   user,
   dotfileInputs,
   ...
 }:
 let
-  compat = import ../lib/hm-compat.nix { inherit lib options; };
-
   # Commits use the GitHub noreply address so the real email never enters
   # public commit history: this repo, and any fork of it, is public.
   # GitHub attributes commits from either noreply form to the account, so
@@ -30,70 +27,66 @@ in
     target = lib.mkDefault ".config/git/gitalias";
   };
 
-  # lib.mkMerge, not `//`: the compat helpers below return *nested* fragments
-  # (programs.git.settings.user, programs.git.delta) that overlap each other's
-  # parent attributes. `//` is a shallow merge, so it would silently drop the
-  # losing side of any such overlap rather than combining them. mkMerge defers
-  # to the module system's own recursive merge, which also keeps mkForce
-  # priorities working (a private extraModulePaths module can override this
-  # identity that way, via hm-compat's gitIdentity `force` option).
-  programs = lib.mkMerge [
-    {
-      git = lib.mkMerge [
-        {
-          enable = true;
+  programs = {
+    git = {
+      enable = true;
 
-          includes = [
-            # Through the dotfile's link, so pointing its source at a local
-            # clone changes what git reads. A string git reads at its own
-            # runtime, never dereferenced by Nix.
-            { path = "${config.home.homeDirectory}/${config.atelier.dotfiles.gitalias.target}/gitalias.txt"; }
-          ];
+      includes = [
+        # Through the dotfile's link, so pointing its source at a local
+        # clone changes what git reads. A string git reads at its own
+        # runtime, never dereferenced by Nix.
+        { path = "${config.home.homeDirectory}/${config.atelier.dotfiles.gitalias.target}/gitalias.txt"; }
+      ];
 
-          ignores = [
-            ".DS_Store"
-            ".AppleDouble"
-            ".LSOverride"
-            ".env"
-            ".env.local"
-            "*.env"
-            ".env.*"
-            ".config/secrets/"
-            "*.pyc"
-            "__pycache__/"
-            ".venv/"
-            ".ipynb_checkpoints/"
-            ".direnv/"
-            "node_modules/"
-            ".idea/"
-            ".vscode/"
-            "*.swp"
-            "*.swo"
-            "target/"
-          ];
-        }
-        (compat.gitIdentity {
+      ignores = [
+        ".DS_Store"
+        ".AppleDouble"
+        ".LSOverride"
+        ".env"
+        ".env.local"
+        "*.env"
+        ".env.*"
+        ".config/secrets/"
+        "*.pyc"
+        "__pycache__/"
+        ".venv/"
+        ".ipynb_checkpoints/"
+        ".direnv/"
+        "node_modules/"
+        ".idea/"
+        ".vscode/"
+        "*.swp"
+        "*.swo"
+        "target/"
+      ];
+
+      # A Config's own module overrides the identity with lib.mkForce: this
+      # sets it at the normal priority, not mkDefault.
+      settings = {
+        user = {
           inherit (user) name;
           email = gitEmail;
-        })
-        (compat.gitConfig {
-          init.defaultBranch = "main";
-          pull.rebase = false;
-          push.default = "simple";
-          push.autoSetupRemote = true;
-          core.autocrlf = "input";
-          # diff.tool and merge.tool are set by gui-darwin/gui-linux (where `code` is available)
-          # credential.helper intentionally absent: set by gui-darwin or gui-linux
-        })
-      ];
-    }
-    # delta's `enable` pulls in the delta package itself and wires it in as git's actual diff pager. Which option
-    # path that lives under moved in HM master: hm-compat picks the right one,
-    # and on the pinned pair it lands under programs.git, which is exactly why
-    # this is a mkMerge element rather than a `//` operand.
-    (compat.deltaConfig {
-      navigate = true;
-      line-numbers = true;
-    })
-  ];
+        };
+        init.defaultBranch = "main";
+        pull.rebase = false;
+        push.default = "simple";
+        push.autoSetupRemote = true;
+        core.autocrlf = "input";
+        # diff.tool and merge.tool are set by gui-darwin/gui-linux (where `code` is available)
+        # credential.helper intentionally absent: set by gui-darwin or gui-linux
+      };
+    };
+
+    # delta's `enable` pulls in the delta package itself; its git wiring is a
+    # separate option, set explicitly because Home Manager otherwise
+    # auto-enables it at a low priority and warns.
+    delta = {
+      enable = true;
+      enableGitIntegration = true;
+      options = {
+        navigate = true;
+        line-numbers = true;
+      };
+    };
+  };
 }

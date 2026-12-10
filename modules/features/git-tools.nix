@@ -3,14 +3,9 @@ mkFeature {
   description = "the GitHub and GitLab CLIs and git helpers";
   home =
     {
-      lib,
       pkgs,
-      options,
       ...
     }:
-    let
-      compat = import ../lib/hm-compat.nix { inherit lib options; };
-    in
     {
       home.packages = with pkgs; [
         gh
@@ -25,7 +20,7 @@ mkFeature {
       # headless dev profiles have no GUI difftool to fall back to at all. This
       # adds an explicit option that works either way without touching either
       # default.
-      programs.git = compat.gitConfig {
+      programs.git.settings = {
         difftool."difftastic".cmd = "difft $LOCAL $REMOTE";
       };
     };

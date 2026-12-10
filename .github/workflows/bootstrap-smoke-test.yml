@@ -195,17 +195,28 @@ jobs:
           cat > flake.nix <<'EOF'
           {
             description = "darwin-switch-smoke-test config";
-            inputs.nix-atelier.url = "github:cdprice02/nix-atelier";
+            inputs = {
+              nix-atelier.url = "github:cdprice02/nix-atelier";
+              flake-parts.follows = "nix-atelier/flake-parts";
+            };
             outputs =
-              { nix-atelier, ... }:
-              nix-atelier.lib.mkConfigs {
-                identity = {
-                  username = "CI_USERNAME_PLACEHOLDER";
-                  name = "CI Runner";
-                  email = "ci@example.com";
-                  github.user = "ci";
+              inputs@{ flake-parts, nix-atelier, ... }:
+              flake-parts.lib.mkFlake { inherit inputs; } {
+                imports = [ nix-atelier.flakeModules.default ];
+                systems = [ "aarch64-darwin" ];
+                atelier = {
+                  identity = {
+                    username = "CI_USERNAME_PLACEHOLDER";
+                    name = "CI Runner";
+                    email = "ci@example.com";
+                    github.user = "ci";
+                  };
+                  configs.darwin.full = {
+                    system = "aarch64-darwin";
+                    modules = [ { home.stateVersion = "26.11"; } ];
+                    systemModules = [ { system.stateVersion = 6; } ];
+                  };
                 };
-                configs.darwin.full.system = "aarch64-darwin";
               };
           }
           EOF

@@ -202,13 +202,13 @@ let
       unsupported = [ homeSystem ];
     }).module;
   plantedHome =
-    extraConfig:
+    extraModule:
     (mkFixture {
       configs.home.planted = {
         system = homeSystem;
         modules = [
           { imports = [ planted ]; }
-          extraConfig
+          extraModule
         ];
       };
     }).homeConfigurations.planted.config;

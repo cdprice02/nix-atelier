@@ -16,10 +16,10 @@ let
     }) (mkNmtTests ({ inherit system; } // args)).build;
 in
 instance "nmt" { tests = import ./nmt { inherit system; }; }
-# withGui = true: see gui.nix and its negative counterpart gui-absent.nix,
+# gui = true: see gui.nix and its negative counterpart gui-absent.nix,
 # which runs in the default instance above.
 // instance "nmt-gui" {
-  withGui = true;
+  gui = true;
   tests = import ./nmt/gui.nix { inherit system lib; };
 }
 // instance "nmt-composition" {

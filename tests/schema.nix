@@ -62,7 +62,7 @@ let
   usernameDefault = perConfigUsername.homeConfigurations.default-user.config.home;
   usernameDarwin = perConfigUsername.darwinConfigurations.other-user.config;
 
-  systemConfigs = mkFixture {
+  systemFixture = mkFixture {
     configs.darwin.with-system = {
       system = "aarch64-darwin";
       systemModules = [
@@ -75,8 +75,8 @@ let
     };
     configs.darwin.without-system.system = "aarch64-darwin";
   };
-  withSystem = systemConfigs.darwinConfigurations.with-system.config;
-  withoutSystem = systemConfigs.darwinConfigurations.without-system.config;
+  withSystem = systemFixture.darwinConfigurations.with-system.config;
+  withoutSystem = systemFixture.darwinConfigurations.without-system.config;
   caskNames = cfg: map (c: c.name) cfg.homebrew.casks;
 in
 {

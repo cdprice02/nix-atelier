@@ -36,5 +36,5 @@ exits non-zero if there were any, so a new check is one entry.
 - Jira's expiry comes from the PAT listing, which does not say which entry
   is the token in use, so the soonest expiry is reported; if the listing is
   unavailable only validity is checked.
-- A config that drops a feature (`features.exclude`) drops that feature's
+- A config that drops a feature (`atelier.features.<name>.enable = false`) drops that feature's
   checks from the doctor with it.

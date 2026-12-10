@@ -3,14 +3,14 @@
 [![CI](https://github.com/cdprice02/nix-atelier/actions/workflows/check.yml/badge.svg)](https://github.com/cdprice02/nix-atelier/actions/workflows/check.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-A Nix framework for reproducible dev environments, built on [Home Manager](https://github.com/nix-community/home-manager) and [nix-darwin](https://github.com/nix-darwin/nix-darwin): macOS (Apple Silicon), any Linux/WSL2, and NixOS (build-verified), same modules, one command. Consumed, not forked: pin it as a flake input, call `lib.mkConfigs` with your identity, get a full dev environment on any machine.
+A Nix framework for reproducible dev environments, built on [Home Manager](https://github.com/nix-community/home-manager) and [nix-darwin](https://github.com/nix-darwin/nix-darwin): macOS (Apple Silicon), any Linux/WSL2, and NixOS (build-verified), same modules, one command. Consumed, not forked: pin it as a flake input, import `flakeModules.default` with your identity, get a full dev environment on any machine.
 
 Machine-specific and private data (work identity, real secrets, anything that shouldn't be public) never has to live in this repo, or in a fork of it: it lives in your own flake.nix instead. See [docs/profiles.md](docs/profiles.md) for the profile system, [templates/default/](templates/default/) for the private-data pattern, and [CONTRIBUTING.md](CONTRIBUTING.md) for how to adapt the framework itself.
 
 ## Why this, not something else
 
 - **vs. [nix-starter-configs](https://github.com/Misterio77/nix-starter-configs) or plain dotfiles**: those are templates you copy and make your own; there's no ongoing relationship to the upstream repo once you fork. nix-atelier is a flake input you pin and bump, so framework fixes and new features arrive the way a library dependency update does, not by re-merging a divergent fork.
-- **vs. [snowfall-lib](https://github.com/snowfallorg/lib) or [ez-configs](https://github.com/ehllie/ez-configs)**: both are directory-convention-driven layers on top of [flake-parts](https://flake.parts/), generating your `nixosConfigurations`/`homeConfigurations` from where files sit in your tree. nix-atelier deliberately isn't a flake-parts module (see [Discussion #74](https://github.com/cdprice02/nix-atelier/discussions/74) for the reasoning): `lib.mkConfigs` is one plain, typed function you call explicitly, and it also ships an opinionated, curated feature set (a specific shell/git/language toolchain, already selected and catalogued) rather than being a generic scaffold with no opinion on what you install.
+- **vs. [snowfall-lib](https://github.com/snowfallorg/lib) or [ez-configs](https://github.com/ehllie/ez-configs)**: both are directory-convention-driven layers on top of [flake-parts](https://flake.parts/), generating your `nixosConfigurations`/`homeConfigurations` from where files sit in your tree. nix-atelier is a flake-parts module, but you name each Config explicitly rather than generating them from where files sit, and it also ships an opinionated, curated feature set (a specific shell/git/language toolchain, already selected and catalogued) rather than being a generic scaffold with no opinion on what you install.
 - **vs. hand-rolled dotfiles with no Nix at all**: no reproducibility across machines, no pinned dependency versions, and every "works on my machine" fix has to be re-applied by hand everywhere else.
 
 ## Quick start
@@ -66,8 +66,8 @@ macOS configs are Apple Silicon only; see [docs/profiles.md](docs/profiles.md).
 **Do I need to already know Nix?**
 Some comfort with the language helps for extending the framework (adding a feature, writing a private machine module), but consuming it as-is just means filling in a ~15-line `flake.nix` and running one command. See the Quick start above and [docs/bootstrap.md](docs/bootstrap.md).
 
-**Why not flake-parts?**
-Genuinely considered and declined: see [Discussion #74](https://github.com/cdprice02/nix-atelier/discussions/74). Short version: a plain, typed function (`lib.mkConfigs`) is simpler to understand and debug than a module-system layer on top of one, for the kind of composition this framework needs.
+**Do I need flake-parts?**
+Yes: `flakeModules.default` is the only entry point, and it is a flake-parts module.
 
 **Does it work on an Intel Mac?**
 No, not from v5. Stay on the v4.6.0 tag, the last release that supports it (best-effort, on nixpkgs 25.05, with no nixpkgs security fixes). See [ADR 0003](docs/adr/0003-intel-macs-are-dropped.md).
@@ -76,7 +76,7 @@ No, not from v5. Stay on the v4.6.0 tag, the last release that supports it (best
 Yes, as a third config kind alongside Home Manager and nix-darwin, but build-verified only: there's no real NixOS hardware in this project's own CI loop, so a NixOS config is proven to evaluate and build, not to boot.
 
 **What if I need a tool that isn't in the default feature set?**
-`features.extra`/`features.exclude` add or drop named features per config; `features.extraModulePaths` layers in your own private Home Manager modules entirely outside this repo. See [docs/profiles.md](docs/profiles.md) and [templates/default/](templates/default/).
+Set `atelier.features.<name>.enable` in a Config's `modules` to add or drop a feature, and add your own Home Manager modules to the same list. See [docs/profiles.md](docs/profiles.md) and [templates/default/](templates/default/).
 
 **Why does the `full` tier run a vendor install script on first activation?**
 It does, for Claude Code specifically (and anything you declare via `atelier.nativeInstallers`). See [SECURITY.md](SECURITY.md)'s scope section for what that means.

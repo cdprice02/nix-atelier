@@ -1,30 +1,19 @@
 # Machine-specific settings for the `work` config in flake.nix: anything
 # too niche for a nix-atelier feature, or that only makes sense on this one
-# machine. A plain Home Manager module apart from the outer function, so
-# add any option here the way you would in home.nix.
-#
-# The outer function takes nix-atelier's hm-compat.nix from the flake input
-# (flake.nix passes it), so the git identity options keep their name when
-# Home Manager renames them.
-{ hmCompatPath }:
+# machine. A plain Home Manager module: add any option here the way you
+# would in home.nix.
 {
   config,
   lib,
-  options,
   pkgs,
   ...
 }:
-let
-  compat = import hmCompatPath { inherit lib options; };
-in
 {
-  # force = true is required: nix-atelier sets your identity at a normal
-  # priority, so an equal-priority override without force conflicts
-  # instead of winning.
-  programs.git = compat.gitIdentity {
-    name = "Your Work Name";
-    email = "you@work.example.com";
-    force = true;
+  # mkForce is required: nix-atelier sets your identity at a normal
+  # priority, so an equal-priority override conflicts instead of winning.
+  programs.git.settings.user = {
+    name = lib.mkForce "Your Work Name";
+    email = lib.mkForce "you@work.example.com";
   };
 
   home.packages = with pkgs; [

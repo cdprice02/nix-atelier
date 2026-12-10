@@ -2,11 +2,9 @@
   config,
   pkgs,
   lib,
-  options,
   ...
 }:
 let
-  compat = import ./lib/hm-compat.nix { inherit lib options; };
 
   # nixpkgs' google-chrome builds on x86_64-linux only; chromium is the
   # nearest equivalent everywhere else.
@@ -66,7 +64,7 @@ in
 
   programs = {
     alacritty.settings.window.decorations = "none";
-    git = compat.gitConfig {
+    git.settings = {
       credential.helper = lib.mkForce "store";
     };
   };

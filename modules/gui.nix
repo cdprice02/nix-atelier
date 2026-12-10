@@ -4,12 +4,8 @@
 {
   pkgs,
   lib,
-  options,
   ...
 }:
-let
-  compat = import ./lib/hm-compat.nix { inherit lib options; };
-in
 {
   options.atelier.gui.defaultBrowser = lib.mkOption {
     type = lib.types.enum [
@@ -43,7 +39,7 @@ in
     programs = {
       vscode.enable = true;
 
-      git = compat.gitConfig {
+      git.settings = {
         diff.tool = "vscode";
         merge.tool = "vscode";
         difftool."vscode".cmd = "code --wait --diff $LOCAL $REMOTE";

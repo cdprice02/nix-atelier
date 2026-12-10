@@ -1,6 +1,6 @@
 # Generated ~/.ssh/config content. This asserts on the final ssh_config(5)
 # text, which is what actually matters, rather than on which internal option
-# path (hm-compat.nix's sshBlocks) produced it.
+# path produced it.
 #
 # UseKeychain is darwin-only (core/ssh.nix gates it on pkgs.stdenv.hostPlatform.isDarwin), so
 # `system` decides which assertions apply.
@@ -14,9 +14,7 @@ in
       core/ssh.nix's programs.ssh: the unmanaged-stub include, the wildcard
       block's IdentityFile/AddKeysToAgent (keyed off user.sshKey, "you" for
       the harness's placeholder identity) and IdentitiesOnly (so every host is
-      offered only that key), and github.com's User; plus UseKeychain on darwin only, the one line hm-compat.nix's
-      sshBlocks has to plumb through despite not being a directive-name
-      rename at all.
+      offered only that key), and github.com's User; plus UseKeychain on darwin only.
     '';
     nmt.script = ''
       assertFileContains home-files/.ssh/config 'Include ~/.ssh/config.d/*'

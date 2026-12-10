@@ -61,9 +61,7 @@
           home.work = {
             system = "x86_64-linux";
             modules = [
-              (import ./machines/work.nix {
-                hmCompatPath = "${nix-atelier}/modules/lib/hm-compat.nix";
-              })
+              ./machines/work.nix
               {
                 home.stateVersion = "26.11";
                 atelier.features.k8s.enable = false;

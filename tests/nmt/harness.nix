@@ -174,7 +174,7 @@ let
   # Tests live in ./tests/nmt, one file per area, folded together the same way
   # home-manager's own tests/default.nix folds its per-module test directories.
   #
-  # Each distinct (tier, withGui, modules) combination needs its own Config,
+  # Each distinct (tier, gui, modules) combination needs its own Config,
   # since a test asserting on a GUI-only or feature-excluded rendered tree
   # cannot share the default full/headless one. `tests` is an already-imported
   # attrset (not a path): callers sometimes merge in a system-conditional
@@ -190,7 +190,7 @@ let
     {
       system,
       tier ? "full",
-      withGui ? false,
+      gui ? false,
       modules ? [ ],
       tests,
     }:
@@ -200,7 +200,7 @@ let
           identity = userBase;
           configs.home.nmt = {
             inherit system;
-            gui.enable = withGui;
+            gui.enable = gui;
             modules = [
               { atelier.tier = tier; }
               (scrubModule system)

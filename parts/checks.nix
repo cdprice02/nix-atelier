@@ -12,7 +12,7 @@
 let
   inherit (framework)
     pkgsFor
-    mkConfigsLib
+    builders
     declarations
     tiers
     userBase
@@ -20,7 +20,7 @@ let
     nixosHardwareStub
     preCommitFor
     ;
-  inherit (mkConfigsLib) mkFeature;
+  inherit (builders) mkFeature;
 
   # Fixtures are declared through flakeModules.default, the way a consumer
   # declares Configs; see tests/fixtures.nix.
