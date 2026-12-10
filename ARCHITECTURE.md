@@ -35,8 +35,7 @@ Every config starts from the same always-on base, regardless of `tier`:
 
 - `core/*.nix`: shell init, SSH config and keys, git identity, the baseline package list, home identity
 - `env.nix`: PATH and writable-prefix policy for Nix-managed runtimes
-- `machine.nix`: per-machine facts (native installers); feature-owned
-  options live under `atelier.features.<name>`
+- `native-installers.nix`: the native-installer mechanism
 - `dotfiles.nix`: `atelier.dotfiles`: config trees linked into HOME, the
   pinned flake input by default, a local clone for live editing
 - `caret`: the shell prompt, always on, no opt-out (see "Decisions worth

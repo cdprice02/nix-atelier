@@ -49,7 +49,7 @@ let
       ../modules/core/git.nix
       ../modules/core/packages.nix
       ../modules/env.nix
-      ../modules/machine.nix
+      ../modules/native-installers.nix
       ../modules/doctor.nix
       ../modules/dotfiles.nix
       { _module.args.dotfileInputs = dotfileInputs; }

@@ -1,10 +1,7 @@
-# Framework-level, always-on (like the core modules and env.nix): the facts
-# that belong to this machine rather than to any one feature. nativeInstallers
+# Framework-level and always on, like the core modules: atelier.nativeInstallers
 # lives here rather than in claude.nix so turning the claude feature off does
 # not disable the mechanism for someone using it for something unrelated to
-# Claude. Feature-owned options live under atelier.features.<name>.
-#
-# A Config sets these through its own `modules`.
+# Claude. A Config sets it through its own `modules`.
 {
   config,
   lib,
