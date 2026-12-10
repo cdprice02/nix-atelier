@@ -100,6 +100,7 @@
           ./parts/configs.nix
           ./parts/checks.nix
           ./parts/docs.nix
+          ./parts/demo.nix
           ./parts/formatter.nix
         ];
       }
