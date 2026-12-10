@@ -20,17 +20,10 @@ secrets/*.yaml.example # the shape of a machine's sops secrets file
 3. `nix flake check` to validate: a misspelled field is a real error, not a
    silent no-op.
 
-4. Apply it with [nh](https://github.com/nix-community/nh), which shows the
-   package and closure-size diff before activating (`-n` stops after the
-   diff). nix-atelier installs nh, so only the first switch differs:
-
-   - Home Manager: `nix run nixpkgs#nh -- home switch -c <name> -b bk .`
-     the first time, then `nh home switch -c <name> .`. nh needs
-     `experimental-features = nix-command flakes` in `nix.conf`.
-   - nix-darwin: the first switch has to be
-     `sudo nix --extra-experimental-features "nix-command flakes" run nix-darwin -- switch --flake .#<name>`,
-     because flakes aren't enabled for root until nix-darwin manages
-     `/etc/nix/nix.conf`. After that, `nh darwin switch -H <name> .`
+4. Apply it by following the setup page for your platform in
+   [`docs/setup/`](https://github.com/cdprice02/nix-atelier/blob/main/docs/setup/README.md):
+   the first switch differs per platform, and every one after it is
+   `just switch <name>`.
 
 ## stateVersion
 
@@ -62,5 +55,5 @@ Optional: without them, nix-atelier reads `~/.config/secrets/env` instead.
 - [`modules/machine.nix`](https://github.com/cdprice02/nix-atelier/blob/main/modules/machine.nix)
   documents the per-machine `atelier.*` options: set any of them in a
   Config's `modules`.
-- [`docs/bootstrap.md`](https://github.com/cdprice02/nix-atelier/blob/main/docs/bootstrap.md)
+- [`docs/setup/`](https://github.com/cdprice02/nix-atelier/blob/main/docs/setup/README.md)
   covers installing Nix and per-platform setup.

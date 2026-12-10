@@ -25,7 +25,7 @@ ______________________________________________________________________
 ## Adapting for your own setup
 
 See the [README's Quick start](README.md#quick-start) and
-[docs/bootstrap.md](docs/bootstrap.md) for the full first-time setup
+[docs/setup/](docs/setup/README.md) for the full first-time setup
 checklist.
 
 Working inside a clone of this repo itself, to submit a framework
@@ -91,7 +91,7 @@ ______________________________________________________________________
 - One concern per PR
 - Conventional commit message: `fix:`, `feat:`, `docs:`, `refactor:`, `chore:`
 - All CI checks green before requesting review
-- Update docs if the change affects bootstrap, profile selection, or module composition
+- Update docs if the change affects setup, profile selection, or module composition
 
 ______________________________________________________________________
 

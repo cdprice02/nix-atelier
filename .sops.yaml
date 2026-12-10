@@ -7,7 +7,7 @@
 # public repo's own secrets/secrets.yaml.example exists purely to show the
 # shape, never to hold real ciphertext. Generate your own keypair
 # (`age-keygen`) and replace this recipient with your own public key in
-# your own private config repo; see docs/bootstrap.md's sops section for
+# your own private config repo; see docs/setup/secrets.md for
 # the exact steps.
 keys:
   - &owner age1PLACEHOLDER-REPLACE-WITH-YOUR-OWN-AGE-PUBLIC-KEY-EXAMPLE00
