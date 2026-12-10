@@ -144,8 +144,8 @@ Two kinds, deliberately not one:
   default risks a command silently hitting the wrong AWS account.
 - **API keys and other real secrets** are never committed, not even
   encrypted, unless you opt in. The default path is a hand-maintained
-  `~/.config/secrets/env` (gitignored, sourced by every shell; template at
-  `secrets.env.example`). `atelier.features.secrets` is an opt-in upgrade
+  `~/.config/secrets/env` (gitignored, sourced by every shell; the format is
+  in [docs/setup/secrets.md](docs/setup/secrets.md)). `atelier.features.secrets` is an opt-in upgrade
   to sops-nix, and its `enable` is the one switch for the whole mechanism:
   off, any `file` or `secrets` a Config sets are inert; on without a `file`,
   evaluation fails with an assertion. It is per machine rather than one

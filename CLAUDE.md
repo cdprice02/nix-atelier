@@ -28,9 +28,10 @@ flake, never in this repo.
 - Update the home-manager and nix-darwin inputs together with `just update`,
   never `nix flake update <input>`: `checkReleasePair` throws on a mismatch.
 - No `--impure`: this repo's own configs use a placeholder identity.
-- No spaced double-hyphen dashes in prose and no change history in comments
-  ("previously", version or issue numbers); `tests/style.nix` rejects both.
-  CHANGELOG and the ADRs are exempt.
+- No spaced double-hyphen dashes or em-dashes in prose, and no change history
+  in comments ("previously", "no longer", version or issue numbers, also when
+  the phrase wraps onto the next comment line); `tests/style.nix` rejects all
+  of these. CHANGELOG and the ADRs are exempt.
 - Entering `nix develop` installs the pre-commit hook into the checkout; in a
   shared git directory run checks with `nix build .#lint` instead.
 - An option's description is rendered into the reference; a missing one fails

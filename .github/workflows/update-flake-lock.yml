@@ -22,13 +22,11 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7.0.1
-        with:
-          submodules: recursive
       - uses: ./.github/actions/setup-nix
       # `just update` (nix flake update, no args): atomically re-resolves
       # every input together, the same command a human would run. Never a
-      # single input: see justfile's own comment on why, and CLAUDE.md's
-      # "Input pairing invariant" for what breaks if inputs desync.
+      # single input: Home Manager and nix-darwin must move with nixpkgs, or
+      # checkReleasePair (lib/systems.nix) fails evaluation.
       - run: nix shell nixpkgs#just -c just update
       # A PAT, not the default GITHUB_TOKEN. GitHub deliberately does not raise
       # workflow-triggering events for anything done with GITHUB_TOKEN ("events
@@ -52,8 +50,8 @@ jobs:
 
             If CI checks appear on this PR, they are main's full gate: every
             build-* job plus `flake-check`'s release-pairing assert (a failure
-            there means a real pairing mismatch, see CLAUDE.md's "Input pairing
-            invariant"). A `closure-diff` comment lists the package versions
+            there means a real pairing mismatch, see `checkReleasePair` in
+            `lib/systems.nix`). A `closure-diff` comment lists the package versions
             and closure size this relock changes.
 
             **If no checks appear at all**, this repo has no `FLAKE_UPDATE_TOKEN`
