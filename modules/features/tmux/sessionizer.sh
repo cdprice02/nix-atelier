@@ -7,9 +7,9 @@
 # directory argument skips the picker. Three entries sit outside that flow:
 # "~ (home)" is the `main` session at $HOME, each ssh host opens a session of
 # that name running ssh, and a typed name that matches nothing becomes a
-# scratch session at $HOME. `--home` jumps straight to `main`. Unlike the
-# original it also manages sessions: running ones are flagged, ctrl-x kills
-# one, and stale restored ones are pruned.
+# scratch session at $HOME. `--home` jumps straight to `main`. Running sessions
+# are flagged in the picker, ctrl-x kills one, and stale restored ones are
+# pruned.
 
 IFS=: read -r -a roots <<< "${TMUX_SESSIONIZER_DIRS:-$HOME/repos}"
 read -r -a ssh_hosts <<< "${TMUX_SESSIONIZER_SSH_HOSTS:-}"
