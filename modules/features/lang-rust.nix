@@ -63,7 +63,7 @@ mkFeature {
       # Quoted by hand rather than with lib.escapeShellArgs, which leaves safe
       # words unquoted.
       shellWords = lib.concatMapStringsSep " " (w: "\"${w}\"");
-      inherit (atelierLib) failures;
+      inherit (atelierLib) failures asUser;
       # `just switch` would apply this repo's own example config on a consumer
       # machine, so the detail only says to switch again.
       record =
@@ -109,14 +109,12 @@ mkFeature {
       # toolchain that already exists, a no-op once they are present. Failures
       # are recorded rather than aborting, like mkNativeInstaller.
       home.activation.rustupToolchains = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
-        _rustup() {
-          if [ "$(id -u)" -eq 0 ]; then
-            # darwin-rebuild switch runs as root; ~/.rustup must stay user-owned.
-            /usr/bin/sudo -u ${user.username} env HOME="$HOME" ${rustupBin} "$@"
-          else
-            ${rustupBin} "$@"
-          fi
-        }
+        # ~/.rustup must stay user-owned.
+        ${asUser.define {
+          user = user.username;
+          home = ''"$HOME"'';
+        }}
+        _rustup() { ${asUser.name} ${rustupBin} "$@"; }
         for _tc in ${shellWords toolchains}; do
           if [ ! -d "$HOME/.rustup/toolchains/$_tc-${host}" ]; then
             echo "installing the Rust $_tc toolchain via rustup..."
