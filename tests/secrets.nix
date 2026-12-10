@@ -5,8 +5,7 @@
 {
   system,
   mkEvalCheck,
-  mkConfigsLib,
-  testIdentity,
+  mkFixture,
   ...
 }:
 let
@@ -16,11 +15,10 @@ let
 
   evalHome =
     name: extraConfig:
-    (mkConfigsLib.mkConfigs {
-      identity = testIdentity;
+    (mkFixture {
       configs.home.${name} = {
         system = "x86_64-linux";
-        inherit extraConfig;
+        modules = [ extraConfig ];
       };
     }).homeConfigurations.${name}.config;
   evalSopsHome =
@@ -69,11 +67,10 @@ let
   # system's nixpkgs lacks. It is not built: a Go build under aarch64-linux
   # emulation overruns the CI job timeout.
   installSecrets =
-    (mkConfigsLib.mkConfigs {
-      identity = testIdentity;
+    (mkFixture {
       configs.home.sops-package-check = {
         inherit system;
-        extraConfig.atelier.features.secrets.file = fixtureFile;
+        modules = [ { atelier.features.secrets.file = fixtureFile; } ];
       };
     }).homeConfigurations.sops-package-check.config.sops.package;
 in

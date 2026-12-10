@@ -4,39 +4,40 @@
 {
   lib,
   mkEvalCheck,
-  mkConfigsLib,
+  mkFixture,
+  tier,
+  featuresOff,
   testIdentity,
   ...
 }:
 let
-  configs = mkConfigsLib.mkConfigs {
-    identity = testIdentity;
+  configs = mkFixture {
     configs.home = {
       bw-minimal = {
         system = "x86_64-linux";
-        tier = "minimal";
+        modules = [ (tier "minimal") ];
       };
       bw-minimal-gui = {
         system = "x86_64-linux";
-        tier = "minimal";
-        withGui = true;
+        gui.enable = true;
+        modules = [ (tier "minimal") ];
       };
       bw-full.system = "x86_64-linux";
       bw-full-gui = {
         system = "x86_64-linux";
-        withGui = true;
+        gui.enable = true;
       };
       bw-full-excluded = {
         system = "x86_64-linux";
-        withGui = true;
-        features.exclude = [ "bitwarden" ];
+        gui.enable = true;
+        modules = [ (featuresOff [ "bitwarden" ]) ];
       };
     };
     configs.darwin = {
       bw-darwin.system = "aarch64-darwin";
       bw-darwin-excluded = {
         system = "aarch64-darwin";
-        features.exclude = [ "bitwarden" ];
+        modules = [ (featuresOff [ "bitwarden" ]) ];
       };
     };
   };

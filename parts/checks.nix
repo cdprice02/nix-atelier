@@ -1,7 +1,8 @@
 # Eval-level and nmt checks, one file per area under tests/ (listed in
-# tests/default.nix), plus the formatting and hook check. Nothing here builds
-# a real Config closure, so every system gets the same set; the build-*
-# workflow jobs are the only ones that do.
+# tests/default.nix). The system-specific ones are `checks`; the rest, plus the
+# formatting and hook check, are the `lint` package, built once per CI run.
+# Nothing here builds a real Config closure; the build-* workflow jobs are the
+# only ones that do.
 {
   self,
   inputs,
@@ -12,7 +13,6 @@ let
   inherit (framework)
     pkgsFor
     mkConfigsLib
-    mkProfile
     declarations
     tiers
     userBase
@@ -20,81 +20,49 @@ let
     nixosHardwareStub
     preCommitFor
     ;
+  inherit (mkConfigsLib) mkFeature;
 
-  # The nmt harness composes scrubbed, build-free module lists; only testUser
-  # and mkNmtTests cross back into the checks.
-  nmtHarness = import ../tests/nmt/harness.nix {
-    inherit (inputs)
-      nixpkgs
-      home-manager
-      nmt
-      ;
-    inherit
-      pkgsFor
-      mkProfile
-      installedPackageNames
-      userBase
-      ;
-    inherit (mkConfigsLib) mkUser;
-  };
-  inherit (nmtHarness) testUser mkNmtTests;
-
-  # One home, one darwin and one NixOS Config declared through the flake-parts
-  # module, evaluated once and shared by every system's checks: the
-  # equivalence check compares them with the same Configs from mkConfigs.
-  flakeModuleFixtures = {
+  # Fixtures are declared through flakeModules.default, the way a consumer
+  # declares Configs; see tests/fixtures.nix.
+  fixtures = import ../tests/fixtures.nix {
+    inherit (inputs.nixpkgs) lib;
+    inherit inputs self;
     identity = userBase;
-    outputs = inputs.flake-parts.lib.mkFlake { inherit inputs; } {
-      imports = [ self.flakeModules.default ];
-      systems = framework.allSystems;
-      atelier = {
-        identity = {
-          inherit (userBase)
-            username
-            name
-            email
-            github
-            ;
-        };
-        configs = {
-          home.equivalent.system = "x86_64-linux";
-          darwin.equivalent.system = "aarch64-darwin";
-          nixos.equivalent = {
-            system = "x86_64-linux";
-            hardwareModule = nixosHardwareStub;
-            gui.enable = true;
-          };
-        };
-      };
-    };
   };
+
+  # The nmt harness scrubs a fixture Config's packages so no real package
+  # builds; only mkNmtTests crosses back into the checks.
+  nmtHarness = import ../tests/nmt/harness.nix {
+    inherit (inputs) nixpkgs nmt;
+    inherit pkgsFor installedPackageNames userBase;
+    inherit (fixtures) mkFixture;
+  };
+  inherit (nmtHarness) mkNmtTests;
 in
 {
   perSystem =
     { system, ... }:
     let
       pkgs = pkgsFor system;
+      tests = import ../tests {
+        inherit
+          self
+          inputs
+          system
+          pkgs
+          mkNmtTests
+          mkFeature
+          declarations
+          tiers
+          nixosHardwareStub
+          ;
+      };
     in
     {
-      checks =
-        import ../tests {
-          inherit
-            self
-            system
-            pkgs
-            mkConfigsLib
-            mkProfile
-            mkNmtTests
-            declarations
-            tiers
-            testUser
-            nixosHardwareStub
-            ;
-          inherit inputs flakeModuleFixtures;
-          nixIndexModule = inputs.nix-index-database.homeModules.nix-index;
-        }
-        // {
-          pre-commit = preCommitFor system false;
-        };
+      checks = tests.perSystem;
+
+      # Everything whose result is the same on every system, built once by the
+      # lint job (`nix build .#lint`) instead of by each system's flake check.
+      packages.lint = pkgs.linkFarm "lint" (tests.lint // { pre-commit = preCommitFor system false; });
     };
 }

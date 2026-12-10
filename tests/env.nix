@@ -3,8 +3,7 @@
 # points tools at the bundle.
 {
   mkEvalCheck,
-  mkConfigsLib,
-  testIdentity,
+  mkFixture,
   ...
 }:
 let
@@ -16,11 +15,10 @@ let
   ];
   sessionVariables =
     system: extra:
-    (mkConfigsLib.mkConfigs {
-      identity = testIdentity;
+    (mkFixture {
       configs.home.ca-bundle-check = {
         inherit system;
-        extraConfig = extra;
+        modules = [ extra ];
       };
     }).homeConfigurations.ca-bundle-check.config.home.sessionVariables;
   defaultLinux = sessionVariables "x86_64-linux" { };

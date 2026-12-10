@@ -31,7 +31,7 @@ permissions:
 # Build jobs run on push, dispatch and the lock-update PR only. A relock is the
 # one PR that can break a build with no .nix change (an input pulling in a
 # package Hydra has not cached), so it faces the full matrix before merge.
-# Every other PR gets eval-all and flake-check. Because those jobs are skipped
+# Every other PR gets eval-all, lint and flake-check. Because those jobs are skipped
 # on PRs, branch protection requires only ci-ok.
 
 jobs:
@@ -66,9 +66,23 @@ jobs:
           echo "nixos-x86_64=$(echo "$NIXOS" | jq -c '[.[] | select(endswith("-aarch64") | not)]')" >> "$GITHUB_OUTPUT"
           echo "nixos-aarch64=$(echo "$NIXOS" | jq -c '[.[] | select(endswith("-aarch64"))]')" >> "$GITHUB_OUTPUT"
 
+  # The checks whose result is the same on every system (eval checks, the style
+  # scan, formatting and hooks), built once instead of per flake-check entry.
+  lint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          submodules: recursive
+      - uses: ./.github/actions/setup-nix
+        with:
+          cache-key: lint
+      - run: nix shell nixpkgs#just -c just lint
+
   # nix flake check on every system. `--system` is explicit for every entry so
-  # the job matches `just flake-check`. The formatting check runs once per
-  # entry although its output does not vary by system.
+  # the job matches `just flake-check`. The system-independent checks are the
+  # lint job's, not repeated here.
   flake-check:
     name: flake-check (${{ matrix.system }})
     runs-on: ${{ matrix.os }}
@@ -93,9 +107,7 @@ jobs:
       - run: nix shell nixpkgs#just -c just flake-check ${{ matrix.system }}
 
   # Evaluates every named output exactly as a user references it, without
-  # building. The nmt checks in flake-check call mkProfile directly and skip
-  # the real mkHomeConfig/mkDarwinConfig wrappers, so this is the only job
-  # covering them. No QEMU: evaluating a foreign-arch derivation needs no
+  # building. No QEMU: evaluating a foreign-arch derivation needs no
   # emulation. It does not use get-profiles because that job is skipped on PRs
   # and this one must run on every PR.
   eval-all:
@@ -272,6 +284,7 @@ jobs:
     if: always()
     needs:
       - get-profiles
+      - lint
       - flake-check
       - eval-all
       - build-linux-x86_64

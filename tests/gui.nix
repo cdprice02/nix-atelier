@@ -6,55 +6,60 @@
 {
   lib,
   mkEvalCheck,
-  mkConfigsLib,
+  mkFixture,
+  tier,
   testIdentity,
   ...
 }:
 let
-  configs = mkConfigsLib.mkConfigs {
-    identity = testIdentity;
+  browser = value: { atelier.gui.defaultBrowser = value; };
+  configs = mkFixture {
     configs.darwin.browser-default.system = "aarch64-darwin";
     configs.darwin.browser-chrome = {
       system = "aarch64-darwin";
-      extraConfig.atelier.gui.defaultBrowser = "chrome";
+      modules = [ (browser "chrome") ];
     };
     configs.darwin.browser-firefox = {
       system = "aarch64-darwin";
-      extraConfig.atelier.gui.defaultBrowser = "firefox";
+      modules = [ (browser "firefox") ];
     };
     configs.darwin.browser-safari = {
       system = "aarch64-darwin";
-      extraConfig.atelier.gui.defaultBrowser = "safari";
+      modules = [ (browser "safari") ];
     };
     configs.home.browser-x86 = {
       system = "x86_64-linux";
-      withGui = true;
-      tier = "minimal";
+      gui.enable = true;
+      modules = [ (tier "minimal") ];
     };
     configs.darwin.browser-bad = {
       system = "aarch64-darwin";
-      extraConfig.atelier.gui.defaultBrowser = "chromium";
+      modules = [ (browser "chromium") ];
     };
     configs.home.browser-x86-chromium = {
       system = "x86_64-linux";
-      withGui = true;
-      tier = "minimal";
-      extraConfig.atelier.gui.defaultBrowser = "chromium";
+      gui.enable = true;
+      modules = [
+        (tier "minimal")
+        (browser "chromium")
+      ];
     };
     configs.home.browser-arm-chrome = {
       system = "aarch64-linux";
-      withGui = true;
-      tier = "minimal";
-      extraConfig.atelier.gui.defaultBrowser = "chrome";
+      gui.enable = true;
+      modules = [
+        (tier "minimal")
+        (browser "chrome")
+      ];
     };
     configs.home.browser-headless = {
       system = "x86_64-linux";
-      tier = "minimal";
+      modules = [ (tier "minimal") ];
     };
     configs.home.browser-arm = {
       system = "aarch64-linux";
-      withGui = true;
-      tier = "minimal";
+      gui.enable = true;
+      modules = [ (tier "minimal") ];
     };
   };
   darwin = name: configs.darwinConfigurations.${name}.config;
