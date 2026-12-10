@@ -1,10 +1,7 @@
-# Framework-level, always-on (like the core modules and env.nix): the facts
-# that belong to this machine rather than to any one feature. nativeInstallers
+# Framework-level and always on, like the core modules: atelier.nativeInstallers
 # lives here rather than in claude.nix so turning the claude feature off does
 # not disable the mechanism for someone using it for something unrelated to
-# Claude. Feature-owned options live under atelier.features.<name>.
-#
-# A Config sets these through its own `modules`.
+# Claude. A Config sets it through its own `modules`.
 {
   config,
   lib,
@@ -15,7 +12,7 @@
 }:
 let
   inherit (atelierLib) failures doctorChecks;
-  mkNativeInstaller = import ./lib/native-installer.nix { inherit pkgs user failures; };
+  mkNativeInstaller = import ./lib/mk-native-installer.nix { inherit pkgs user failures; };
 
   # Keyed by binary name so two entries can't collide silently.
   nativeInstallerMods = lib.listToAttrs (
@@ -70,13 +67,7 @@ in
   };
 
   config = {
-    home.activation = nativeInstallerMods // {
-      # Ordered after every other step by naming them all, so a step added
-      # anywhere is covered without a list to keep in sync here.
-      atelierFailureReport = lib.hm.dag.entryAfter (lib.attrNames (
-        lib.removeAttrs config.home.activation [ "atelierFailureReport" ]
-      )) failures.report;
-    };
+    home.activation = nativeInstallerMods;
 
     atelier.doctor.checks.native-installers = lib.mkIf (config.atelier.nativeInstallers != [ ]) (
       doctorChecks.binaries (

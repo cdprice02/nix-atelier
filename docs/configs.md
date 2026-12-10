@@ -42,7 +42,7 @@ Hand-maintained, not generated (below the per-Config tables).
 
 | Module | Included when |
 |--------|--------------|
-| `core/*.nix`, `env.nix`, `machine.nix`, `dotfiles.nix`, `doctor.nix` | always |
+| `core/*.nix`, `env.nix`, `native-installers.nix`, `dotfiles.nix`, `doctor.nix` | always |
 | every `features/*.nix` | tier = full (unless opt-in), or `atelier.features.<name>.enable = true` |
 | the Config's own `modules` | always (private, machine-specific modules) |
 | `gui.nix` | Shared GUI settings and the `atelier.gui.defaultBrowser` option; imported by both files below |

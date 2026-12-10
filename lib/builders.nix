@@ -48,8 +48,10 @@ let
       ../modules/core/ssh.nix
       ../modules/core/git.nix
       ../modules/core/packages.nix
+      ../modules/core/editor.nix
+      ../modules/core/activation.nix
       ../modules/env.nix
-      ../modules/machine.nix
+      ../modules/native-installers.nix
       ../modules/doctor.nix
       ../modules/dotfiles.nix
       { _module.args.dotfileInputs = dotfileInputs; }

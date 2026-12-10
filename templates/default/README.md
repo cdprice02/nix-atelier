@@ -52,8 +52,7 @@ Optional: without them, nix-atelier reads `~/.config/secrets/env` instead.
 - [`modules/features/`](https://github.com/cdprice02/nix-atelier/tree/main/modules/features)
   lists every feature; turn one on or off with
   `atelier.features.<name>.enable` in a Config's `modules`.
-- [`modules/machine.nix`](https://github.com/cdprice02/nix-atelier/blob/main/modules/machine.nix)
-  documents the per-machine `atelier.*` options: set any of them in a
-  Config's `modules`.
+- [`modules/native-installers.nix`](https://github.com/cdprice02/nix-atelier/blob/main/modules/native-installers.nix)
+  declares `atelier.nativeInstallers`: set it in a Config's `modules`.
 - [`docs/setup/`](https://github.com/cdprice02/nix-atelier/blob/main/docs/setup/README.md)
   covers installing Nix and per-platform setup.

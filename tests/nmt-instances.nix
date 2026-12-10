@@ -29,12 +29,12 @@ instance "nmt" { tests = import ./nmt { inherit system; }; }
   ];
   tests = import ./nmt/composition.nix;
 }
-# The same private-module mechanism a machine module uses, giving
+# The same mechanism a Config's own module uses, giving
 # atelier.nativeInstallers (inert under every other instance's fixture)
 # something to render and assert on.
-// instance "nmt-machine" {
-  modules = [ ./nmt/fixtures/machine-integration.nix ];
-  tests = import ./nmt/machine-integration.nix;
+// instance "nmt-declared" {
+  modules = [ ./nmt/fixtures/declared-options.nix ];
+  tests = import ./nmt/declared-options.nix;
 }
 # A dotfile pointed at a local clone, and one a Config declares itself.
 // instance "nmt-dotfiles" {
