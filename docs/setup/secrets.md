@@ -5,25 +5,27 @@ Two ways to give a machine its API keys. Both are per machine.
 ## Plain file
 
 Create `~/.config/secrets/env` by hand; every shell session sources it. It is
-never committed. `secrets.env.example` at the root of
-[nix-atelier](https://github.com/cdprice02/nix-atelier/blob/main/secrets.env.example)
-shows the format:
+never committed. It is a plain shell file of `export` lines, and the
+framework requires none of the variables: list whatever your own tools need.
 
 ```sh
 mkdir -p ~/.config/secrets
 cat > ~/.config/secrets/env <<'ENV'
 export GITHUB_PERSONAL_ACCESS_TOKEN=""
+export MY_SERVICE_PAT=""
 ENV
 $EDITOR ~/.config/secrets/env
 ```
+
+If several of your own repos want the same secrets, point them at this one
+path rather than keeping copies.
 
 ## sops-nix
 
 Optional: secrets encrypted in git rather than living as an unmanaged local
 file. It stays off until a Config sets `atelier.features.secrets.file`. Your
 real secrets file belongs in your own private consumer flake, never in
-nix-atelier: its own `secrets/secrets.yaml.example` is encrypted for a
-placeholder recipient nobody holds.
+nix-atelier. The template's `secrets/work.yaml.example` shows the shape.
 
 ### The age key
 

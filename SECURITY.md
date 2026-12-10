@@ -49,9 +49,9 @@ What's out of scope, by design rather than oversight:
   flake.nix (`atelier.identity`) and
   `~/.config/secrets/env` (gitignored, never committed); neither is part of
   this repository's history. The same is true of any real, private
-  `secrets.yaml` a consumer points `atelier.features.secrets.file` at; this repo's own
-  `secrets/secrets.yaml.example` and `.sops.yaml` are placeholder-only and
-  carry no real ciphertext or real recipient.
+  `secrets.yaml` a consumer points `atelier.features.secrets.file` at; the
+  template's `.sops.yaml.example` and `secrets/work.yaml.example` are
+  placeholder-only and carry no real ciphertext or real recipient.
 - `gitleaks` (`.github/workflows/security.yml`) already scans every push and
   PR for accidentally committed plaintext secrets. A finding there is CI
   failing loudly, not something to report privately.
