@@ -34,7 +34,7 @@ HM history that got skipped.
 
 ```sh
 just update      # re-resolves all inputs; never update a single input
-just check       # confirm all profiles still build
+just check       # confirm all Configs still build
 just switch
 ```
 
