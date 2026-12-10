@@ -10,7 +10,6 @@
   systems,
   sopsNixModule,
   caretModule,
-  macAppUtilModules,
   nixHomebrewModule,
   featureInputModules ? { },
   # Default source of each atelier.dotfiles entry, by name: the framework's
@@ -98,7 +97,6 @@ let
         ../modules/atelier-lib.nix
         ../system/darwin.nix
         ../system/darwin-browser.nix
-        macAppUtilModules.darwin
         nixHomebrewModule
       ]
       ++ featuresLib.systemModules "darwin"
@@ -114,7 +112,15 @@ let
             extraSpecialArgs = {
               inherit user;
             };
-            sharedModules = [ macAppUtilModules.homeManager ];
+            # Real `.app` bundles with their own icons, whatever the
+            # stateVersion: Home Manager's default below 25.11 is a symlinked
+            # apps directory, which Spotlight and the Dock handle poorly.
+            sharedModules = [
+              {
+                targets.darwin.copyApps.enable = lib.mkDefault true;
+                targets.darwin.linkApps.enable = lib.mkDefault false;
+              }
+            ];
             users.${user.username}.imports = profileModules { inherit system gui; } ++ modules;
           };
         }
