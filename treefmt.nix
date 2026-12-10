@@ -18,10 +18,8 @@ _: {
   # looks like a workflow file, so no override needed.
   programs.actionlint.enable = true;
   # Default includes (*.yaml, *.yml) cover every tracked YAML in the repo,
-  # not just workflows: the ISSUE_TEMPLATE forms, dependabot.yml,
-  # .sops.yaml. All plain, ordinary YAML with nothing workflow-specific about
-  # it, so there's no reason to scope this one down to .github/workflows the
-  # way actionlint necessarily is.
+  # not just workflows: the ISSUE_TEMPLATE forms and dependabot.yml are
+  # ordinary YAML too, so this one is not scoped to .github/workflows.
   programs.yamllint = {
     enable = true;
     # Checked directly: yamllint's stock "default" ruleset flags 80-char

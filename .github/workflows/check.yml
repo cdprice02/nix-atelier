@@ -35,8 +35,8 @@ permissions:
 # on PRs, branch protection requires only ci-ok.
 
 jobs:
-  # Lists profiles for the build matrices below.
-  get-profiles:
+  # Lists Configs for the build matrices below.
+  get-configs:
     if: github.event_name != 'pull_request' || github.head_ref == 'update-flake-lock'
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -48,21 +48,19 @@ jobs:
       nixos-aarch64: ${{ steps.list.outputs.nixos-aarch64 }}
     steps:
       - uses: actions/checkout@v7.0.1
-        with:
-          submodules: recursive
       - uses: ./.github/actions/setup-nix
         with:
-          cache-key: get-profiles
+          cache-key: get-configs
       - id: list
         run: |
           # The linux lister runs a full nix eval, so evaluate once and filter
           # the result by architecture with jq.
-          LINUX=$(nix shell nixpkgs#just -c just _list-linux-profiles)
+          LINUX=$(nix shell nixpkgs#just -c just _list-home-configs)
           echo "linux-x86_64=$(echo "$LINUX" | jq -c '[.[] | select(endswith("-aarch64") | not)]')" >> "$GITHUB_OUTPUT"
           echo "linux-aarch64=$(echo "$LINUX" | jq -c '[.[] | select(endswith("-aarch64"))]')" >> "$GITHUB_OUTPUT"
-          DARWIN=$(nix shell nixpkgs#just -c just _list-darwin-profiles | jq -c '[.[] | {config: .}]')
+          DARWIN=$(nix shell nixpkgs#just -c just _list-darwin-configs | jq -c '[.[] | {config: .}]')
           echo "darwin=$DARWIN" >> "$GITHUB_OUTPUT"
-          NIXOS=$(nix shell nixpkgs#just -c just _list-nixos-profiles)
+          NIXOS=$(nix shell nixpkgs#just -c just _list-nixos-configs)
           echo "nixos-x86_64=$(echo "$NIXOS" | jq -c '[.[] | select(endswith("-aarch64") | not)]')" >> "$GITHUB_OUTPUT"
           echo "nixos-aarch64=$(echo "$NIXOS" | jq -c '[.[] | select(endswith("-aarch64"))]')" >> "$GITHUB_OUTPUT"
 
@@ -73,8 +71,6 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7.0.1
-        with:
-          submodules: recursive
       - uses: ./.github/actions/setup-nix
         with:
           cache-key: lint
@@ -99,8 +95,6 @@ jobs:
             os: macos-15
     steps:
       - uses: actions/checkout@v7.0.1
-        with:
-          submodules: recursive
       - uses: ./.github/actions/setup-nix
         with:
           cache-key: flake-check-${{ matrix.system }}
@@ -108,15 +102,13 @@ jobs:
 
   # Evaluates every named output exactly as a user references it, without
   # building. No QEMU: evaluating a foreign-arch derivation needs no
-  # emulation. It does not use get-profiles because that job is skipped on PRs
+  # emulation. It does not use get-configs because that job is skipped on PRs
   # and this one must run on every PR.
   eval-all:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7.0.1
-        with:
-          submodules: recursive
       - uses: ./.github/actions/setup-nix
         with:
           cache-key: eval-all
@@ -124,26 +116,24 @@ jobs:
 
   build-linux-x86_64:
     if: github.event_name != 'pull_request' || github.head_ref == 'update-flake-lock'
-    needs: get-profiles
+    needs: get-configs
     runs-on: ubuntu-latest
     timeout-minutes: 10
     strategy:
       fail-fast: false
       matrix:
-        profile: ${{ fromJSON(needs.get-profiles.outputs.linux-x86_64) }}
+        config: ${{ fromJSON(needs.get-configs.outputs.linux-x86_64) }}
     steps:
       - uses: actions/checkout@v7.0.1
-        with:
-          submodules: recursive
       - uses: ./.github/actions/setup-nix
         with:
           cache-key: build-linux-x86_64
           max-store-size: "4294967296"
-      - run: nix shell nixpkgs#just -c just _build-linux ${{ matrix.profile }}
+      - run: nix shell nixpkgs#just -c just _build-linux ${{ matrix.config }}
 
   # Comments what a relock changes (versions, closure size) on its PR, so
   # judging the merge needs no local build. full-gui on x86_64-linux is the
-  # broadest profile on the cheapest runner. Base is the PR's base commit, so
+  # broadest Config on the cheapest runner. Base is the PR's base commit, so
   # the diff is exactly what merging brings in.
   closure-diff:
     if: github.head_ref == 'update-flake-lock'
@@ -155,11 +145,9 @@ jobs:
     steps:
       - uses: actions/checkout@v7.0.1
         with:
-          submodules: recursive
           path: head
       - uses: actions/checkout@v7.0.1
         with:
-          submodules: recursive
           ref: ${{ github.event.pull_request.base.sha }}
           path: base
       # Restore-only: build-linux-x86_64 owns this cache.
@@ -190,86 +178,68 @@ jobs:
   # these the slowest jobs and could not finish a from-source build.
   build-linux-aarch64:
     if: github.event_name != 'pull_request' || github.head_ref == 'update-flake-lock'
-    needs: get-profiles
+    needs: get-configs
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
-        profile: ${{ fromJSON(needs.get-profiles.outputs.linux-aarch64) }}
+        config: ${{ fromJSON(needs.get-configs.outputs.linux-aarch64) }}
     steps:
       - uses: actions/checkout@v7.0.1
-        with:
-          submodules: recursive
       - uses: ./.github/actions/setup-nix
         with:
           cache-key: build-linux-aarch64
           max-store-size: "4294967296"
-      - run: nix shell nixpkgs#just -c just _build-linux ${{ matrix.profile }}
+      - run: nix shell nixpkgs#just -c just _build-linux ${{ matrix.config }}
 
-  # Build-verified only: the NixOS profiles build against a synthetic hardware
+  # Build-verified only: the NixOS Configs build against a synthetic hardware
   # fixture (tests/fixtures/nixos-hardware-stub.nix), not real hardware.
   build-nixos-x86_64:
     if: github.event_name != 'pull_request' || github.head_ref == 'update-flake-lock'
-    needs: get-profiles
+    needs: get-configs
     runs-on: ubuntu-latest
     timeout-minutes: 10
     strategy:
       fail-fast: false
       matrix:
-        profile: ${{ fromJSON(needs.get-profiles.outputs.nixos-x86_64) }}
+        config: ${{ fromJSON(needs.get-configs.outputs.nixos-x86_64) }}
     steps:
       - uses: actions/checkout@v7.0.1
-        with:
-          submodules: recursive
       - uses: ./.github/actions/setup-nix
         with:
           cache-key: build-nixos-x86_64
           max-store-size: "4294967296"
-      - run: nix shell nixpkgs#just -c just _build-nixos ${{ matrix.profile }}
+      - run: nix shell nixpkgs#just -c just _build-nixos ${{ matrix.config }}
 
   build-nixos-aarch64:
     if: github.event_name != 'pull_request' || github.head_ref == 'update-flake-lock'
-    needs: get-profiles
+    needs: get-configs
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
-        profile: ${{ fromJSON(needs.get-profiles.outputs.nixos-aarch64) }}
+        config: ${{ fromJSON(needs.get-configs.outputs.nixos-aarch64) }}
     steps:
       - uses: actions/checkout@v7.0.1
-        with:
-          submodules: recursive
       - uses: ./.github/actions/setup-nix
         with:
           cache-key: build-nixos-aarch64
           max-store-size: "4294967296"
-      - run: nix shell nixpkgs#just -c just _build-nixos ${{ matrix.profile }}
+      - run: nix shell nixpkgs#just -c just _build-nixos ${{ matrix.config }}
 
   build-darwin:
     if: github.event_name != 'pull_request' || github.head_ref == 'update-flake-lock'
-    needs: get-profiles
+    needs: get-configs
     runs-on: macos-15
     timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
-        include: ${{ fromJSON(needs.get-profiles.outputs.darwin) }}
+        include: ${{ fromJSON(needs.get-configs.outputs.darwin) }}
     steps:
-      # Checkout runs twice on failure: its submodule fetch has no retry
-      # option and fails transiently on macOS runners. Retrying the action,
-      # not a bare `git submodule update`, keeps its token-authenticated
-      # rewrite of the private submodule remotes.
-      - id: checkout-1
-        uses: actions/checkout@v7.0.1
-        continue-on-error: true
-        with:
-          submodules: recursive
-      - if: steps.checkout-1.outcome == 'failure'
-        uses: actions/checkout@v7.0.1
-        with:
-          submodules: recursive
+      - uses: actions/checkout@v7.0.1
       - uses: ./.github/actions/setup-nix
         with:
           cache-key: build-darwin
@@ -315,7 +285,7 @@ jobs:
   ci-ok:
     if: always()
     needs:
-      - get-profiles
+      - get-configs
       - lint
       - flake-check
       - eval-all

@@ -84,6 +84,6 @@ The `claude` feature runs the vendor's own install script
 (`claude.ai/install.sh`, a `curl | bash`) on first activation, as does any
 `atelier.nativeInstallers` entry you declare yourself. This is deliberate:
 Nix's rebuild cycle cannot track that release pace. See
-`modules/features/claude.nix` and `modules/lib/native-installer.nix` for what
+`modules/features/claude.nix` and `modules/lib/mk-native-installer.nix` for what
 runs, and [SECURITY.md](../../SECURITY.md) for how it is treated for
 reporting purposes. Leave the feature disabled to opt out.

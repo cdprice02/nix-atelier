@@ -36,7 +36,7 @@ What's relevant to report here:
   first-party-vendor-hosted `curl | bash` script (`claude.ai/install.sh`)
   unconditionally on first activation, and does the same for any
   `atelier.nativeInstallers` entry a consumer declares. This is a
-  deliberate design choice (see `modules/lib/native-installer.nix`'s own
+  deliberate design choice (see `modules/lib/mk-native-installer.nix`'s own
   comments for why), disclosed here and in `docs/setup/README.md` rather than
   something to report on its own; a flaw in *how* it's invoked (the
   previous bullet) is still in scope.
@@ -49,9 +49,9 @@ What's out of scope, by design rather than oversight:
   flake.nix (`atelier.identity`) and
   `~/.config/secrets/env` (gitignored, never committed); neither is part of
   this repository's history. The same is true of any real, private
-  `secrets.yaml` a consumer points `atelier.features.secrets.file` at; this repo's own
-  `secrets/secrets.yaml.example` and `.sops.yaml` are placeholder-only and
-  carry no real ciphertext or real recipient.
+  `secrets.yaml` a consumer points `atelier.features.secrets.file` at; the
+  template's `.sops.yaml.example` and `secrets/work.yaml.example` are
+  placeholder-only and carry no real ciphertext or real recipient.
 - `gitleaks` (`.github/workflows/security.yml`) already scans every push and
   PR for accidentally committed plaintext secrets. A finding there is CI
   failing loudly, not something to report privately.

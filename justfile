@@ -41,7 +41,7 @@ check: flake-check lint
 # target system explicitly.
 [group('check')]
 [doc("nix flake check for one system, as the flake-check CI job runs it")]
-flake-check system=`nix eval --impure --raw --expr 'builtins.currentSystem'`:
+flake-check system=`nix config show system`:
     nix flake check --system {{ system }}
 
 # The checks whose result does not depend on the system (eval checks, the
@@ -56,14 +56,6 @@ lint:
 [doc('Fast: eval every Config without building, reporting every failure')]
 eval-all:
     templates/default/scripts/eval-configs.sh
-
-# Wraps the run in `nix develop` because the hook set and its tool versions
-# come from the devShell (lib/framework.nix's preCommitFor), which also generates the
-# .pre-commit-config.yaml that `pre-commit` reads.
-[group('check')]
-[doc('Run every pre-commit hook over all files, inside the devShell')]
-precommit:
-    nix develop -c pre-commit run --all-files
 
 # Thin wrapper over `nix fmt` on purpose: it exists so formatting is
 # discoverable from `just --list` alongside every other everyday command,
@@ -83,7 +75,7 @@ fmt:
 docs:
     #!/usr/bin/env bash
     set -euo pipefail
-    system="$(nix eval --impure --raw --expr 'builtins.currentSystem')"
+    system="$(nix config show system)"
     for name in configs options tools; do
         cp "$(nix build .#packages."$system".docs-"$name"-md --no-link --print-out-paths)" docs/"$name".md
         chmod +w docs/"$name".md
@@ -91,15 +83,15 @@ docs:
     echo "docs/configs.md, options.md and tools.md regenerated."
 
 [private]
-_list-linux-profiles:
+_list-home-configs:
     @nix eval --json .#homeConfigurations --apply builtins.attrNames
 
 [private]
-_list-darwin-profiles:
+_list-darwin-configs:
     @nix eval --json .#darwinConfigurations --apply builtins.attrNames
 
 [private]
-_list-nixos-profiles:
+_list-nixos-configs:
     @nix eval --json .#nixosConfigurations --apply builtins.attrNames
 
 [private]

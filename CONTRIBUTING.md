@@ -95,7 +95,7 @@ ______________________________________________________________________
 ## PR standards
 
 - One concern per PR
-- Conventional commit message: `fix:`, `feat:`, `docs:`, `refactor:`, `chore:`
+- Conventional commit message: `feat:`, `fix:`, `refactor:`, `docs:`, `test:`, `ci:`, `chore:`; a change a consumer can see is never `refactor:`, `docs:` or `chore:`
 - All CI checks green before requesting review
 - Update docs if the change affects setup, option behaviour, or module composition; generated references come from `just docs`, never by hand
 - Add an ADR in `docs/adr/` only for a decision that is hard to reverse, surprising without context, and chosen over real alternatives

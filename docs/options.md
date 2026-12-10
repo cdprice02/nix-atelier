@@ -428,10 +428,11 @@ Whether to enable Claude Code and its config.
 
 ### `atelier.features.claude.obsidianVault`
 
-Absolute path to the Obsidian vault, exported as OBSIDIAN_VAULT for Claude Code's vault skill. null leaves it unset.
+Absolute path to the Obsidian vault, exported as OBSIDIAN_VAULT for Claude Code's vault skill. null (the default) leaves it unset.
 
 - Type: null or string
-- Default: `"/home/yourusername/repos/obsidian"`
+- Default: `null`
+- Example: `"/home/me/notes"`
 
 ### `atelier.features.cloud.aws.profile`
 
@@ -553,6 +554,13 @@ Whether to enable sops-nix secret decryption.
 - Type: boolean
 - Default: whether the `atelier.tier` includes this feature, and the system supports it
 
+### `atelier.features.secrets.envFile`
+
+The env file the shells source, relative to the home directory. The feature renders it when enabled with a file; with the feature off it is the manual path. Read-only: every Config sources the same location.
+
+- Type: string
+- Default: `".config/secrets/env"`
+
 ### `atelier.features.secrets.file`
 
 Absolute path to a real secrets.yaml. Required when the feature is enabled; leave the feature off to keep the manual ~/.config/secrets/env path.
@@ -620,9 +628,9 @@ Whether to enable tmux with session persistence and the project sessionizer.
 
 ### `atelier.features.tmux.sshSessions`
 
-ssh host aliases tmux-sessionizer offers as sessions. Each opens a session of that name running `ssh <host>`, falling back to a local shell when ssh exits; new windows and splits in it run the same command. The hosts also get ssh connection multiplexing. The aliases themselves are resolved by ~/.ssh/config, not defined here.
+ssh host aliases tmux-sessionizer offers as sessions. Each opens a session of that name running `ssh <host>`, falling back to a local shell when ssh exits; new windows and splits in it run the same command. The hosts also get ssh connection multiplexing. The aliases themselves are resolved by ~/.ssh/config, not defined here, and must not contain whitespace.
 
-- Type: list of string
+- Type: list of string matching the pattern [^[:space:]]+
 - Default: `[ ]`
 - Example:
 

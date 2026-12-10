@@ -2,7 +2,7 @@
 mkFeature {
   description = "Claude Code and its config";
   options =
-    { config, dotfileInputs, ... }:
+    { dotfileInputs, ... }:
     {
       configSource = lib.mkOption {
         type = lib.types.pathWith { absolute = true; };
@@ -12,9 +12,23 @@ mkFeature {
       };
       obsidianVault = lib.mkOption {
         type = lib.types.nullOr lib.types.str;
-        default = "${config.home.homeDirectory}/repos/obsidian";
-        description = "Absolute path to the Obsidian vault, exported as OBSIDIAN_VAULT for Claude Code's vault skill. null leaves it unset.";
+        default = null;
+        example = "/home/me/notes";
+        description = "Absolute path to the Obsidian vault, exported as OBSIDIAN_VAULT for Claude Code's vault skill. null (the default) leaves it unset.";
       };
+    };
+  # macOS ships no `timeout`, and Claude Code shells out to it often. The
+  # Homebrew coreutils formula installs it only as `gtimeout` (the unprefixed
+  # names live in libexec/gnubin, which would shadow every BSD tool if put on
+  # PATH), so expose just this one command. The aisk/tap `timeout` formula is
+  # a source-built Haskell binary.
+  darwin =
+    { config, ... }:
+    {
+      homebrew.brews = [ "coreutils" ];
+      environment.systemPackages = [
+        (config.nixpkgs.pkgs.writeShellScriptBin "timeout" ''exec gtimeout "$@"'')
+      ];
     };
   home =
     {

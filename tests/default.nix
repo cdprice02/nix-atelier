@@ -46,6 +46,7 @@ let
     ./doctor.nix
     ./nmt-instances.nix
     ./template-eval-script.nix
+    ./tmux-sessionizer.nix
   ];
   collect =
     files:

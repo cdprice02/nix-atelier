@@ -23,9 +23,7 @@ check() {
   fi
 }
 
-# Home Manager copies each app into ~/Applications/Home Manager Apps. The
-# trampoline pass after it (mac-app-util) only acts on a symlinked directory,
-# so it does nothing there and that directory is where the apps live.
+# Home Manager copies each app into ~/Applications/Home Manager Apps.
 apps="$HOME/Applications/Home Manager Apps"
 echo "== ls $apps"
 ls -la "$apps" 2>&1 || true
