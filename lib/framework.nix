@@ -84,21 +84,21 @@ let
       };
     };
 
-  # Realized package identities across every dogfood Config: reuses the real
+  # Realized packages across every dogfood Config: reuses the real
   # composition rather than re-scanning modules/features, so it also catches
-  # packages home-manager's own program modules inject implicitly. The docs
-  # drift check and the nmt harness's package scrubbing both read this one
-  # list.
-  installedPackageNames =
+  # packages home-manager's own program modules inject implicitly. The tool
+  # reference reads the packages; the nmt harness's package scrubbing reads
+  # their identities.
+  installedPackages =
     let
-      pkgIdent = p: p.pname or p.name;
       user = mkConfigsLib.mkUser userBase;
       homePkgLists = map (cfg: cfg.config.home.packages) (builtins.attrValues self.homeConfigurations);
       nestedPkgLists = map (cfg: cfg.config.home-manager.users.${user.username}.home.packages) (
         builtins.attrValues self.darwinConfigurations ++ builtins.attrValues self.nixosConfigurations
       );
     in
-    nixpkgs.lib.unique (map pkgIdent (nixpkgs.lib.flatten (homePkgLists ++ nestedPkgLists)));
+    nixpkgs.lib.flatten (homePkgLists ++ nestedPkgLists);
+  installedPackageNames = nixpkgs.lib.unique (map (p: p.pname or p.name) installedPackages);
 in
 {
   inherit
@@ -107,6 +107,7 @@ in
     userBase
     treefmtEval
     preCommitFor
+    installedPackages
     installedPackageNames
     ;
   inherit (systemsLib) allSystems pkgsFor;

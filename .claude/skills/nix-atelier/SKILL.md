@@ -1,6 +1,6 @@
 ---
 name: nix-atelier
-description: Work on the nix-atelier Nix framework (nix-darwin on macOS, standalone Home Manager on Linux/WSL2/HPC, NixOS build-verified). Use when adding or removing a package, creating or editing a feature module or profile, changing flake inputs, touching the tool catalog, or debugging an eval failure or failed switch. Covers the just interface, the input-pairing invariant, the tool-catalog drift check, the profile compositor, and lib.mkConfigs, the consumable entry point.
+description: Work on the nix-atelier Nix framework (nix-darwin on macOS, standalone Home Manager on Linux/WSL2/HPC, NixOS build-verified). Use when adding or removing a package, creating or editing a feature module or profile, changing flake inputs, or debugging an eval failure or failed switch. Covers the just interface, the input-pairing invariant, the generated docs, the profile compositor, and lib.mkConfigs, the consumable entry point.
 ---
 
 # nix-atelier
@@ -50,21 +50,12 @@ mismatch.
 `nix flake update <single-input>`. `just update` deliberately takes no input
 argument.
 
-### 2. Tool catalog drift
+### 2. Tool reference
 
-`modules/tool-catalog.nix` maps package → description for the generated
-`docs/tools.md`, and the check runs **both ways**:
-
-- installed but uncatalogued → throws
-- catalogued but not installed → throws
-
-So **adding any package to a feature module fails eval until you add a catalog
-entry**, and removing one fails until you remove its entry. This is the most
-common surprise when editing `modules/features/*.nix`. Packages with no realized
-derivation (installed by a vendor script) go in `nonPackageTools` with
-`matches = []`. Checked across home, darwin, *and* nixos configs (`self.nixosConfigurations`
-included in `installedPackageNames`, `flake.nix`), so a package that only
-appears via the nixos kind still needs a catalog entry.
+`docs/tools.md` is generated from each installed package's `meta.description`
+and `meta.homepage`, so adding or removing a package needs no catalog edit. An
+optional one-line note goes in `lib/tool-why.nix`; a key there that names no
+installed package throws. Checked across home, darwin, *and* nixos configs.
 
 ### 3. Unknown feature names
 
@@ -93,7 +84,6 @@ modules/
   dotfiles.nix          always on: atelier.dotfiles, config trees linked into HOME (pinned input, or a local path)
   machine.nix           always on: per-machine facts (nativeInstallers)
   atelier.nix           atelier.tier and atelier.gui.enable
-  tool-catalog.nix     package -> description (see drift check)
   features/            shell-tools, lang-{rust,node,python}, cloud, claude, k8s, tmux, neovim, git-tools, nix-tools, data, qmk
   gui-{linux,darwin}.nix
 system/
@@ -136,10 +126,9 @@ configs.home.full.extraConfig.atelier.features.cloud.aws.profile = "default";
 ## Adding a package
 
 1. Put it in the right `modules/features/*.nix`, or a new feature file there (a `mkFeature` declaration) if it doesn't fit an existing one
-2. **Add a `modules/tool-catalog.nix` entry** or eval fails
-3. `just eval-all` (fast), then `just check`
-4. `just docs` if the catalog changed
-5. `just switch`
+2. `just eval-all` (fast), then `just check`
+3. `just docs` to regenerate the tool reference
+4. `just switch`
 
 ## No `--impure` anywhere
 

@@ -34,8 +34,7 @@ Claude Code, Neovim and gitalias configs are pinned non-flake inputs, linked rea
     dotfiles.nix                # atelier.dotfiles: config trees linked into HOME, pinned input by default, a local path for live editing
     machine.nix                 # Always on: atelier.* machine facts (nativeInstallers)
     atelier.nix                 # atelier.tier and atelier.gui.enable: the selectors features read
-    tool-catalog.nix           # Package -> description, for the generated docs/tools.md
-    docs-gen.nix                # Generates docs/profiles.md + docs/tools.md
+    docs-gen.nix                # Generates docs/profiles.md
     lib/
       hm-compat.nix              # Option-name helpers for renamed home-manager options
       native-installer.nix       # Shared curl-piped-installer runner, used by claude.nix and machine.nix
@@ -62,9 +61,10 @@ Claude Code, Neovim and gitalias configs are pinned non-flake inputs, linked rea
   system/
     darwin.nix                 # macOS system settings + Homebrew
     nixos.nix                  # NixOS system settings; referenced by lib/mkConfigs.nix's nixos kind
-  docs/                        # profiles.md and tools.md are GENERATED; edit docs-gen.nix
+  docs/                        # profiles.md, options.md and tools.md are GENERATED; edit their generators
     bootstrap.md               # First-time setup per target
     profiles.md                # Profile reference (generated)
+    options.md                 # Option reference (generated)
     tools.md                   # Tool reference (generated)
     troubleshooting.md         # Common first-boot failures
   tests/

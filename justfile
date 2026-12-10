@@ -198,18 +198,19 @@ precommit:
 fmt:
     nix fmt
 
-# Regenerated content only; see modules/docs-gen.nix for what's generated
-# vs. hand-maintained within the two files.
+# Every file here is generated: edit the option descriptions, package
+# metadata or modules/docs-gen.nix, never the output.
 [group('generate')]
-[doc('Regenerate docs/profiles.md + docs/tools.md from Nix')]
+[doc('Regenerate docs/profiles.md, options.md and tools.md from Nix')]
 docs:
     #!/usr/bin/env bash
     set -euo pipefail
     system="$(nix eval --impure --raw --expr 'builtins.currentSystem')"
-    cp "$(nix build .#packages."$system".docs-profiles-md --no-link --print-out-paths)" docs/profiles.md
-    cp "$(nix build .#packages."$system".docs-tools-md --no-link --print-out-paths)" docs/tools.md
-    chmod +w docs/profiles.md docs/tools.md
-    echo "docs/profiles.md and docs/tools.md regenerated."
+    for name in profiles options tools; do
+        cp "$(nix build .#packages."$system".docs-"$name"-md --no-link --print-out-paths)" docs/"$name".md
+        chmod +w docs/"$name".md
+    done
+    echo "docs/profiles.md, options.md and tools.md regenerated."
 
 # Records docs/assets/nh-switch.gif from this checkout: a machine on the
 # minimal tier dry-running a switch to full, so the README shows the diff

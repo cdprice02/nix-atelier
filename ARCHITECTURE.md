@@ -67,12 +67,8 @@ You name exactly the configs you want.
 
 ### Adding a package to an existing feature
 
-Add it to the relevant `modules/features/*.nix`, then add a matching entry
-to `modules/tool-catalog.nix` (package name -> one-line description). This
-second step isn't optional bookkeeping: `modules/tool-catalog.nix` backs a
-bidirectional eval-time check (see "Drift guards" below) that fails the
-whole flake, not just a warning, if a package is installed with no catalog
-entry, or catalogued but not actually installed anywhere.
+Add it to the relevant `modules/features/*.nix`, then run `just docs`: the
+tool reference is generated from the package's own metadata.
 
 ### Adding a new feature
 
@@ -99,7 +95,7 @@ machine to.
 
 ## Drift guards
 
-Four checks fail evaluation outright (`throw`, not a warning) rather than
+Checks fail evaluation outright (`throw`, not a warning) rather than
 letting the codebase quietly drift out of sync with itself:
 
 **Input pairing.** Home Manager and nix-darwin are each coupled to a
@@ -111,11 +107,10 @@ which is easy to miss. Update both inputs of the pair together (`just update`
 inside this repo takes no input argument, by design, so it can't update
 only half the pair).
 
-**Tool catalog drift.** `modules/tool-catalog.nix` maps every installed
-package to a description, checked both directions: installed but
-uncatalogued fails, catalogued but not installed also fails. This is the
-most common surprise when touching a feature module; see "Adding a
-package" above.
+**Generated docs drift.** `docs/options.md`, `docs/profiles.md` and
+`docs/tools.md` are generated; the `docs-drift` check fails when a committed
+copy is stale. A `lib/tool-why.nix` key naming an uninstalled package fails
+evaluation.
 
 **Unknown feature names.** A typo in `features.extra`/`features.exclude`
 (or, in the pre-v3 `user.nix` shape, its equivalent fields) is looked up against
