@@ -1,4 +1,5 @@
 {
+  lib,
   pkgs,
   user,
   ...
@@ -21,5 +22,7 @@
 
   programs.zsh.enable = true;
 
-  system.stateVersion = "23.11";
+  system.stateVersion = lib.mkDefault (
+    throw "system.stateVersion is not set: set it in this Config's systemModules, to the release it was first installed on"
+  );
 }

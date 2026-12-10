@@ -1,85 +1,122 @@
 {
   description = "My nix-atelier config";
 
-  inputs.nix-atelier.url = "github:cdprice02/nix-atelier";
+  inputs = {
+    nix-atelier.url = "github:cdprice02/nix-atelier";
+    # nix-atelier's own flake-parts, so the lock holds one copy.
+    flake-parts.follows = "nix-atelier/flake-parts";
+  };
 
   outputs =
-    { nix-atelier, ... }:
-    nix-atelier.lib.mkConfigs {
-      identity = {
-        username = "yourusername"; # must match your real $USER
-        name = "Your Name";
-        email = "you@example.com";
-        github.user = "yourgithubname";
-        # github.id = 12345678; # optional; find yours at https://api.github.com/users/<user>
-      };
+    inputs@{ flake-parts, nix-atelier, ... }:
+    flake-parts.lib.mkFlake { inherit inputs; } {
+      imports = [ nix-atelier.flakeModules.default ];
 
-      # One entry per machine, named however you like: the name is what you
-      # switch to (`nh home switch -c full .`). Delete the ones you don't
-      # need. See modules/features/ in nix-atelier for the feature list,
-      # and lib/mkConfigs.nix for every field configs.home/.darwin/.nixos
-      # accepts.
-      configs = {
-        home.full = {
-          tier = "full"; # or "minimal"
-          system = "x86_64-linux"; # or aarch64-linux / aarch64-darwin
-          # withGui = true;
+      # Where this flake's outputs are exposed; the Configs below each name
+      # their own platform.
+      systems = [
+        "x86_64-linux"
+        "aarch64-linux"
+        "aarch64-darwin"
+      ];
+
+      atelier = {
+        identity = {
+          username = "yourusername"; # must match your real $USER
+          name = "Your Name";
+          email = "you@example.com";
+          github.user = "yourgithubname";
+          # github.id = 12345678; # optional; find yours at https://api.github.com/users/<user>
         };
 
-        # A second machine with its own features, plus its own settings
-        # from machines/work.nix. Files inside this repo need no --impure;
-        # `git add` them, since a flake only sees tracked files.
-        home.work = {
-          system = "x86_64-linux";
-          features.exclude = [ "k8s" ];
-          extraConfig = {
-            imports = [
+        # Added to every Config's own `modules` / `systemModules`. Features,
+        # `atelier.tier` and dotfiles are all options set inside a module.
+        # sharedModules = [ { atelier.features.lang-rust.enable = true; } ];
+        # sharedSystemModules = [ ];
+
+        # One entry per machine, named however you like: the name is what you
+        # switch to (`nh home switch -c full .`). Delete the ones you don't
+        # need. Every `atelier.*` option, and the feature list, is declared in
+        # nix-atelier's modules/ directory.
+        #
+        # stateVersion is yours to set per Config, to the release the machine
+        # was first switched on, and it is not a version pin: never bump it
+        # without reading `home-manager news` first. nix-atelier sets none, so
+        # a Config without one fails to evaluate.
+        configs = {
+          home.full = {
+            system = "x86_64-linux"; # or aarch64-linux / aarch64-darwin
+            # gui.enable = true;
+            modules = [
+              {
+                home.stateVersion = "26.11";
+                # atelier.tier = "minimal"; # default is "full"
+              }
+            ];
+          };
+
+          # A second machine with its own features, plus its own settings
+          # from machines/work.nix. Files inside this repo need no --impure;
+          # `git add` them, since a flake only sees tracked files.
+          home.work = {
+            system = "x86_64-linux";
+            modules = [
               (import ./machines/work.nix {
                 hmCompatPath = "${nix-atelier}/modules/lib/hm-compat.nix";
               })
+              {
+                home.stateVersion = "26.11";
+                atelier.features.k8s.enable = false;
+                # Secrets: see secrets/work.yaml.example and .sops.yaml.example.
+                # atelier.features.secrets = {
+                #   file = "${inputs.self}/secrets/work.yaml";
+                #   # mode "file" (default): decrypted to its own file only.
+                #   # mode "export": also exported into every shell.
+                #   secrets.GITHUB_PERSONAL_ACCESS_TOKEN.mode = "export";
+                # };
+              }
             ];
-            # Secrets: see secrets/work.yaml.example and .sops.yaml.example.
-            # atelier.features.secrets = {
-            #   file = "${self}/secrets/work.yaml";
-            #   # mode "file" (default): decrypted to its own file only.
-            #   # mode "export": also exported into every shell.
-            #   secrets.GITHUB_PERSONAL_ACCESS_TOKEN.mode = "export";
-            # };
           };
+
+          # A headless machine: the tier is set here, extra packages in its
+          # own machines/<name>.nix.
+          # home.server = {
+          #   system = "aarch64-linux";
+          #   modules = [
+          #     {
+          #       home.stateVersion = "26.11";
+          #       atelier.tier = "minimal";
+          #     }
+          #   ];
+          # };
+
+          # nix-darwin plus Home Manager. `modules` reach Home Manager;
+          # `systemModules` are nix-darwin modules, merged after the
+          # framework's own system/darwin.nix.
+          darwin.laptop = {
+            system = "aarch64-darwin";
+            modules = [ { home.stateVersion = "26.11"; } ];
+            systemModules = [
+              {
+                system.stateVersion = 6;
+                # networking.hostName = "laptop";
+                # homebrew.casks = [ "firefox" ];
+                # # Taste, not framework defaults: dock, key repeat, dark mode.
+                # system.defaults.dock.autohide = true;
+                # system.defaults.NSGlobalDomain.AppleInterfaceStyle = "Dark";
+                # system.defaults.NSGlobalDomain.KeyRepeat = 6;
+              }
+            ];
+          };
+
+          # NixOS plus Home Manager.
+          # nixos.desktop = {
+          #   system = "x86_64-linux";
+          #   hardwareModule = ./hardware-configuration.nix;
+          #   modules = [ { home.stateVersion = "26.11"; } ];
+          #   systemModules = [ { system.stateVersion = "26.11"; } ];
+          # };
         };
-
-        # A headless machine: the tier is set here, extra packages in its
-        # own machines/<name>.nix.
-        # home.server = {
-        #   tier = "minimal";
-        #   system = "aarch64-linux";
-        # };
-
-        # darwin.laptop = {
-        #   system = "aarch64-darwin";
-        #   # nix-darwin system module, merged after the framework's own
-        #   # system/darwin.nix; extraConfig reaches Home Manager only.
-        #   systemConfig = {
-        #     networking.hostName = "laptop";
-        #     homebrew.casks = [ "firefox" ];
-        #     # Taste, not framework defaults: dock, key repeat, dark mode.
-        #     system.defaults.dock.autohide = true;
-        #     system.defaults.NSGlobalDomain.AppleInterfaceStyle = "Dark";
-        #     system.defaults.NSGlobalDomain.KeyRepeat = 6;
-        #   };
-        # };
       };
-
-      # Everything below is optional and can be left out entirely. These
-      # apply to every config above; a config's own `features` block adds to
-      # these rather than replacing them.
-      # features = {
-      #   extra = [ "lang-rust" ];
-      #   exclude = [ ];
-      #   # Absolute paths to modules outside this repo; needs --impure.
-      #   extraModulePaths = [ ];
-      #   # darwin/nixos only: extends system/darwin.nix or system/nixos.nix.
-      #   extraSystemModulePaths = [ ];
-      # };
     };
 }

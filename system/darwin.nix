@@ -102,6 +102,8 @@ in
       };
     };
 
-    stateVersion = 6;
+    stateVersion = lib.mkDefault (
+      throw "system.stateVersion is not set: set it in this Config's systemModules (nix-darwin's current value is 6)"
+    );
   };
 }

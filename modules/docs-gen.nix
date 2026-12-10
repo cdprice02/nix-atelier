@@ -1,5 +1,5 @@
-# Pure-Nix generator for docs/profiles.md and docs/tools.md, consumed by
-# flake.nix's `packages.<system>.docs-*` (buildable, for `just docs`) and
+# Pure-Nix generator for docs/profiles.md, consumed by parts/docs.nix's
+# `packages.<system>.docs-*` (buildable, for `just docs`) and
 # `checks.<system>.docs-drift` (fails CI if the committed file disagrees).
 # No fallback bash/python script; matches this repo's own "Nix is the only
 # path" rule (CLAUDE.md).
@@ -22,7 +22,6 @@
 }:
 {
   tiers,
-  toolCatalog,
   darwinConfigNames,
 }:
 let
@@ -241,63 +240,6 @@ let
       ```
     '';
 
-  # ═══════════════════════════════════════════════════════════════════════
-  # docs/tools.md
-  # ═══════════════════════════════════════════════════════════════════════
-
-  categoryOrder = [
-    "Shell"
-    "Fonts"
-    "CLI Utilities"
-    "Editor"
-    "Git"
-    "Rust"
-    "Node"
-    "Python"
-    "Data"
-    "AWS"
-    "Kubernetes"
-    "Secrets"
-    "Shell Multiplexing"
-    "Firmware"
-    "Networking"
-    "Environment Management"
-    "AI"
-    "GUI (gui-linux / gui-darwin profiles only)"
-  ];
-  allToolEntries = toolCatalog.entries ++ toolCatalog.nonPackageTools;
-  categoryOrderOk =
-    lib.throwIf
-      (
-        lib.sort lib.lessThan categoryOrder
-        != lib.sort lib.lessThan (lib.unique (map (e: e.category) allToolEntries))
-      )
-      "docs-gen.nix: categoryOrder doesn't match the categories actually used in tool-catalog.nix; update categoryOrder"
-      true;
-
-  toolEntry = e: ''
-    ### ${e.key}
-    ${e.description} ${e.link}
-  '';
-  categorySection = category: ''
-    ## ${category}
-
-    ${lib.concatStringsSep "\n" (map toolEntry (lib.filter (e: e.category == category) allToolEntries))}
-    ---
-  '';
-
-  toolsMd =
-    assert categoryOrderOk;
-    ''
-      # Tool Reference
-
-      One-liner descriptions and links for every tool managed by this config, organized by category.
-
-      ---
-
-      ${lib.concatStringsSep "\n" (map categorySection categoryOrder)}
-    '';
-
   # Collapse trailing blank lines down to exactly one final newline:
   # string-concatenating multi-line ''...'' blocks naturally accumulates
   # extra trailing newlines at each join point.
@@ -308,5 +250,4 @@ let
 in
 {
   profilesMd = normalizeTrailing profilesMd;
-  toolsMd = normalizeTrailing toolsMd;
 }

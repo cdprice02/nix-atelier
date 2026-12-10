@@ -15,7 +15,15 @@
   mkFixture =
     atelier:
     inputs.flake-parts.lib.mkFlake { inherit inputs; } {
-      imports = [ self.flakeModules.default ];
+      imports = [
+        self.flakeModules.default
+        # The framework sets no stateVersion; list options concatenate, so a
+        # fixture's own shared modules add to these.
+        {
+          atelier.sharedModules = [ ./fixtures/state-version-home.nix ];
+          atelier.sharedSystemModules = [ ./fixtures/state-version-system.nix ];
+        }
+      ];
       systems = [ "x86_64-linux" ];
       atelier = {
         inherit identity;

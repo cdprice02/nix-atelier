@@ -13,12 +13,11 @@
       if pkgs.stdenv.hostPlatform.isDarwin then "/Users/${user.username}" else "/home/${user.username}"
     );
 
-    # stateVersion gates Home Manager's migration behavior (default file
-    # locations/formats), not a version pin: bumping it can require manual
-    # data migration on a machine that has already applied an older value.
-    # Before switching on an existing machine, diff `home-manager news`
-    # output and check for anything relevant to programs enabled here (git,
-    # zsh, tmux, vim, ssh).
-    stateVersion = "25.05";
+    # Each Config names its own stateVersion: it gates Home Manager's
+    # migration behavior, so a framework default would silently move every
+    # consumer on a bump. The throw turns a missing value into a clear error.
+    stateVersion = lib.mkDefault (
+      throw "home.stateVersion is not set: set it in this Config's modules, to the release it was first switched on (see `home-manager news`)"
+    );
   };
 }
