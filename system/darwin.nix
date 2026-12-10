@@ -1,7 +1,6 @@
 {
   config,
   lib,
-  pkgs,
   user,
   atelierLib,
   ...
@@ -62,15 +61,6 @@ in
     enableStealthMode = true;
   };
 
-  # macOS ships no `timeout`, and Claude Code shells out to it often. The
-  # Homebrew coreutils formula installs it only as `gtimeout` (the unprefixed
-  # names live in libexec/gnubin, which would shadow every BSD tool if put on
-  # PATH), so expose just this one command. The aisk/tap `timeout` formula was
-  # rejected: it is a source-built Haskell binary.
-  environment.systemPackages = [
-    (pkgs.writeShellScriptBin "timeout" ''exec gtimeout "$@"'')
-  ];
-
   # Enable TouchID for sudo
   security.pam.services.sudo_local.touchIdAuth = true;
 
@@ -92,9 +82,6 @@ in
       # Removing a formula or cask from the lists below uninstalls it.
       cleanup = "uninstall";
     };
-    brews = [
-      "coreutils"
-    ];
   };
 
   system = {

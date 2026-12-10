@@ -428,10 +428,11 @@ Whether to enable Claude Code and its config.
 
 ### `atelier.features.claude.obsidianVault`
 
-Absolute path to the Obsidian vault, exported as OBSIDIAN_VAULT for Claude Code's vault skill. null leaves it unset.
+Absolute path to the Obsidian vault, exported as OBSIDIAN_VAULT for Claude Code's vault skill. null (the default) leaves it unset.
 
 - Type: null or string
-- Default: `"/home/yourusername/repos/obsidian"`
+- Default: `null`
+- Example: `"/home/me/notes"`
 
 ### `atelier.features.cloud.aws.profile`
 
@@ -627,9 +628,9 @@ Whether to enable tmux with session persistence and the project sessionizer.
 
 ### `atelier.features.tmux.sshSessions`
 
-ssh host aliases tmux-sessionizer offers as sessions. Each opens a session of that name running `ssh <host>`, falling back to a local shell when ssh exits; new windows and splits in it run the same command. The hosts also get ssh connection multiplexing. The aliases themselves are resolved by ~/.ssh/config, not defined here.
+ssh host aliases tmux-sessionizer offers as sessions. Each opens a session of that name running `ssh <host>`, falling back to a local shell when ssh exits; new windows and splits in it run the same command. The hosts also get ssh connection multiplexing. The aliases themselves are resolved by ~/.ssh/config, not defined here, and must not contain whitespace.
 
-- Type: list of string
+- Type: list of string matching the pattern [^[:space:]]+
 - Default: `[ ]`
 - Example:
 
