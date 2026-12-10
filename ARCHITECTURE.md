@@ -33,10 +33,11 @@ A config is a plain list of Home Manager modules, assembled in
 
 Every config starts from the same always-on base, regardless of `tier`:
 
-- `core/*.nix`: shell init, SSH config and keys, git identity, the baseline package list, home identity
+- `core/*.nix`: shell init, SSH config and keys, git identity, the baseline
+  package list, home identity, editor defaults, the end-of-activation failure
+  report
 - `env.nix`: PATH and writable-prefix policy for Nix-managed runtimes
-- `machine.nix`: per-machine facts (native installers); feature-owned
-  options live under `atelier.features.<name>`
+- `native-installers.nix`: the native-installer mechanism
 - `dotfiles.nix`: `atelier.dotfiles`: config trees linked into HOME, the
   pinned flake input by default, a local clone for live editing
 - `caret`: the shell prompt, always on, no opt-out (see "Decisions worth
@@ -143,8 +144,8 @@ Two kinds, deliberately not one:
   default risks a command silently hitting the wrong AWS account.
 - **API keys and other real secrets** are never committed, not even
   encrypted, unless you opt in. The default path is a hand-maintained
-  `~/.config/secrets/env` (gitignored, sourced by every shell; template at
-  `secrets.env.example`). `atelier.features.secrets` is an opt-in upgrade
+  `~/.config/secrets/env` (gitignored, sourced by every shell; the format is
+  in [docs/setup/secrets.md](docs/setup/secrets.md)). `atelier.features.secrets` is an opt-in upgrade
   to sops-nix, and its `enable` is the one switch for the whole mechanism:
   off, any `file` or `secrets` a Config sets are inert; on without a `file`,
   evaluation fails with an assertion. It is per machine rather than one

@@ -113,7 +113,8 @@ in
         "CONTEXT7_API_KEY"
         "GITHUB_PERSONAL_ACCESS_TOKEN"
       ];
-    on-env-template-path = envTemplate.path == "${homeDir}/.config/secrets/env";
+    on-env-template-path = envTemplate.path == "${homeDir}/${onHome.atelier.features.secrets.envFile}";
+    env-file-is-read-only-and-shared = onHome.atelier.features.secrets.envFile == ".config/secrets/env";
     on-env-template-mode = envTemplate.mode == "0400";
     on-env-template-exports-token = hasSubstr "export GITHUB_PERSONAL_ACCESS_TOKEN=" envTemplate.content;
     on-env-template-omits-file-mode-secret = !(hasSubstr "CONTEXT7_API_KEY" envTemplate.content);

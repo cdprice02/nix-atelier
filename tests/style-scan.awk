@@ -4,8 +4,11 @@
 # Rules:
 #   - a spaced double hyphen used as a prose dash (shell option terminators
 #     are recognised and left alone)
-#   - change history in code comments: tense words, version references,
-#     issue references (see the history function)
+#   - an em-dash character anywhere except generated docs/tools.md, whose
+#     package descriptions come from upstream
+#   - change history in code comments: tense words (also when the phrase
+#     wraps onto the next comment line), version references, issue references
+#     (see the history function)
 #
 # Markdown fences and inline code are skipped (they hold commands) and only
 # the dash rule applies there, since documentation legitimately names
@@ -45,6 +48,19 @@ function dash(text,    rest, at, offset) {
   }
 }
 
+# A two-word phrase split across two comment lines is joined before matching;
+# only a match that straddles the break is new, the rest was seen on its own
+# line.
+function wrapped(prev, text,    joined, from) {
+  joined = tolower(prev " " text)
+  from = 1
+  while (match(substr(joined, from), /\y(no longer|used to|found by)\y/)) {
+    if (from + RSTART - 1 <= length(prev) && from + RSTART + RLENGTH - 2 > length(prev)) return 1
+    from += RSTART
+  }
+  return 0
+}
+
 function history(text,    lower) {
   lower = tolower(text)
   if (lower ~ /\y(previously|no longer|used to|found by)\y/) report("history word")
@@ -55,7 +71,10 @@ function history(text,    lower) {
 FNR == 1 {
   kind = (FILENAME ~ /\.md$/) ? "md" : "other"
   fence = 0
+  prev = ""
 }
+
+$0 ~ /—/ && FILENAME !~ /(^|\/)docs\/tools\.md$/ { report("em-dash") }
 
 kind == "md" {
   if ($0 ~ /^[ \t]*```/) { fence = !fence; next }
@@ -68,7 +87,15 @@ kind == "md" {
 
 {
   dash($0)
-  if ($0 ~ /^[ \t]*#/) history($0)
+  if ($0 ~ /^[ \t]*#/) {
+    history($0)
+    body = $0
+    sub(/^[ \t]*#+[ \t]*/, "", body)
+    if (prev != "" && wrapped(prev, body)) report("history word")
+    prev = body
+  } else {
+    prev = ""
+  }
 }
 
 END { exit bad }
