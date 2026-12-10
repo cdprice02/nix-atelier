@@ -10,7 +10,7 @@ let
   # modules/gui.nix); the system side only applies it, so one setting reaches
   # both halves.
   chosen = config.home-manager.users.${user.username}.atelier.gui.defaultBrowser;
-  inherit (atelierLib) failures doctorChecks;
+  inherit (atelierLib) failures asUser doctorChecks;
 
   # The cask that installs each browser (null for Safari, which ships with
   # macOS).
@@ -75,16 +75,17 @@ in
     # still fails, the step is recorded and fails the switch at its end, and
     # the next switch retries because the handler still differs.
     system.activationScripts.postActivation.text = ''
+      ${asUser.define { user = user.username; }}
       if [ -x ${db} ]; then
-        current="$(/usr/bin/sudo -u ${user.username} -H ${db} | /usr/bin/sed -n 's/^\* //p')"
+        current="$(${asUser.name} ${db} | /usr/bin/sed -n 's/^\* //p')"
         if [ "$current" != "${handler}" ]; then
           echo "setting default browser to ${browser}..." >&2
           if [ -d "${apps.${browser}}" ]; then
-            if ! /usr/bin/sudo -u ${user.username} -H ${lsregister} -f "${apps.${browser}}"; then
+            if ! ${asUser.name} ${lsregister} -f "${apps.${browser}}"; then
               echo "note: could not register ${browser} with LaunchServices; setting it may fail" >&2
             fi
           fi
-          /usr/bin/sudo -u ${user.username} -H ${db} ${handler} \
+          ${asUser.name} ${db} ${handler} \
             || {
               ${failures.record {
                 step = "default browser ${browser}";

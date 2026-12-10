@@ -13,6 +13,7 @@
 # otherwise, incidentally and without assertions.
 let
   failures = import ../../modules/lib/activation-failures.nix;
+  asUser = import ../../modules/lib/as-user.nix;
 in
 {
   sshkey-activation-script-generates-key-with-correct-comment = {
@@ -114,7 +115,7 @@ in
 
   native-installer-renders-both-root-and-non-root-branches = {
     nmt.description = ''
-      mkNativeInstaller's `sudo -u` root-elevation branch (darwin-rebuild
+      mkNativeInstaller's root-elevation through the as-user helper (darwin-rebuild
       switch runs as root; the installer must delegate to the target user
       so it never creates root-owned files in $HOME) has never been
       asserted on. Both branches are static bash text in the rendered
@@ -125,12 +126,53 @@ in
     '';
     nmt.script = ''
       assertFileContains activate 'if [ "$(id -u)" -eq 0 ]; then'
-      assertFileContains activate '/usr/bin/sudo -u yourusername \'
-      assertFileContains activate 'env HOME="$HOME" PATH='
-      assertFileContains activate 'else'
-      assertFileContains activate 'env PATH='
+      assertFileContains activate '/usr/bin/sudo -u yourusername env HOME="$HOME" "$@"'
+      assertFileContains activate '_atelier_as_user env PATH='
       assertFileContains activate '  - claude native installer: switch again to retry'
       assertFileNotRegex activate 'just switch'
+    '';
+  };
+
+  as-user-helper-delegates-only-when-root = {
+    nmt.description = ''
+      The root-to-user delegation (as-user.nix) is the only place activation
+      names `sudo -u`. Executed as a non-root caller the helper runs the
+      command directly; its root branch is asserted on rendered text, since
+      the test cannot become root. A home given to the helper is passed to
+      the target user as HOME, and without one `sudo -H` supplies the target
+      user's own.
+    '';
+    nmt.script = ''
+      cat > nonroot.sh <<'SCRIPT'
+      set -eu
+      id() { echo 1000; }
+      ${asUser.define {
+        user = "alice";
+        home = ''"$HOME"'';
+      }}
+      ${asUser.name} printf '%s\n' direct
+      SCRIPT
+      [ "$("$BASH" nonroot.sh)" = direct ] || fail "non-root must run the command directly"
+
+      cat > withhome.sh <<'SCRIPT'
+      ${asUser.define {
+        user = "alice";
+        home = ''"$HOME"'';
+      }}
+      SCRIPT
+      grep -qF '/usr/bin/sudo -u alice env HOME="$HOME" "$@"' withhome.sh \
+        || fail "root branch must pass the given home"
+
+      cat > nohome.sh <<'SCRIPT'
+      ${asUser.define { user = "alice"; }}
+      SCRIPT
+      grep -qF '/usr/bin/sudo -u alice -H "$@"' nohome.sh \
+        || fail "root branch without a home must use sudo -H"
+
+      # Every `sudo -u` in the rendered script is the helper's own line.
+      stray=$(grep -F 'sudo -u' "$TESTED/activate" | grep -vF '/usr/bin/sudo -u yourusername env HOME="$HOME" "$@"' || true)
+      [ -z "$stray" ] || fail "sudo -u outside the helper: $stray"
+      assertFileContains activate '${asUser.name} env PATH='
     '';
   };
 
