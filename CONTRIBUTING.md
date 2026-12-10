@@ -6,7 +6,7 @@ Two kinds of contributions make sense here, and it helps to know the difference 
 
 ### Consume it for personal preferences
 
-Tool choices, dotfile content, prompt theming, personal modules, your own identity: these belong in your own flake.nix, importing `flakeModules.default`, not in a PR here. PRs that change personal preferences (e.g. "use neovim instead of vim", "add my preferred aliases") won't be accepted. See [docs/options.md](docs/options.md) for how features and your own modules are set per Config, and [templates/default/](templates/default/) for a worked example of machine-specific customization living entirely outside this repo.
+Tool choices, dotfile content, prompt theming, personal modules, your own identity: these belong in your own flake.nix, importing `flakeModules.default`, not in a PR here. PRs that change personal preferences (e.g. "use neovim instead of vim", "add my preferred aliases") won't be accepted. See [docs/options.md](docs/options.md) for how features and your own modules are set per Config, and [templates/default/](templates/default/) for a worked example of Host-specific customization living entirely outside this repo.
 
 ### PRs welcome for framework improvements
 
@@ -31,7 +31,7 @@ checklist.
 Working inside a clone of this repo itself, to submit a framework
 improvement, is different: see "Local validation" below, and note this
 repo's own matrix (`parts/configs.nix`) builds placeholder-identity configs to prove
-`flakeModules.default` works, not a real machine's config.
+`flakeModules.default` works, not a real Host's config.
 
 ______________________________________________________________________
 

@@ -2,12 +2,12 @@ default:
     @just --list
 
 # Applies through nh, which prints the package and closure-size diff before
-# activating. CONFIG defaults to this machine's hostname, so a Config named
+# activating. CONFIG defaults to this Host's hostname, so a Config named
 # after its host needs no argument; pass a name to apply another one. Extra
 # arguments go to nh: `just switch laptop -n` shows the diff and stops,
 # `just switch laptop -a` asks before activating. A first argument starting
 # with `-` is an nh flag, and the hostname is used.
-[doc('Apply a Config to this machine (default: the one named after its hostname)')]
+[doc('Apply a Config to this Host (default: the one named after its hostname)')]
 switch CONFIG="" *NH_ARGS:
     #!/usr/bin/env bash
     set -euo pipefail
@@ -31,7 +31,7 @@ switch CONFIG="" *NH_ARGS:
         *" $config "*) ;;
         *)
             echo "error: no $kind.$config in this flake." >&2
-            echo "  Configs for this machine: ${names:-none}" >&2
+            echo "  Configs for this Host: ${names:-none}" >&2
             echo "  Pass one: just switch <name>" >&2
             exit 1 ;;
     esac
@@ -83,9 +83,9 @@ configs:
         nix eval --raw ".#$kind" --apply "c: builtins.concatStringsSep \"\" (map (n: \"$kind.\${n}\\n\") (builtins.attrNames c))"
     done
 
-# atelier-doctor is installed by every Config: it reports where this machine
+# atelier-doctor is installed by every Config: it reports where this Host
 # has drifted from its Config. `just doctor --offline` skips the token checks.
-[doc('Report where this machine has drifted from its Config')]
+[doc('Report where this Host has drifted from its Config')]
 doctor *ARGS:
     atelier-doctor {{ ARGS }}
 
@@ -103,7 +103,7 @@ check:
 
 # vulnix matches CVEs on package name and version, so its output is a list to
 # triage, not a gate. `-C` limits the scan to runtime references.
-[doc('List known CVEs in what this machine runs (vulnix)')]
+[doc('List known CVEs in what this Host runs (vulnix)')]
 audit *VULNIX_ARGS:
     #!/usr/bin/env bash
     set -euo pipefail

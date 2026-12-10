@@ -1,7 +1,7 @@
 # Setup
 
-First-time setup of a machine, one page per platform. Each page runs top to
-bottom on a fresh machine of its kind, over SSH, and ends with a working
+First-time setup of a Host, one page per platform. Each page runs top to
+bottom on a fresh Host of its kind, over SSH, and ends with a working
 Config and a clean `just doctor`.
 
 | Platform                             | Page                                 |
@@ -18,10 +18,10 @@ After the first switch: [Secrets](secrets.md), then the optional
 ## What you need first
 
 - **A consumer flake**: your own flake that imports `nix-atelier` and holds
-  your `atelier.identity` and one Config per machine. Nothing on any page
+  your `atelier.identity` and one Config per Host. Nothing on any page
   clones nix-atelier itself: it is a flake input, and the dotfiles it links
   arrive as pinned inputs of it. Scaffold the consumer flake once, on any
-  machine, and push it to a private repository of your own:
+  Host, and push it to a private repository of your own:
 
   ```sh
   mkdir my-config && cd my-config
@@ -31,11 +31,11 @@ After the first switch: [Secrets](secrets.md), then the optional
   ```
 
   Fill in `atelier.identity` and at least one Config. `username` must match
-  your real `$USER` on the target machine: Home Manager refuses to activate
+  your real `$USER` on the target Host: Home Manager refuses to activate
   otherwise. Each Config sets its own `stateVersion`; see the template's
   README.
 
-- **A GitHub account**, used for `gh auth login`, to register the machine's
+- **A GitHub account**, used for `gh auth login`, to register the Host's
   SSH key, and to clone your private consumer flake.
 
 - **Your age key** in a password manager, only if a Config sets

@@ -112,7 +112,7 @@ sudo nix --extra-experimental-features "nix-command flakes" \
 Open a new terminal (nix-darwin has changed the shell setup). `just` and `nh`
 are now installed. Every later switch is this one command, which shows the
 package and closure-size diff before activating, and defaults to the Config
-named after the machine's hostname:
+named after the Host's hostname:
 
 ```sh
 cd ~/<repo>
@@ -137,6 +137,6 @@ Extensions.
 just doctor
 ```
 
-Reports where this machine has drifted from its Config. `just doctor --offline`
+Reports where this Host has drifted from its Config. `just doctor --offline`
 skips the token checks, which need your tokens in place; see
 [Secrets](secrets.md).

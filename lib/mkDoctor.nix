@@ -26,9 +26,9 @@ let
   # Tokens such as GitLab personal access tokens expire whether or not they
   # are used, and only the service knows when. Each token is read from its
   # tokenFile (the decrypted secret) when that has content, else from the
-  # environment variable the machine's secrets export; it is sent to curl on
+  # environment variable the Host's secrets export; it is sent to curl on
   # stdin so it never appears in a process listing, and never printed. A
-  # service with no URL configured is not in use on this machine and is
+  # service with no URL configured is not in use on this Host and is
   # skipped quietly; one with a URL but no token anywhere is warned about,
   # because a silent skip would read as healthy.
   svc = online.services;

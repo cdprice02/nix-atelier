@@ -435,7 +435,7 @@ Absolute path to the Obsidian vault, exported as OBSIDIAN_VAULT for Claude Code'
 
 ### `atelier.features.cloud.aws.profile`
 
-Default AWS_PROFILE for this machine. Left unset by default: a hardcoded default risks a command silently hitting the wrong account.
+Default AWS_PROFILE for this Host. Left unset by default: a hardcoded default risks a command silently hitting the wrong account.
 
 - Type: null or string
 - Default: `null`

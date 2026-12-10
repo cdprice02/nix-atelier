@@ -7,17 +7,17 @@
 # atelier.features.secrets.secrets (name to mode) and atelier.features.secrets.file (an absolute
 # path). The modes are described on the atelier.features.secrets.secrets option. The
 # framework has no opinion on what secrets anyone needs. file is
-# deliberately a per-machine setting, not a single canonical path: if a
-# service's token genuinely differs per machine (personal laptop vs. a work
-# machine), point each machine at its own secrets.yaml with its own values
-# under the same key names, rather than sharing one file across machines.
+# deliberately a per-Host setting, not a single canonical path: if a
+# service's token genuinely differs per Host (personal laptop vs. a work
+# Host), point each Host at its own secrets.yaml with its own values
+# under the same key names, rather than sharing one file across Hosts.
 #
 # The age private key at sops.age.keyFile below is NOT provisioned by this
 # module: deliberately manual, not an activation-script fetch from any
 # particular password manager. Two reasons:
 #   1. Chicken-and-egg: sops/age/bw only land on PATH after a completed
 #      `home-manager switch`, so an activation hook can't lean on them
-#      during the very first switch on a new machine anyway.
+#      during the very first switch on a new Host anyway.
 #   2. Portability: this repo is public and meant to be forkable (see
 #      CONTRIBUTING.md). Hard-wiring one password manager's CLI into the
 #      only path to a working age key would make sops usage needlessly

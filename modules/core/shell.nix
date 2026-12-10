@@ -40,8 +40,8 @@ let
 
   # caret takes its colors from CARET_* at source time and, by design, shows
   # no hostname. Over SSH the directory turns magenta instead of blue, so a
-  # remote shell is recognisable at a glance on every machine without any
-  # per-machine setting; a local terminal is unchanged. `:=` keeps an
+  # remote shell is recognisable at a glance on every Host without any
+  # per-Host setting; a local terminal is unchanged. `:=` keeps an
   # explicit CARET_COLOR_DIR winning. Each must run before caret's own
   # source, which caret's module adds with mkAfter: these sit at the default
   # priority, so they do. bash takes an ANSI code, zsh and fish a name.
@@ -84,7 +84,7 @@ in
         # skip the audit (-C). The glob alone only catches "exists and
         # stale": an (N…) qualifier against a nonexistent file matches
         # nothing, which would otherwise silently take the fast, unaudited
-        # path on every machine's very first shell startup.
+        # path on every Host's very first shell startup.
         _zdumpfile="''${ZDOTDIR:-$HOME}/.zcompdump"
         _zdump=($_zdumpfile(N.mh+24))
         if [[ ! -f $_zdumpfile ]] || (( $#_zdump )); then

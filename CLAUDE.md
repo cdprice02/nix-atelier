@@ -8,7 +8,7 @@ generated references are the source of truth, so look there before asking.
 ## Public repo
 
 Nothing here may name an employer, a work hostname, a private repository or a
-token value. Machine-specific and private data belongs in the consumer's own
+token value. Host-specific and private data belongs in the consumer's own
 flake, never in this repo.
 
 ## Before saying done

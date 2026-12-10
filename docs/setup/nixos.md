@@ -64,8 +64,8 @@ GIT_SSH_COMMAND="ssh -i $HOME/.ssh/<key> -o IdentitiesOnly=yes" \
 cd ~/<repo>
 ```
 
-The Config's `hardwareModule` must point at this machine's real
-`hardware-configuration.nix`. Generate it on the machine, copy it into the
+The Config's `hardwareModule` must point at this Host's real
+`hardware-configuration.nix`. Generate it on the Host, copy it into the
 repository, `git add` it (a flake only sees tracked files), and reference it
 from the Config:
 
@@ -94,7 +94,7 @@ nix run nixpkgs#nh -- os switch -H <name> .
 
 Open a new terminal. `just` and `nh` are now installed. Every later switch is
 this one command, which shows the package and closure-size diff before
-activating, and defaults to the Config named after the machine's hostname:
+activating, and defaults to the Config named after the Host's hostname:
 
 ```sh
 cd ~/<repo>
@@ -107,6 +107,6 @@ just switch <name>
 just doctor
 ```
 
-Reports where this machine has drifted from its Config. `just doctor --offline`
+Reports where this Host has drifted from its Config. `just doctor --offline`
 skips the token checks, which need your tokens in place; see
 [Secrets](secrets.md).

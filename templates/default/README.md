@@ -29,7 +29,7 @@ secrets/*.yaml.example # the shape of a Host's sops secrets file
 
 Each Config sets its own `home.stateVersion` (and `system.stateVersion` for
 darwin and NixOS) in its `modules` and `systemModules`. nix-atelier sets none,
-so a Config without one fails to evaluate. Use the release the machine is
+so a Config without one fails to evaluate. Use the release the Host is
 first switched on, and do not bump it without reading `home-manager news`:
 it gates migrations, it is not a version pin.
 

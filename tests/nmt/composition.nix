@@ -2,7 +2,7 @@
 # tmux feature and adds fixtures/private-identity.nix as one of its modules
 # (the nmt-composition-* checks), proving both escape hatches actually work
 # rather than just evaluating without error. Combined into one instance
-# instead of two separate ones: a real machine plausibly uses both at once (a
+# instead of two separate ones: a real Host plausibly uses both at once (a
 # private module plus a disabled feature), and there's no interaction between them
 # worth isolating.
 {

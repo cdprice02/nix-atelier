@@ -7,7 +7,7 @@ off) crossed with CPU architecture. There's no third axis to reason
 about, and nothing to configure beyond that: `full` is every feature this
 repo has, `minimal` is none of them.
 
-**New machine?** Start with `minimal` to bootstrap quickly: it installs
+**New Host?** Start with `minimal` to bootstrap quickly: it installs
 only the base tools needed to get Nix and home-manager working. Once
 stable, switch to `full` for the complete dev toolchain.
 
@@ -44,7 +44,7 @@ Hand-maintained, not generated (below the per-Config tables).
 |--------|--------------|
 | `core/*.nix`, `env.nix`, `machine.nix`, `dotfiles.nix`, `doctor.nix` | always |
 | every `features/*.nix` | tier = full (unless opt-in), or `atelier.features.<name>.enable = true` |
-| the Config's own `modules` | always (private, machine-specific modules) |
+| the Config's own `modules` | always (private, Host-specific modules) |
 | `gui.nix` | Shared GUI settings and the `atelier.gui.defaultBrowser` option; imported by both files below |
 | `gui-linux.nix` | gui = true, Linux |
 | `gui-darwin.nix` | gui = true, Darwin (always on macOS) |
@@ -60,8 +60,8 @@ Each Config is built for both `x86_64-linux` and `aarch64-linux`. The `aarch64` 
 
 | Config | Modules | Use for |
 |--------|---------|---------|
-| `minimal` | always-on modules | Bootstrap or low-resource machine |
-| `minimal-aarch64` | always-on modules | Bootstrap or low-resource machine |
+| `minimal` | always-on modules | Bootstrap or low-resource Host |
+| `minimal-aarch64` | always-on modules | Bootstrap or low-resource Host |
 | `minimal-gui` | always-on modules + gui-linux | Minimal desktop Linux |
 | `minimal-gui-aarch64` | always-on modules + gui-linux | Minimal desktop Linux |
 | `full` | always-on modules + every feature | Full dev environment: Linux / WSL2 |
@@ -72,7 +72,7 @@ Each Config is built for both `x86_64-linux` and `aarch64-linux`. The `aarch64` 
 These are this repo's own configs, built with a placeholder identity to
 prove `flakeModules.default` works (see `parts/configs.nix`); they're not meant to be
 switched to directly. To get a config like one of these on a real
-machine: `nix flake init -t github:cdprice02/nix-atelier`, fill in your
+Host: `nix flake init -t github:cdprice02/nix-atelier`, fill in your
 identity, then apply the config you named (see
 `templates/default/README.md`):
 ```sh
@@ -94,7 +94,7 @@ v4.6.0.
 
 These are this repo's own configs (placeholder identity, not meant to
 be switched to directly, same as the home ones above). `darwin-rebuild`
-does not exist until after a real machine's first apply, so that one
+does not exist until after a real Host's first apply, so that one
 runs nix-darwin straight from the flake:
 ```sh
 sudo nix --extra-experimental-features "nix-command flakes" \
@@ -123,7 +123,7 @@ build, accepts `"chrome"` (x86_64-linux only, the default there) and
 `"chromium"` (the default on aarch64-linux), and writes it to `xdg.mimeApps`.
 A value the OS cannot install fails evaluation.
 
-## Customizing your machine
+## Customizing your Host
 
 The framework makes most decisions for you; a Config's `modules` cover
 the rest (see `templates/default/flake.nix` for the exact syntax):
@@ -136,12 +136,12 @@ the rest (see `templates/default/flake.nix` for the exact syntax):
 - `atelier.features.<name>.enable = false`: drop a feature regardless
   of tier, e.g. `full` without `lang-rust`.
 - Your own Home Manager modules, from your flake or any path, for
-  machine-specific settings (identity overrides, extra secrets,
+  Host-specific settings (identity overrides, extra secrets,
   anything that shouldn't be public).
 
 Set shared values in `atelier.sharedModules`, applying to every Config,
 or in an individual `atelier.configs.<kind>.<name>.modules` entry,
-applying to that machine alone, so several machines can share one
+applying to that Host alone, so several Hosts can share one
 identity and still want different things.
 
 Regenerate this file and commit the result after any change that affects

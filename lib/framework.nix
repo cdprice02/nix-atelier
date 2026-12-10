@@ -44,7 +44,7 @@ let
   # A placeholder, deliberately: this repo is consumed, not forked and edited
   # (templates/default/flake.nix is the real example). The configs built from
   # it prove the entry points work standalone and are never switched to on a
-  # real machine. A real identity, and any per-machine values, belong in a
+  # real Host. A real identity, and any per-Host values, belong in a
   # consumer's own flake, since this repo is public and this value is
   # committed.
   userBase = {

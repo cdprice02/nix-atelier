@@ -1,6 +1,6 @@
 # Secrets
 
-Two ways to give a machine its API keys. Both are per machine.
+Two ways to give a Host its API keys. Both are per Host.
 
 ## Plain file
 
@@ -27,8 +27,8 @@ placeholder recipient nobody holds.
 
 ### The age key
 
-One age private key decrypts the file on every machine. Keep it in your
-password manager, and place it on each machine at
+One age private key decrypts the file on every Host. Keep it in your
+password manager, and place it on each Host at
 `~/.config/sops/age/keys.txt` before the first switch (the platform pages
 show how, and validate it with `age-keygen -y`). To make a new key instead:
 
@@ -61,7 +61,7 @@ atelier.features.secrets = {
 Each secret is `file` (the default) or `export`; the
 `atelier.features.secrets.secrets` option's description says what each means.
 The next switch decrypts them. To edit values later, run `sops` on the file
-again; saving re-encrypts. If a token differs between two machines, give each
+again; saving re-encrypts. If a token differs between two Hosts, give each
 Config its own `file`.
 
 On a Linux host with no user systemd manager (nix-user-chroot, a container),

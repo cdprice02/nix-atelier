@@ -95,7 +95,7 @@ from one table, so a new feature is covered without an edit.
 ### Adding a new config
 
 This is entirely a consumer-side concern, not something you edit in
-this repo. A real machine's config lives in that machine's own `flake.nix`,
+this repo. A real Host's config lives in that Host's own `flake.nix`,
 importing `flakeModules.default` with whatever `atelier.configs.home.<name>` /
 `darwin.<name>` / `nixos.<name>` entries it wants. See
 `templates/default/flake.nix` (what `nix flake init -t` scaffolds) and
@@ -103,7 +103,7 @@ importing `flakeModules.default` with whatever `atelier.configs.home.<name>` /
 accepts. This repo's own `parts/configs.nix` still builds a tier × GUI × arch
 matrix of its own placeholder identity, but that's dogfooding the flake module
 as its first real consumer, not a list you're expected to add your own
-machine to.
+Host to.
 
 ## Drift guards
 
@@ -147,9 +147,9 @@ Two kinds, deliberately not one:
   `secrets.env.example`). `atelier.features.secrets` is an opt-in upgrade
   to sops-nix, and its `enable` is the one switch for the whole mechanism:
   off, any `file` or `secrets` a Config sets are inert; on without a `file`,
-  evaluation fails with an assertion. It is per machine rather than one
+  evaluation fails with an assertion. It is per Host rather than one
   shared file, since the same secret name can carry a different value on a
-  work machine than on a personal one. Each secret is `file` (the default,
+  work Host than on a personal one. Each secret is `file` (the default,
   not exported) or `export`; the option descriptions in
   [docs/options.md](docs/options.md) define both, and
   [docs/setup/secrets.md](docs/setup/secrets.md) walks through it.

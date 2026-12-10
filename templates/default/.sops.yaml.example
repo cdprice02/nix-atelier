@@ -2,7 +2,7 @@
 # key (`age-keygen` prints it). Nobody holds the placeholder's private half,
 # so nothing encrypted for it could ever be decrypted.
 #
-# A machine whose secrets another machine must not read gets its own key
+# A Host whose secrets another Host must not read gets its own key
 # and its own rule, listed before this catch-all.
 keys:
   - &owner age1PLACEHOLDER-REPLACE-WITH-YOUR-OWN-AGE-PUBLIC-KEY-EXAMPLE00

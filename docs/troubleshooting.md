@@ -155,7 +155,7 @@ Homebrew bundle...
 Error: Calling the `--cleanup` switch is disabled! There is no replacement.
 ```
 
-The machine is then half-applied: `/nix/var/nix/profiles/system` has advanced but `/run/current-system` has not, and Home Manager's user activation never ran.
+The Host is then half-applied: `/nix/var/nix/profiles/system` has advanced but `/run/current-system` has not, and Home Manager's user activation never ran.
 
 **Cause:** Homebrew 7.0 removed `brew bundle --cleanup`. An older nix-darwin compiles `homebrew.onActivation.cleanup = "uninstall"` or `"zap"` down to that switch. Current nix-darwin passes `--force-cleanup` instead, so an up-to-date nix-atelier (which pins both) does not hit this.
 
@@ -167,7 +167,7 @@ ______________________________________________________________________
 
 **Symptom:** certificate-verification failures from Nix-managed tools specifically (system-packaged tools work fine), typically on a corporate network.
 
-**Cause:** `env.nix` points Nix-managed tools at the system CA bundle (`SSL_CERT_FILE`, `NODE_EXTRA_CA_CERTS`, `REQUESTS_CA_BUNDLE`, all Linux/WSL2 only) because they don't inherit the system trust store the way distro-packaged binaries do. If the proxy's root CA isn't in that bundle yet, Nix-managed tools fail even though everything else on the machine is fine.
+**Cause:** `env.nix` points Nix-managed tools at the system CA bundle (`SSL_CERT_FILE`, `NODE_EXTRA_CA_CERTS`, `REQUESTS_CA_BUNDLE`, all Linux/WSL2 only) because they don't inherit the system trust store the way distro-packaged binaries do. If the proxy's root CA isn't in that bundle yet, Nix-managed tools fail even though everything else on the Host is fine.
 
 **Fix:** Install the CA into the system bundle the normal distro way (e.g. copy it into `/usr/local/share/ca-certificates/` and run `update-ca-certificates`), not into anything this repo manages. See [Linux extras](setup/linux-extras.md) for details.
 
