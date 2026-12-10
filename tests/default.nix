@@ -45,6 +45,7 @@ let
     ./native-installers.nix
     ./doctor.nix
     ./nmt-instances.nix
+    ./tmux-sessionizer.nix
   ];
   collect =
     files:
