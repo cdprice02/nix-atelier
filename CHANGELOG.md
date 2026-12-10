@@ -33,6 +33,8 @@ in git history and release notes. Breaking changes and what to do about each:
 - **Secrets.** `atelier.features.secrets.secrets` maps each name to
   `{ mode = "file" | "export"; }`, and the default `file` no longer exports into
   shells. Set `export` on every secret a shell must see.
+- **Git identity.** A Config without `atelier.identity.github.id` now commits as
+  `<user>@users.noreply.github.com`, not the malformed `+<user>@users.noreply.github.com`.
 - **Secrets are opt-in.** No tier enables `atelier.features.secrets`. A Config
   sets `enable = true` together with `file`; enabling it without `file` fails
   evaluation, and with `enable = false` any `file` is ignored.
