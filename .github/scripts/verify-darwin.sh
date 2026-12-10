@@ -23,18 +23,16 @@ check() {
   fi
 }
 
-# Shown before the checks so a failure carries the evidence for diagnosing it.
-for d in "$HOME/Applications" "$HOME/Applications/Home Manager Apps" "$HOME/Applications/Home Manager Trampolines"; do
-  echo "== ls $d"
-  ls -la "$d" 2>&1 || true
-done
-echo "== Alacritty bundles under the home directory and /Applications"
-find "$HOME/Applications" /Applications -maxdepth 3 -iname 'alacritty*' 2>/dev/null || true
+# Home Manager copies each app into ~/Applications/Home Manager Apps. The
+# trampoline pass after it (mac-app-util) only acts on a symlinked directory,
+# so it does nothing there and that directory is where the apps live.
+apps="$HOME/Applications/Home Manager Apps"
+echo "== ls $apps"
+ls -la "$apps" 2>&1 || true
 
-trampoline="$HOME/Applications/Home Manager Trampolines/Alacritty.app"
 present=false
-[ -d "$trampoline" ] && present=true
-check "Alacritty trampoline (atelier.gui.enable)" "$(flag gui.enable)" "$present"
+[ -d "$apps/Alacritty.app" ] && present=true
+check "Alacritty app (atelier.gui.enable)" "$(flag gui.enable)" "$present"
 
 present=false
 /opt/homebrew/bin/brew list --cask | grep -qx bitwarden && present=true

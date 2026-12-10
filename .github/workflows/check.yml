@@ -303,7 +303,7 @@ jobs:
         run: /opt/homebrew/bin/brew uninstall --force --ignore-dependencies openssl@1.1
       - run: .github/scripts/first-switch.sh ${{ matrix.page }} ${{ matrix.config }}
       - if: runner.os == 'macOS'
-        name: Verify trampolines and Homebrew
+        name: Verify apps and Homebrew
         run: |
           cd ~/consumer
           "$GITHUB_WORKSPACE/.github/scripts/verify-darwin.sh" ${{ matrix.config }}
