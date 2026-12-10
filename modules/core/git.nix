@@ -8,18 +8,14 @@
 let
   # Commits use the GitHub noreply address so the real email never enters
   # public commit history: this repo, and any fork of it, is public.
-  # GitHub attributes commits from either noreply form to the account, so
-  # this costs nothing and is strictly better than a real address by default.
-  # Falls back to user.email when the identity has no github block at all
-  # (e.g. the nmt test fixture). user.email itself stays required regardless:
-  # it's still where sshKey is derived from (see flake.nix).
+  # GitHub documents the id-less form for accounts created before 2017-07-18
+  # and the id form for later ones, so the id is used when the identity has
+  # one. user.email stays required regardless: the SSH key name derives from it.
   gitEmail =
-    if !(user ? github) then
-      user.email
-    else if user.github ? id then
-      "${toString user.github.id}+${user.github.user}@users.noreply.github.com"
+    if user.github.id == null then
+      "${user.github.user}@users.noreply.github.com"
     else
-      "${user.github.user}@users.noreply.github.com";
+      "${toString user.github.id}+${user.github.user}@users.noreply.github.com";
 in
 {
   atelier.dotfiles.gitalias = {
