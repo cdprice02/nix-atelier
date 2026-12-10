@@ -42,6 +42,7 @@ let
   perSystemFiles = [
     ./secrets.nix
     ./native-installers.nix
+    ./tmux-sessionizer.nix
     ./doctor.nix
     ./nmt-instances.nix
   ];

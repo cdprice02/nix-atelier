@@ -107,7 +107,8 @@ in
     config-declares-its-own-entry = linkedLive "own" "notes";
     relative-source-is-rejected = !(builtins.tryEval (source "relative" ".config/nvim")).success;
     vault-is-not-exported-by-default = !((cfg "fresh").home.sessionVariables ? OBSIDIAN_VAULT);
-    vault-is-exported-when-set = (cfg "vault").home.sessionVariables.OBSIDIAN_VAULT == "/home/testuser/notes";
+    vault-is-exported-when-set =
+      (cfg "vault").home.sessionVariables.OBSIDIAN_VAULT == "/home/testuser/notes";
     gitalias-include-follows-its-target = lib.hasInfix "/.config/git/gitalias/gitalias.txt" (
       gitConfig "fresh"
     );
