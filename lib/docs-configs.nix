@@ -221,7 +221,7 @@ let
 
       Regenerate this file and commit the result after any change that affects
       it (a new feature, a renamed tier); the `docs-drift` check fails
-      otherwise, since this table is generated from the same data `flake.nix`
+      otherwise, since this table is generated from the same data `parts/configs.nix`
       builds `homeConfigurations` from:
       ```sh
       just docs

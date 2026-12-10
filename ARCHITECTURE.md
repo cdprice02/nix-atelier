@@ -70,7 +70,7 @@ error, not a typo that quietly gets ignored.
 Home and darwin configs are built by handing the Config's module list to
 `home-manager.lib.homeManagerConfiguration` or `nix-darwin.lib.darwinSystem`
 respectively; the nixos kind calls `nixpkgs.lib.nixosSystem` directly. None
-of this repo's own dogfooding matrix (this repo's `flake.nix` builds every
+of this repo's own dogfooding matrix (`parts/configs.nix` builds every
 tier × GUI × architecture combination of its own placeholder identity) is
 imposed on a real consumer; the flake module does no matrix generation.
 You name exactly the configs you want.
@@ -94,7 +94,7 @@ from one table, so a new feature is covered without an edit.
 
 ### Adding a new config
 
-This is entirely a consumer-side concern now, not something you edit in
+This is entirely a consumer-side concern, not something you edit in
 this repo. A real machine's config lives in that machine's own `flake.nix`,
 importing `flakeModules.default` with whatever `atelier.configs.home.<name>` /
 `darwin.<name>` / `nixos.<name>` entries it wants. See

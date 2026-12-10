@@ -1,8 +1,7 @@
-# tmux is a single-owner contract now: features/tmux.nix is the
-# only feature allowed to touch programs.tmux, replacing the old two-tier
-# (dev-tools.nix/ops.nix) split that carried two different historyLimit
-# values; a hard eval error the instant both landed in the same profile.
-# One value, asserted once, is the positive form of that invariant.
+# tmux is a single-owner contract: features/tmux.nix is the only feature
+# allowed to touch programs.tmux, since two owners with different
+# historyLimit values would be a hard eval error in one Config. One value,
+# asserted once, is the positive form of that invariant.
 {
   tmux-history-limit-and-continuum-restore = {
     nmt.description = ''

@@ -30,7 +30,7 @@ checklist.
 
 Working inside a clone of this repo itself, to submit a framework
 improvement, is different: see "Local validation" below, and note this
-repo's own `flake.nix` builds placeholder-identity configs to prove
+repo's own matrix (`parts/configs.nix`) builds placeholder-identity configs to prove
 `flakeModules.default` works, not a real machine's config.
 
 ______________________________________________________________________
@@ -78,7 +78,7 @@ no check of its own: `tests/feature-contract.nix` covers every declaration.
 
 3. Take what you need from the shared arguments (`builders`, `testIdentity`,
    `pkgs`, `lib`, ...) in the file's header; extend the call in
-   `flake.nix` only for something new.
+   `parts/checks.nix` only for something new.
 
 Every condition is evaluated, so one failing fact never hides another: the
 build fails with a log naming each false condition. Rendered-output checks

@@ -38,7 +38,7 @@ let
   # The module list every Config starts from: core modules, every feature
   # declaration (each gated by its own enable), and the GUI module for the
   # system. `gui` only sets the default of `atelier.gui.enable`.
-  profileModules =
+  baseModules =
     { gui, system }:
     [
       ../modules/atelier-lib.nix
@@ -77,7 +77,7 @@ let
       extraSpecialArgs = {
         inherit user;
       };
-      modules = profileModules { inherit system gui; } ++ modules ++ [ { nixpkgs.config = pkgsConfig; } ];
+      modules = baseModules { inherit system gui; } ++ modules ++ [ { nixpkgs.config = pkgsConfig; } ];
     };
 
   mkDarwinConfig =
@@ -115,7 +115,7 @@ let
               inherit user;
             };
             sharedModules = [ macAppUtilModules.homeManager ];
-            users.${user.username}.imports = profileModules { inherit system gui; } ++ modules;
+            users.${user.username}.imports = baseModules { inherit system gui; } ++ modules;
           };
         }
       ];
@@ -157,7 +157,7 @@ let
             extraSpecialArgs = {
               inherit user;
             };
-            users.${user.username}.imports = profileModules { inherit system gui; } ++ modules;
+            users.${user.username}.imports = baseModules { inherit system gui; } ++ modules;
           };
         }
       ];

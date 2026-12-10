@@ -76,7 +76,7 @@ eval-all:
     echo "All $total Configs evaluated cleanly."
 
 # Wraps the run in `nix develop` because the hook set and its tool versions
-# come from the devShell (flake.nix's preCommitFor), which also generates the
+# come from the devShell (lib/framework.nix's preCommitFor), which also generates the
 # .pre-commit-config.yaml that `pre-commit` reads.
 [group('check')]
 [doc('Run every pre-commit hook over all files, inside the devShell')]

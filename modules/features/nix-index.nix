@@ -1,7 +1,7 @@
 # Opt-in: a weekly-moving input and a 64 to 103 MB index download per update.
 #
 # The nix-index-database module comes from a flake input (see
-# featureInputModules in flake.nix). Importing it turns on programs.nix-index
+# featureInputModules in lib/framework.nix). Importing it turns on programs.nix-index
 # and links the index into the cache, so `always` pins that to this feature's
 # enable and the module stays inert while the feature is off.
 { mkFeature, ... }:

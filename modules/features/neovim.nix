@@ -68,7 +68,7 @@ mkFeature {
         ++ lib.optional pkgs.stdenv.hostPlatform.isLinux pkgs.gcc;
 
       # core/shell.nix's programs.vim.defaultEditor sets EDITOR/VISUAL=vim for every
-      # profile, this feature or not; override both only where Neovim is
+      # Config, this feature or not; override both only where Neovim is
       # actually installed.
       home.sessionVariables = {
         EDITOR = lib.mkForce "nvim";

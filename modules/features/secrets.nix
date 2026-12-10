@@ -23,7 +23,7 @@
 #      only path to a working age key would make sops usage needlessly
 #      dependent on it for anyone else adopting this pattern.
 # Place the key yourself before setting atelier.features.secrets.file (see
-# docs/bootstrap.md):
+# docs/setup/secrets.md):
 #   mkdir -p ~/.config/sops/age && chmod 700 ~/.config/sops/age
 #   <write your age private key to ~/.config/sops/age/keys.txt>
 #   chmod 600 ~/.config/sops/age/keys.txt

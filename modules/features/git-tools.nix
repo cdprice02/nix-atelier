@@ -16,8 +16,8 @@ mkFeature {
       ];
 
       # A `git difftool -t difftastic` entry, not a `diff.tool` default: GUI
-      # profiles already default to vscode (gui-darwin.nix/gui-linux.nix), and
-      # headless dev profiles have no GUI difftool to fall back to at all. This
+      # Configs already default to vscode (gui-darwin.nix/gui-linux.nix), and
+      # headless Configs have no GUI difftool to fall back to at all. This
       # adds an explicit option that works either way without touching either
       # default.
       programs.git.settings = {
