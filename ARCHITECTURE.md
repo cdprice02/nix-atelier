@@ -66,7 +66,7 @@ can't leak into another and silently do nothing. The module system has no
 freeform type here, so a misspelled field is a real "option does not exist"
 error, not a typo that quietly gets ignored.
 
-Home and darwin configs are built by handing the profile's module list to
+Home and darwin configs are built by handing the Config's module list to
 `home-manager.lib.homeManagerConfiguration` or `nix-darwin.lib.darwinSystem`
 respectively; the nixos kind calls `nixpkgs.lib.nixosSystem` directly. None
 of this repo's own dogfooding matrix (this repo's `flake.nix` builds every
@@ -135,7 +135,7 @@ Manager module option does; see "The entry point" above.
 
 ## The secrets story
 
-Two tiers, deliberately not one:
+Two kinds, deliberately not one:
 
 - **Profile variables** known at build time (an AWS profile name, say) are
   plain `home.sessionVariables`. They are left unset by default: a hardcoded
