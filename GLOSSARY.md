@@ -1,6 +1,6 @@
 # nix-atelier
 
-A framework a consumer flake imports to build a reproducible dev environment for each of its machines.
+A framework a consumer flake imports to build a reproducible dev environment for each of its **Hosts**.
 
 ## Language
 
@@ -43,3 +43,19 @@ _Avoid_: Fork, user repo, downstream
 **Template**:
 The starting **Consumer flake** that nix-atelier ships for a user to scaffold their own.
 _Avoid_: Example, starter
+
+**Always-on base**:
+The modules every **Config** gets whatever its **Tier**: shell, SSH, git identity, baseline packages, editor defaults, PATH policy, native installers, the **Doctor**, **Dotfiles** and the activation failure report.
+_Avoid_: Core tier, default modules
+
+**System half**:
+The nix-darwin or NixOS part of a **Feature**, applied only while the Home Manager user has the **Feature** on, for what a user-level module cannot do (a Homebrew cask, a system service).
+_Avoid_: System module (a **Consumer flake**'s own `systemModules` are different)
+
+**Native installer**:
+A vendor install script run at activation for a tool Nix cannot track, checked against a pinned hash when the **Config** gives one.
+_Avoid_: Bootstrap script, curl-bash
+
+**Dogfood Config**:
+A **Config** this repo builds from its own placeholder **Identity** to prove the flake module works. It is never a list a consumer adds a **Host** to.
+_Avoid_: Example config, test config
