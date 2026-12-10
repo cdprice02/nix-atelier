@@ -1,7 +1,7 @@
 # Adapted from ThePrimeagen's session-per-project flow: fuzzy-pick a project directory,
 # then create-or-attach a session named after it. Each entry of the
-# colon-separated TMUX_SESSIONIZER_DIRS is offered directly, along with
-# every submodule it declares, when it is a git repo itself; otherwise its
+# colon-separated TMUX_SESSIONIZER_DIRS is offered directly when it is a git
+# repo itself; otherwise its
 # immediate subdirectories are. An explicit directory argument skips the
 # picker. Three entries sit outside that flow: "~ (home)" is the `main`
 # session at $HOME, each atelier.features.tmux.sshSessions host opens a session of
@@ -44,19 +44,11 @@ fi
 
 # Project directories on offer, from the current roots.
 project_dirs() {
-  local root sm_path
+  local root
   for root in "${roots[@]}"; do
     [[ -d "$root" ]] || continue
     if [[ -e "$root/.git" ]]; then
       printf '%s\n' "$root"
-      if [[ -f "$root/.gitmodules" ]]; then
-        git config --file "$root/.gitmodules" --get-regexp '\.path$' \
-          | while read -r _ sm_path; do
-            if [[ -d "$root/$sm_path" ]]; then
-              printf '%s\n' "$root/$sm_path"
-            fi
-          done
-      fi
     else
       fd --type d --min-depth 1 --max-depth 1 --hidden --exclude .git . "$root"
     fi

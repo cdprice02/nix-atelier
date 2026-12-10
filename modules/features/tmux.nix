@@ -27,7 +27,6 @@ mkFeature {
         runtimeInputs = with pkgs; [
           fd
           fzf
-          git
           tmux
         ];
         text = ''
