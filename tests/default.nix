@@ -35,6 +35,7 @@ let
     ./bitwarden.nix
     ./env.nix
     ./dotfiles.nix
+    ./git-identity.nix
     ./template.nix
     ./style.nix
   ];
