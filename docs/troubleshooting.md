@@ -190,3 +190,19 @@ ______________________________________________________________________
 **Cause:** Both are installed by the Config, so they are not on PATH until the first successful switch. On macOS, `darwin-rebuild` has the same limit: nix-darwin has no separate installer.
 
 **Fix:** use the first-switch command from your platform's page in [docs/setup/](setup/README.md), which calls them through `nix run` (Linux, NixOS) or runs nix-darwin straight from the flake (macOS). Afterward, `just switch` applies a Config.
+
+______________________________________________________________________
+
+## Stale `Home Manager Trampolines` folder and Dock entries after updating a darwin Config
+
+**Symptom:** a Config that was switched before the framework stopped building app trampolines still has `~/Applications/Home Manager Trampolines`, and Dock items pinned from it show a generic applet icon or a question mark.
+
+**Cause:** every darwin Config now gets copied `.app` bundles in `~/Applications/Home Manager Apps`, whatever its `home.stateVersion`, and no trampolines. Home Manager replaces a leftover `Home Manager Apps` symlink with the real folder on its own, but the trampolines folder was written by an activation script it does not track, so nothing deletes it.
+
+**Fix:** once, after the first switch on the new framework:
+
+```sh
+rm -rf "$HOME/Applications/Home Manager Trampolines"
+```
+
+Then remove each broken Dock item and drag the app back in from `~/Applications/Home Manager Apps`. Spotlight finds the copied apps without further steps. A Config that wants the old behaviour can set `targets.darwin.linkApps.enable = true` and `targets.darwin.copyApps.enable = false` in its own modules.

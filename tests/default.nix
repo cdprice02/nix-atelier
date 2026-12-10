@@ -32,6 +32,7 @@ let
     ./options.nix
     ./feature-contract.nix
     ./gui.nix
+    ./darwin-apps.nix
     ./bitwarden.nix
     ./env.nix
     ./dotfiles.nix
