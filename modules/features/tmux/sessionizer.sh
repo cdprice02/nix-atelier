@@ -1,25 +1,20 @@
-# Adapted from ThePrimeagen's session-per-project flow: fuzzy-pick a project directory,
-# then create-or-attach a session named after it. Each entry of the
-# colon-separated TMUX_SESSIONIZER_DIRS is offered directly when it is a git
-# repo itself; otherwise its
-# immediate subdirectories are. An explicit directory argument skips the
-# picker. Three entries sit outside that flow: "~ (home)" is the `main`
-# session at $HOME, each atelier.features.tmux.sshSessions host opens a session of
-# that name running ssh, and a typed name that matches nothing becomes a
-# scratch session at $HOME. `--home` jumps straight to `main`. Unlike the
-# original it also manages sessions: running ones are flagged, ctrl-x kills
-# one, and stale restored ones are pruned.
+# Fuzzy-pick a project directory, then create-or-attach a tmux session named
+# after it. TMUX_SESSIONIZER_DIRS (colon-separated, default $HOME/repos) lists
+# the roots: a root that is a git repo is offered itself, any other root
+# offers its subdirectories. TMUX_SESSIONIZER_SSH_HOSTS (space-separated, so
+# an alias cannot contain whitespace) adds one ssh session per alias. An
+# explicit directory argument skips the picker, `--home` opens `main` at
+# $HOME, and a typed name that matches nothing becomes a scratch session at
+# $HOME.
 
 IFS=: read -r -a roots <<< "${TMUX_SESSIONIZER_DIRS:-$HOME/repos}"
 read -r -a ssh_hosts <<< "${TMUX_SESSIONIZER_SSH_HOSTS:-}"
 home_entry="~ (home)"
 ssh_prefix="ssh: "
 
-# Create the session detached if it is missing, then switch to it.
-# Any further arguments are the session's initial command, which
-# also becomes its default-command: new windows and splits run it too.
-# Re-set on every open because resurrect restores panes but not
-# session options.
+# An initial command also becomes the session's default-command so new windows
+# and splits run it. It is re-set on every open because resurrect restores
+# panes but not session options.
 open_session() {
   local name="$1" dir="$2"
   shift 2
@@ -43,7 +38,6 @@ if [[ ${1:-} == --home ]]; then
   exit 0
 fi
 
-# Project directories on offer, from the current roots.
 project_dirs() {
   local root
   for root in "${roots[@]}"; do
