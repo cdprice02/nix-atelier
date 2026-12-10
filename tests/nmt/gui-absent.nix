@@ -7,7 +7,7 @@
   headless-has-no-alacritty = {
     nmt.description = ''
       gui-linux.nix/gui-darwin.nix both own programs.alacritty; a headless
-      profile never imports either, so alacritty.toml (and darwin's
+      Config never imports either, so alacritty.toml (and darwin's
       keybindings.toml) shouldn't exist. Only meaningful pinned as a pair
       with gui.nix's positive assertion; either half alone could pass for
       the wrong reason (a typo'd path that never existed on either build).

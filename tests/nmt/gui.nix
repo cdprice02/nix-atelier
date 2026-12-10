@@ -1,6 +1,6 @@
 # Positive half of the GUI/headless pair: runs against a
 # gui = true nmt instance (the nmt-gui-* checks), where
-# the profile resolves to gui-darwin.nix on a darwin system and gui-linux.nix
+# the Config resolves to gui-darwin.nix on a darwin system and gui-linux.nix
 # otherwise. Paired with gui-absent.nix's negative assertion in the default
 # instance; see that file's own comment for why the pair matters together.
 {

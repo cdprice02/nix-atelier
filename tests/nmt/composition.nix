@@ -3,10 +3,10 @@
 # (the nmt-composition-* checks), proving both escape hatches actually work
 # rather than just evaluating without error. Combined into one instance
 # instead of two separate ones: a real machine plausibly uses both at once (a
-# private module plus an exclusion), and there's no interaction between them
+# private module plus a disabled feature), and there's no interaction between them
 # worth isolating.
 {
-  exclude-features-drops-tmux = {
+  disabled-feature-drops-tmux = {
     nmt.description = ''
       Disabling the tmux feature should remove tmux.conf entirely, not just
       leave it unconfigured.
@@ -16,9 +16,9 @@
     '';
   };
 
-  extra-module-path-overrides-git-identity = {
+  extra-module-overrides-git-identity = {
     nmt.description = ''
-      A Config's own module layers a private module on top of the profile;
+      A Config's own module layers a private module on top of the Config's modules;
       fixtures/private-identity.nix mirrors templates/default/machines/work.nix's
       identity-override shape (lib.mkForce on the identity) to
       prove the mechanism a real private module actually relies on: core/git.nix

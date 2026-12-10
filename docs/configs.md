@@ -60,14 +60,14 @@ Each Config is built for both `x86_64-linux` and `aarch64-linux`. The `aarch64` 
 
 | Config | Modules | Use for |
 |--------|---------|---------|
-| `minimal` | core only | Bootstrap or low-resource machine |
-| `minimal-aarch64` | core only | Bootstrap or low-resource machine |
-| `minimal-gui` | core only + gui-linux | Minimal desktop Linux |
-| `minimal-gui-aarch64` | core only + gui-linux | Minimal desktop Linux |
-| `full` | core + every feature | Full dev environment: Linux / WSL2 |
-| `full-aarch64` | core + every feature | Full dev environment: Linux / WSL2 |
-| `full-gui` | core + every feature + gui-linux | Full desktop Linux |
-| `full-gui-aarch64` | core + every feature + gui-linux | Full desktop Linux |
+| `minimal` | always-on modules | Bootstrap or low-resource machine |
+| `minimal-aarch64` | always-on modules | Bootstrap or low-resource machine |
+| `minimal-gui` | always-on modules + gui-linux | Minimal desktop Linux |
+| `minimal-gui-aarch64` | always-on modules + gui-linux | Minimal desktop Linux |
+| `full` | always-on modules + every feature | Full dev environment: Linux / WSL2 |
+| `full-aarch64` | always-on modules + every feature | Full dev environment: Linux / WSL2 |
+| `full-gui` | always-on modules + every feature + gui-linux | Full desktop Linux |
+| `full-gui-aarch64` | always-on modules + every feature + gui-linux | Full desktop Linux |
 
 These are this repo's own configs, built with a placeholder identity to
 prove `flakeModules.default` works (see `parts/configs.nix`); they're not meant to be

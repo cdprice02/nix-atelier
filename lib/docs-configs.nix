@@ -41,7 +41,7 @@ let
   describeHomeConfig =
     tierName: gui:
     let
-      base = if tierName == "minimal" then "core only" else "core + every feature";
+      base = if tierName == "minimal" then "always-on modules" else "always-on modules + every feature";
     in
     base + (lib.optionalString gui " + gui-linux");
 

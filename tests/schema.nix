@@ -80,7 +80,7 @@ let
   caskNames = cfg: map (c: c.name) cfg.homebrew.casks;
 in
 {
-  mkconfigs-schema = mkEvalCheck "mkconfigs-schema" {
+  config-schema = mkEvalCheck "config-schema" {
     dispatch-home = builtins.attrNames dispatched.homeConfigurations == [ "test" ];
     dispatch-darwin = builtins.attrNames dispatched.darwinConfigurations == [ "test" ];
     dispatch-nixos-empty = dispatched.nixosConfigurations == { };
@@ -102,9 +102,10 @@ in
       };
   };
 
-  mkconfigs-per-config-features = mkEvalCheck "mkconfigs-per-config-features" {
+  # Feature switches and module fields set on one Config, not on its siblings.
+  config-features = mkEvalCheck "config-features" {
     keeps-tmux-by-default = perConfigFeatures.homeConfigurations.with-tmux.config.programs.tmux.enable;
-    excludes-tmux-per-config =
+    tmux-disabled-in-its-own-config =
       !perConfigFeatures.homeConfigurations.without-tmux.config.programs.tmux.enable;
     # systemModules only extends darwin/nixos, so a home entry setting it
     # must be a schema error, not accepted and ignored.
@@ -124,7 +125,7 @@ in
     };
   };
 
-  mkconfigs-per-config-username = mkEvalCheck "mkconfigs-per-config-username" {
+  config-username = mkEvalCheck "config-username" {
     override-username = usernameOverride.username == "keeper";
     override-home-directory = usernameOverride.homeDirectory == "/home/keeper";
     sibling-keeps-identity-username = usernameDefault.username == "testuser";
@@ -136,7 +137,7 @@ in
 
   # systemModules entries are nix-darwin modules merged after system/darwin.nix: it
   # adds to the framework's brews and defaults rather than replacing them.
-  mkconfigs-darwin-system-config = mkEvalCheck "mkconfigs-darwin-system-config" {
+  config-darwin-system = mkEvalCheck "config-darwin-system" {
     cask-added = builtins.elem "firefox" (caskNames withSystem);
     brews-kept = builtins.elem "coreutils" (map (b: b.name) withSystem.homebrew.brews);
     framework-default-kept = withSystem.system.defaults.trackpad.Clicking;
