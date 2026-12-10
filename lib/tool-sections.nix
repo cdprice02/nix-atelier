@@ -15,7 +15,7 @@ let
   capitalize = s: lib.toUpper (lib.substring 0 1 s) + lib.substring 1 (lib.stringLength s) s;
   identity = p: p.pname or p.name;
 
-  packagesOf =
+  configOf =
     {
       system,
       gui,
@@ -24,7 +24,9 @@ let
     (mkHomeConfig {
       inherit system user gui;
       modules = extraModules ++ modules;
-    }).config.home.packages;
+    }).config;
+  packagesOf = args: (configOf args).home.packages;
+  installersOf = args: map (spec: spec.binary) (configOf args).atelier.nativeInstallers;
 
   across = pick: lib.concatMap pick systems;
 
@@ -38,6 +40,14 @@ let
         modules = [ { atelier.tier = "minimal"; } ];
       }
     );
+  baseInstallers = across (
+    system:
+    installersOf {
+      inherit system;
+      gui = false;
+      modules = [ { atelier.tier = "minimal"; } ];
+    }
+  );
   beyondBase =
     gui: packages:
     let
@@ -52,11 +62,11 @@ let
     name:
     let
       d = declarations.${name};
-      withFeature =
-        gui:
+      measure =
+        read: gui:
         across (
           system:
-          lib.optionals (!(lib.elem system d.unsupported)) (packagesOf {
+          lib.optionals (!(lib.elem system d.unsupported)) (read {
             inherit system gui;
             modules = [
               { atelier.tier = "minimal"; }
@@ -65,6 +75,7 @@ let
             ];
           })
         );
+      withFeature = measure packagesOf;
     in
     {
       title = "`${name}`";
@@ -73,6 +84,7 @@ let
         false
         true
       ];
+      installers = lib.subtractLists baseInstallers (lib.unique (measure installersOf false));
     };
 in
 [
@@ -80,6 +92,7 @@ in
     title = "Always on";
     intro = "Installed by every Config, whatever its tier.";
     packages = baseFor false;
+    installers = lib.unique baseInstallers;
   }
 ]
 ++ map featureSection (lib.attrNames declarations)

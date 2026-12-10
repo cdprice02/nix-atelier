@@ -36,6 +36,16 @@ let
     );
 
   page = render { };
+  withInstaller = render {
+    sections = [
+      {
+        title = "`claude`";
+        packages = [ ];
+        installers = [ "claude" ];
+      }
+    ];
+    installed = [ ];
+  };
   fails = args: !(builtins.tryEval (builtins.stringLength (render args))).success;
   has = lib.hasInfix;
 in
@@ -47,6 +57,8 @@ in
         afterRust = lib.last (lib.splitString "## `lang-rust`" page);
       in
       has "### cargo-thing" afterRust && !(has "### coreutil" afterRust);
+    native-installer-listed = has "Installed by its native installer: `claude`" withInstaller;
+    section-without-installers-says-none-of-it = !(has "native installer" page);
     unreachable-package-fails = fails {
       installed = [
         core

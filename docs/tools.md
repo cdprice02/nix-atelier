@@ -121,6 +121,8 @@ Secure and free password manager for all of your devices [https://bitwarden.com]
 
 Claude Code and its config.
 
+Installed by its native installer: `claude`
+
 ## `cloud`
 
 The AWS tooling.

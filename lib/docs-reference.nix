@@ -90,8 +90,13 @@ let
       title,
       intro ? null,
       packages,
+      installers ? [ ],
     }:
     "## ${title}\n\n${lib.optionalString (intro != null) "${intro}\n\n"}"
+    + lib.optionalString (installers != [ ]) ''
+      Installed by its native installer: ${lib.concatMapStringsSep ", " (b: "`${b}`") installers}
+
+    ''
     + lib.concatMapStrings (p: "${toolEntry why p}\n") (toolList why packages);
 
   # Collapse trailing blank lines down to exactly one final newline.
@@ -115,8 +120,9 @@ in
       ${lib.concatStringsSep "\n" (map optionSection sets)}
     '';
 
-  # sections: [ { title, intro?, packages } ], one `##` section each, where
-  # `packages` are the realized derivations that section is responsible for.
+  # sections: [ { title, intro?, packages, installers? } ], one `##` section each, where
+  # `packages` are the realized derivations that section is responsible for and
+  # `installers` the binaries its native installers provide.
   # installed: every package the dogfooding Configs install; why: package
   # name -> one line. A tool in `installed` that no section lists, or a `why`
   # key no section lists, fails generation, so every entry is attributed.
