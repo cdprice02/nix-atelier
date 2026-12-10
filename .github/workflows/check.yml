@@ -305,8 +305,8 @@ jobs:
       - if: runner.os == 'macOS'
         name: Verify trampolines and Homebrew
         run: |
-          test -d "$HOME/Applications/Home Manager Trampolines/Alacritty.app"
-          /opt/homebrew/bin/brew list --cask | grep -x bitwarden
+          cd ~/consumer
+          "$GITHUB_WORKSPACE/.github/scripts/verify-darwin.sh" ${{ matrix.config }}
 
   # The only required check. Skipped jobs (the build jobs on ordinary PRs) are
   # fine; a failed or cancelled one is not. Runs always so a failure upstream
