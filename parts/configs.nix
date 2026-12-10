@@ -1,5 +1,5 @@
 # What this flake exports as its entry points (the flake-parts module,
-# lib.mkConfigs, the consumer template) and the Configs it builds for itself
+# the consumer template) and the Configs it builds for itself
 # to prove them: the home matrix (tier x gui x arch), one darwin and the
 # NixOS pair, declared through the flake-parts module a consumer imports.
 {
@@ -11,7 +11,6 @@ let
   inherit (inputs.nixpkgs) lib;
   inherit (framework)
     systemsLib
-    mkConfigsLib
     tiers
     userBase
     nixosHardwareStub
@@ -24,12 +23,12 @@ let
       tierName:
       lib.concatMap
         (
-          withGui:
+          gui:
           map (arch: {
-            name = systemsLib.mkHomeConfigName tierName withGui arch;
+            name = systemsLib.mkHomeConfigName tierName gui arch;
             value = {
               system = arch;
-              gui.enable = withGui;
+              gui.enable = gui;
               modules = [ { atelier.tier = tierName; } ];
             };
           }) systemsLib.linuxSystems
@@ -75,10 +74,6 @@ in
 
   flake = {
     flakeModules.default = flakeModule;
-
-    lib = {
-      inherit (mkConfigsLib) mkConfigs;
-    };
 
     templates.default = {
       path = ../templates/default;

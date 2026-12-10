@@ -1,6 +1,6 @@
 # The bindings the flake's parts and the exported flake-parts module share,
-# built once from the flake inputs: the resolved systems, the mkConfigs
-# library with every input module threaded in, the placeholder identity and
+# built once from the flake inputs: the resolved systems, the builders
+# with every input module threaded in, the placeholder identity and
 # the formatter and hook sets. `self` is read only lazily, by
 # installedPackageNames, so evaluating the module for a consumer never forces
 # this repo's own dogfood configs.
@@ -28,7 +28,7 @@ let
   };
   inherit (systemsLib) allSystems;
 
-  mkConfigsLib = import ./mkConfigs.nix {
+  builders = import ./builders.nix {
     inherit (nixpkgs) lib;
     systems = systemsLib;
     sopsNixModule = sops-nix.homeManagerModules.sops;
@@ -91,7 +91,7 @@ let
   # their identities.
   installedPackages =
     let
-      user = mkConfigsLib.mkUser userBase;
+      user = builders.mkUser userBase;
       homePkgLists = map (cfg: cfg.config.home.packages) (builtins.attrValues self.homeConfigurations);
       nestedPkgLists = map (cfg: cfg.config.home-manager.users.${user.username}.home.packages) (
         builtins.attrValues self.darwinConfigurations ++ builtins.attrValues self.nixosConfigurations
@@ -103,7 +103,7 @@ in
 {
   inherit
     systemsLib
-    mkConfigsLib
+    builders
     userBase
     treefmtEval
     preCommitFor
@@ -111,12 +111,11 @@ in
     installedPackageNames
     ;
   inherit (systemsLib) allSystems pkgsFor;
-  inherit (mkConfigsLib) mkProfile tiers declarations;
-  user = mkConfigsLib.mkUser userBase;
+  inherit (builders) tiers declarations;
+  user = builders.mkUser userBase;
 
   # Build-verified only: there is no NixOS hardware in the loop, so the
   # synthetic fixture has just enough (a root filesystem, a grub device) for
-  # system.build.toplevel to evaluate. A string, matching the string-path
-  # convention of mkConfigs's hardwareModule.
+  # system.build.toplevel to evaluate. A string path.
   nixosHardwareStub = toString ../tests/fixtures/nixos-hardware-stub.nix;
 }

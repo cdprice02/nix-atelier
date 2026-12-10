@@ -1,12 +1,8 @@
 {
   config,
   lib,
-  options,
   ...
 }:
-let
-  compat = import ./lib/hm-compat.nix { inherit lib options; };
-in
 {
   imports = [ ./gui.nix ];
 
@@ -71,7 +67,7 @@ in
         "~/.config/alacritty/keybindings.toml"
       ];
     };
-    git = compat.gitConfig {
+    git.settings = {
       credential.helper = lib.mkForce "osxkeychain";
     };
   };

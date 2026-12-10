@@ -6,14 +6,14 @@ Two kinds of contributions make sense here, and it helps to know the difference 
 
 ### Consume it for personal preferences
 
-Tool choices, dotfile content, prompt theming, personal modules, your own identity: these belong in your own flake.nix, calling `lib.mkConfigs`, not in a PR here. PRs that change personal preferences (e.g. "use neovim instead of vim", "add my preferred aliases") won't be accepted. See [docs/profiles.md](docs/profiles.md) for the `features.extra`/`features.exclude`/`features.extraModulePaths` escape hatches, and [templates/default/](templates/default/) for a worked example of machine-specific customization living entirely outside this repo.
+Tool choices, dotfile content, prompt theming, personal modules, your own identity: these belong in your own flake.nix, importing `flakeModules.default`, not in a PR here. PRs that change personal preferences (e.g. "use neovim instead of vim", "add my preferred aliases") won't be accepted. See [docs/profiles.md](docs/profiles.md) for how features and your own modules are set per Config, and [templates/default/](templates/default/) for a worked example of machine-specific customization living entirely outside this repo.
 
 ### PRs welcome for framework improvements
 
 Improvements to the *framework itself* benefit every adopter and are welcome:
 
 - Bug fixes in activation scripts, module composition, or CI
-- Improvements to `mkProfile` (`flake.nix`) or `lib/mkConfigs.nix`'s schema and builders
+- Improvements to `lib/flake-module.nix`'s options or `lib/builders.nix`
 - New module *patterns* (not personal tool choices)
 - Documentation fixes and additions
 - CI/lint pipeline improvements
@@ -31,7 +31,7 @@ checklist.
 Working inside a clone of this repo itself, to submit a framework
 improvement, is different: see "Local validation" below, and note this
 repo's own `flake.nix` builds placeholder-identity configs to prove
-`lib.mkConfigs` works, not a real machine's config.
+`flakeModules.default` works, not a real machine's config.
 
 ______________________________________________________________________
 
@@ -70,8 +70,8 @@ the files explicitly; a check name defined twice fails evaluation.
    };
    ```
 
-3. Take what you need from the shared arguments (`mkConfigsLib`, `testIdentity`,
-   `mkProfile`, `pkgs`, `lib`, ...) in the file's header; extend the call in
+3. Take what you need from the shared arguments (`builders`, `testIdentity`,
+   `pkgs`, `lib`, ...) in the file's header; extend the call in
    `flake.nix` only for something new.
 
 Every condition is evaluated, so one failing fact never hides another: the
@@ -103,23 +103,19 @@ and a GitHub Release with the real substance, when a tag actually goes out.
 Before tagging, `nix run .#demo` re-records the README's `docs/assets/nh-switch.gif`
 from the release commit; commit it if the diff it shows has changed.
 
-Version numbers follow semver against `lib.mkConfigs`'s public contract,
+Version numbers follow semver against `flakeModules.default`'s public contract,
 since that contract is the thing consumers actually depend on:
 
-- **Major**: a breaking change to `lib.mkConfigs`'s schema, or to what a
-  `configs.home`/`.darwin`/`.nixos` entry accepts (a field renamed or
+- **Major**: a breaking change to the flake module's options, or to what an
+  `atelier.configs.home`/`.darwin`/`.nixos` entry accepts (a field renamed or
   removed, a required field added, changed default behavior for an existing
   field).
 - **Minor**: a new capability that doesn't break an existing consumer's
-  `mkConfigs` call (a new config kind, a new `atelier.*` option, a new
+  consumer's flake (a new config kind, a new `atelier.*` option, a new
   feature added to `full`).
 - **Patch**: a fix that doesn't change the schema at all.
 
-Before v3.0.0, this repo was a fork-and-edit template rather than a
-consumable library, so earlier version bumps (v1.0.0, v2.0.0, v2.1.0)
-predate this policy and don't strictly follow it; see
-[docs/migrating-to-v3.md](docs/migrating-to-v3.md) if you're upgrading a
-pre-v3 fork.
+Earlier version bumps predate this policy and don't strictly follow it.
 
 ______________________________________________________________________
 

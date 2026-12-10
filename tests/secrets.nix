@@ -14,11 +14,11 @@ let
   hasSubstr = needle: haystack: builtins.match ".*${needle}.*" haystack != null;
 
   evalHome =
-    name: extraConfig:
+    name: extraModule:
     (mkFixture {
       configs.home.${name} = {
         system = "x86_64-linux";
-        modules = [ extraConfig ];
+        modules = [ extraModule ];
       };
     }).homeConfigurations.${name}.config;
   evalSopsHome =

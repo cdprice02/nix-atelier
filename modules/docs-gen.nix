@@ -44,33 +44,33 @@ let
       true;
 
   describeHomeConfig =
-    tierName: withGui:
+    tierName: gui:
     let
       base = if tierName == "minimal" then "core only" else "core + every feature";
     in
-    base + (lib.optionalString withGui " + gui-linux");
+    base + (lib.optionalString gui " + gui-linux");
 
   useForHomeConfig =
-    tierName: withGui:
-    if tierName == "minimal" && !withGui then
+    tierName: gui:
+    if tierName == "minimal" && !gui then
       "Bootstrap or low-resource machine"
-    else if tierName == "minimal" && withGui then
+    else if tierName == "minimal" && gui then
       "Minimal desktop Linux"
-    else if withGui then
+    else if gui then
       "Full desktop Linux"
     else
       "Full dev environment: Linux / WSL2";
 
   homeProfileRow =
-    tierName: withGui: arch:
+    tierName: gui: arch:
     let
-      name = mkHomeConfigName tierName withGui arch;
+      name = mkHomeConfigName tierName gui arch;
     in
-    "| \`${name}\` | ${describeHomeConfig tierName withGui} | ${useForHomeConfig tierName withGui} |\n";
+    "| \`${name}\` | ${describeHomeConfig tierName gui} | ${useForHomeConfig tierName gui} |\n";
   homeProfileRows = lib.concatStrings (
     lib.concatMap (
       tierName:
-      lib.concatMap (withGui: map (arch: homeProfileRow tierName withGui arch) linuxArches) [
+      lib.concatMap (gui: map (arch: homeProfileRow tierName gui arch) linuxArches) [
         false
         true
       ]
@@ -112,21 +112,20 @@ let
 
       ---
 
-      Profiles are composed from three axes by `mkProfile` in `flake.nix`. You
+      Profiles are composed from three axes by `lib/builders.nix`. You
       never manually list modules.
 
       ```text
       tier    : ${lib.concatStringsSep " | " tierOrder}
-      withGui : false | true  (auto-selects gui-linux or gui-darwin)
+      gui     : false | true  (auto-selects gui-linux or gui-darwin)
       system  : x86_64-linux | aarch64-linux | aarch64-darwin
       ```
 
       `tier` expands into a set of named features: `minimal` is `[]`, `full` is
       every feature in `modules/features/` except the opt-in ones, so a new
-      feature joins `full` automatically with no list to maintain. A
-      `lib.mkConfigs` caller can add
-      features beyond a config's tier via `features.extra`, or drop specific
-      ones via `features.exclude`: see `templates/default/flake.nix`.
+      feature joins `full` automatically with no list to maintain. A Config
+      sets `atelier.features.<name>.enable` in its `modules` to add or drop a
+      feature: see `templates/default/flake.nix`.
 
       ## Module composition
 
@@ -136,11 +135,11 @@ let
       |--------|--------------|
       | `core/*.nix` | always |
       | `env.nix` | always |
-      | every `features/*.nix` | tier = full (unless opt-in), or named in `features.extra`, minus anything in `features.exclude` |
-      | `features.extraModulePaths` entries | always, if set in a mkConfigs call (private, machine-specific modules) |
+      | every `features/*.nix` | tier = full (unless opt-in), or `atelier.features.<name>.enable = true` |
+      | the Config's own `modules` | always (private, machine-specific modules) |
       | `gui.nix` | Shared GUI settings and the `atelier.gui.defaultBrowser` option; imported by both files below |
-      | `gui-linux.nix` | withGui = true, Linux |
-      | `gui-darwin.nix` | withGui = true, Darwin (always on macOS) |
+      | `gui-linux.nix` | gui = true, Linux |
+      | `gui-darwin.nix` | gui = true, Darwin (always on macOS) |
 
       `minimal` gets only `core` + `env`: no shell comfort tools, no language
       toolchains, no tmux. It keeps `jq`/`wget`/`git-lfs`/`rsync`/`tree`/`ncdu`/`htop`
@@ -155,7 +154,7 @@ let
       |---------|---------|---------|
       ${homeProfileRows}
       These are this repo's own configs, built with a placeholder identity to
-      prove `lib.mkConfigs` works (see `flake.nix`); they're not meant to be
+      prove `flakeModules.default` works (see `parts/configs.nix`); they're not meant to be
       switched to directly. To get a config like one of these on a real
       machine: `nix flake init -t github:cdprice02/nix-atelier`, fill in your
       identity, then apply the config you named (see
@@ -190,14 +189,14 @@ let
       rather than a consumer's own flake.nix).
 
       A consumer's own system-level settings (Homebrew casks, `system.defaults`,
-      `networking.hostName`) go in `configs.darwin.<name>.systemConfig`, an
-      inline nix-darwin module merged after `system/darwin.nix`, so it extends
-      lists and overrides framework defaults with normal module priorities.
-      `extraConfig` on a darwin entry reaches Home Manager only.
+      `networking.hostName`) go in `atelier.configs.darwin.<name>.systemModules`, nix-darwin
+      modules merged after `system/darwin.nix`, so they extend lists and
+      override framework defaults with normal module priorities. `modules`
+      on a darwin entry reaches Home Manager only.
 
       Every GUI config installs Chrome and sets a default browser through one
       per-Config Home Manager option, `atelier.gui.defaultBrowser` (set it in
-      `extraConfig`, declared in `modules/gui.nix`). Darwin accepts `"duckduckgo"`
+      the Config's `modules`, declared in `modules/gui.nix`). Darwin accepts `"duckduckgo"`
       (the default), `"chrome"`, `"firefox"` and `"safari"`; the system half reads
       the choice from the user's Home Manager config, installs its cask, and sets
       it during activation with `defaultbrowser`, which names DuckDuckGo `browser`
@@ -209,27 +208,24 @@ let
 
       ## Customizing your machine
 
-      The framework makes most decisions for you; three escape hatches in a
-      `lib.mkConfigs` call's `features` argument cover the rest (see
-      `templates/default/flake.nix` for the exact syntax):
+      The framework makes most decisions for you; a Config's `modules` cover
+      the rest (see `templates/default/flake.nix` for the exact syntax):
 
-      - `features.extra`: add named features (see `modules/features/`) on
-        top of a config's tier, e.g. `minimal` plus just `tmux`. It is the
-        only way to get an opt-in feature: `nix-index` adds comma
-        (`, cowsay` runs a tool without installing it) and names the
+      - `atelier.features.<name>.enable = true`: add a named feature (see
+        `modules/features/`) on top of the tier, e.g. `minimal` plus just
+        `tmux`. It is the only way to get an opt-in feature: `nix-index` adds
+        comma (`, cowsay` runs a tool without installing it) and names the
         package behind an unknown command.
-      - `features.exclude`: drop features regardless of tier, e.g. `full`
-        without `lang-rust`.
-      - `features.extraModulePaths`: absolute paths to private,
-        machine-specific home-manager modules that live outside this repo
-        entirely (identity overrides, extra secrets, anything that shouldn't
-        be public).
+      - `atelier.features.<name>.enable = false`: drop a feature regardless
+        of tier, e.g. `full` without `lang-rust`.
+      - Your own Home Manager modules, from your flake or any path, for
+        machine-specific settings (identity overrides, extra secrets,
+        anything that shouldn't be public).
 
-      Each can be set at the top of a `lib.mkConfigs` call, applying to every
-      config it produces, or on an individual `configs.<kind>.<name>` entry,
-      applying to that machine alone. A per-config block adds to the
-      call-level one rather than replacing it, so several machines can share
-      one identity and still want different things.
+      Set shared values in `atelier.sharedModules`, applying to every Config,
+      or in an individual `atelier.configs.<kind>.<name>.modules` entry,
+      applying to that machine alone, so several machines can share one
+      identity and still want different things.
 
       Regenerate this file and commit the result after any change that affects
       it (a new feature, a renamed tier); the `docs-drift` check fails

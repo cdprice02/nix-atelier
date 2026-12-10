@@ -1,6 +1,6 @@
 # Everything about "which pkgs, home-manager and nix-darwin does a system
 # use": one cohesive unit rather than the same bindings spread across
-# flake.nix and lib/mkConfigs.nix, which both import this.
+# flake.nix and lib/builders.nix, which both import this.
 {
   nixpkgs,
   home-manager,
@@ -60,9 +60,9 @@ let
   # carrying a second copy reconciled by an eval-time throw. A renamed
   # scheme cannot make the two disagree; there is only one function.
   mkHomeConfigName =
-    tierName: withGui: arch:
+    tierName: gui: arch:
     tierName
-    + (lib.optionalString withGui "-gui")
+    + (lib.optionalString gui "-gui")
     + (lib.optionalString (arch == "aarch64-linux") "-aarch64");
 in
 {

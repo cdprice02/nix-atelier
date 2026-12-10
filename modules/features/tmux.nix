@@ -17,7 +17,6 @@ mkFeature {
       cfg,
       lib,
       pkgs,
-      options,
       ...
     }:
     let
@@ -25,7 +24,6 @@ mkFeature {
       defaultRoots = "$HOME/repos";
 
       inherit (cfg) sshSessions;
-      compat = import ../lib/hm-compat.nix { inherit lib options; };
 
       # Adapted from ThePrimeagen's session-per-project flow: fuzzy-pick a project directory,
       # then create-or-attach a session named after it. Each entry of the
@@ -229,15 +227,13 @@ mkFeature {
       # the second and later ones instant and prompt-free. %C is a hash, so the
       # socket path stays under the 104-byte unix socket limit whatever the host
       # name.
-      programs.ssh = lib.mkIf (sshSessions != [ ]) (
-        compat.sshBlocks {
-          ${lib.concatStringsSep " " sshSessions} = {
-            ControlMaster = "auto";
-            ControlPath = "~/.ssh/cm-%C";
-            ControlPersist = "10m";
-          };
-        }
-      );
+      programs.ssh = lib.mkIf (sshSessions != [ ]) {
+        settings.${lib.concatStringsSep " " sshSessions} = {
+          ControlMaster = "auto";
+          ControlPath = "~/.ssh/cm-%C";
+          ControlPersist = "10m";
+        };
+      };
 
       programs.tmux = {
         enable = true;

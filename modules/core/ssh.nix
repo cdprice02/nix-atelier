@@ -1,5 +1,4 @@
 {
-  options,
   pkgs,
   lib,
   user,
@@ -7,7 +6,6 @@
   ...
 }:
 let
-  compat = import ../lib/hm-compat.nix { inherit lib options; };
   inherit (atelierLib) failures;
 in
 {
@@ -59,10 +57,8 @@ in
   # what HM's `programs.ssh.settings` takes.
   programs.ssh = {
     enable = true;
-    includes = [ "~/.ssh/config.d/*" ]; # unmanaged: machine-specific stubs live here, hand-written or dropped by an extraModulePaths module
-  }
-  // compat.sshBlocks {
-    "*" = {
+    includes = [ "~/.ssh/config.d/*" ]; # unmanaged: machine-specific stubs live here, hand-written or dropped by another tool
+    settings."*" = {
       IdentityFile = "~/.ssh/${user.sshKey}";
       AddKeysToAgent = "yes";
       # Without this ssh offers every agent key to every host, which
@@ -72,10 +68,11 @@ in
     // lib.optionalAttrs pkgs.stdenv.hostPlatform.isDarwin {
       UseKeychain = "yes";
     };
-    "github.com" = {
+    settings."github.com" = {
       User = "git";
     };
-  }
-
-  // compat.sshDefaultConfigOff;
+    # Home Manager injects a default `*` match block and warns unless this is
+    # off; the explicit `*` block stays authoritative.
+    enableDefaultConfig = false;
+  };
 }

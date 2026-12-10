@@ -1,13 +1,13 @@
 ---
 name: nix-atelier
-description: Work on the nix-atelier Nix framework (nix-darwin on macOS, standalone Home Manager on Linux/WSL2/HPC, NixOS build-verified). Use when adding or removing a package, creating or editing a feature module or profile, changing flake inputs, or debugging an eval failure or failed switch. Covers the just interface, the input-pairing invariant, the generated docs, the profile compositor, and lib.mkConfigs, the consumable entry point.
+description: Work on the nix-atelier Nix framework (nix-darwin on macOS, standalone Home Manager on Linux/WSL2/HPC, NixOS build-verified). Use when adding or removing a package, creating or editing a feature module or profile, changing flake inputs, or debugging an eval failure or failed switch. Covers the just interface, the input-pairing invariant, the generated docs, the profile module list, and flakeModules.default, the consumable entry point.
 ---
 
 # nix-atelier
 
-A Nix framework, consumed via `lib.mkConfigs` from a consumer's own flake.nix (see "Consuming this framework" below), not forked and edited. macOS via nix-darwin (Apple Silicon), any Linux/WSL2/HPC via standalone Home Manager, NixOS build-verified only (no real hardware in this loop). **Nix is the only path: there are no fallback scripts.**
+A Nix framework, consumed via `flakeModules.default` from a consumer's own flake.nix (see "Consuming this framework" below), not forked and edited. macOS via nix-darwin (Apple Silicon), any Linux/WSL2/HPC via standalone Home Manager, NixOS build-verified only (no real hardware in this loop). **Nix is the only path: there are no fallback scripts.**
 
-This repo's own `flake.nix` is the first real caller of `lib.mkConfigs`, using a placeholder identity to prove the entry point works standalone.
+This repo's own `flake.nix` is the first real consumer of `flakeModules.default`, using a placeholder identity to prove the entry point works standalone.
 
 ## Use `just`: it is the interface (working inside a clone of this repo)
 
@@ -26,8 +26,8 @@ statix, deadnix, mdformat) alongside the eval-time assertions below. Run it
 before proposing a change is done.
 
 A real consumer's own flake.nix has no justfile: they use plain
-`home-manager switch`/`darwin-rebuild switch` against their own `lib.mkConfigs`
-call directly.
+`home-manager switch`/`darwin-rebuild switch` against their own flake
+directly.
 
 ## Three invariants that fail evaluation
 
@@ -59,23 +59,19 @@ installed package throws. Checked across home, darwin, *and* nixos configs.
 
 ### 3. Unknown feature names
 
-`mkProfile` looks up every name in `features.extra` and `features.exclude`
-(a `lib.mkConfigs` call's arguments; this repo's own placeholder identity
-sets neither) against the declarations in `modules/features/`, and throws on
-a typo. Tiers themselves can't typo: they are derived from the declarations,
-not hand-listed.
-
-`lib/mkConfigs.nix`'s own schema (`lib.evalModules`, no `freeformType`) adds a
-fourth kind of typo protection, one level up: a misspelled field anywhere in a
-`mkConfigs` call (`configs.home.<name>.tierr`, say) is a real "option does not
-exist" error, not a silently-ignored no-op.
+`atelier.features.<name>` is an option set derived from the declarations in
+`modules/features/`, so a typo is a real "option does not exist" error. Tiers
+themselves can't typo: they are derived from the declarations, not
+hand-listed. `lib/flake-module.nix` has no `freeformType` either, so a
+misspelled field anywhere in an `atelier.*` setting fails the same way.
 
 ## Layout
 
 ```text
-flake.nix              inputs, this repo's own placeholder-identity configs, lib.mkConfigs export
+flake.nix              inputs, this repo's own placeholder-identity configs, flakeModules.default export
 lib/
-  mkConfigs.nix         the consumable entry point: schema + per-kind builders (home/darwin/nixos)
+  flake-module.nix      flakeModules.default: the options and the identity merge
+  builders.nix          per-kind builders (home/darwin/nixos) and the profile module list
   systems.nix           checkReleasePair, pkgsFor, and the resolved home-manager/nix-darwin, one definition
 templates/default/      `nix flake init -t` scaffold: a minimal consumer flake.nix
 modules/
@@ -88,16 +84,15 @@ modules/
   gui-{linux,darwin}.nix
 system/
   darwin.nix            macOS settings + Homebrew
-  nixos.nix             NixOS settings; used by lib/mkConfigs.nix's nixos kind
+  nixos.nix             NixOS settings; used by lib/builders.nix's nixos builder
 ```
 
-`mkProfile { tier, withGui, system, userData }` composes:
-`base + env + machine + caret ++ every feature (enable from tier, extraFeatures, excludeFeatures) ++ extraModulePaths ++ gui`.
+`profileModules` composes:
+`core + env + machine + caret ++ every feature (enable from tier) ++ gui`, then the Config's own `modules`.
 
 `tier` is `minimal` or `full`; there is no third axis. Machine-specific,
 non-public config (identity overrides, private SSH stubs) is not a tracked
-file in this repo: it's an absolute path in a `mkConfigs` call's
-`features.extraModulePaths`, pointing at a private modules repo. `claude` (the
+file in this repo: it's a module in a Config's own `modules`. `claude` (the
 agent's installer and symlink) is an ordinary feature in `full`, gated on
 nothing; the generic `nativeInstallers` mechanism lives in
 `modules/machine.nix`.
@@ -107,20 +102,26 @@ nothing; the generic `nativeInstallers` mechanism lives in
 ```nix
 {
   inputs.nix-atelier.url = "github:cdprice02/nix-atelier";
-  outputs = { nix-atelier, ... }:
-    nix-atelier.lib.mkConfigs {
-      identity = { username; name; email; github.user; };
-      configs.home.full = { tier = "full"; system = "x86_64-linux"; };
+  inputs.flake-parts.follows = "nix-atelier/flake-parts";
+  outputs = inputs@{ flake-parts, nix-atelier, ... }:
+    flake-parts.lib.mkFlake { inherit inputs; } {
+      imports = [ nix-atelier.flakeModules.default ];
+      systems = [ "x86_64-linux" ];
+      atelier = {
+        identity = { username = "..."; name = "..."; email = "..."; github.user = "..."; };
+        configs.home.full = { system = "x86_64-linux"; modules = [ { home.stateVersion = "26.11"; } ]; };
+      };
     };
 }
 ```
 
 `nix flake init -t github:cdprice02/nix-atelier` scaffolds this. Machine-level
-integration not in the schema (AWS profile, native installers, sops secrets) goes through a config's
-own `extraConfig`, targeting a feature's `atelier.features.<name>.*` options:
+integration (AWS profile, native installers, sops secrets) is set in a
+Config's own `modules`, targeting a feature's `atelier.features.<name>.*`
+options:
 
 ```nix
-configs.home.full.extraConfig.atelier.features.cloud.aws.profile = "default";
+atelier.configs.home.full.modules = [ { atelier.features.cloud.aws.profile = "default"; } ];
 ```
 
 ## Adding a package
@@ -143,24 +144,16 @@ sudo darwin-rebuild switch --flake ~/.nix-atelier#<config>
 home-manager switch --flake ~/.nix-atelier#<profile> -b bk
 ```
 
-A real consumer's own `extraModulePaths`/`extraSystemModulePaths`/
-`hardwareModule` values (if they use them) are a different story: resolving an
-absolute path outside the flake's own source still needs `--impure` on
-*their* switch, not on `mkConfigs` itself. See `lib/mkConfigs.nix`'s schema
-descriptions.
+A consumer who imports a module by absolute path outside their flake's own
+source needs `--impure` on *their* switch; the flake module itself never does.
 
 ## Identity
 
-`identity` (a `lib.mkConfigs` argument: `username`, `name`, `email`,
-`github.{user,id}`) is strictly typed via `lib.evalModules`, no
-`freeformType`: it carries only those four fields, nothing else. Everything
-that used to live alongside identity in the old `user.nix` shape
-(`extraFeatures`, `excludeFeatures`, `extraModulePaths`, `aws`,
-`nativeInstallers`, `secrets`, `sopsFile`) is now
-either a top-level `features.*` argument (feature selection: which modules
-get imported) or an `atelier.*` option set via a config's `extraConfig`
-(machine-level integration: configuring an already-imported module). `sshKey`
-is derived from the `email` prefix in `lib/mkConfigs.nix`, not set directly.
+`atelier.identity` (`username`, `name`, `email`, `github.{user,id}`) is
+strictly typed, no `freeformType`: it carries only those four fields, and a
+Config can override single fields with its own `identity`. Everything else is
+an `atelier.*` option set in a Config's `modules`. `sshKey`
+is derived from the `email` prefix in `lib/builders.nix`, not set directly.
 `github` feeds the noreply commit email `modules/core/git.nix` builds (see `gitEmail`
 there); `email` itself stays required regardless, since `sshKey` still
 derives from it. sops-nix is opt-in per config, triggered by
@@ -174,8 +167,6 @@ store (a local clone) is linked live through `mkOutOfStoreSymlink`.
 
 ## Gotchas
 
-- **Renamed HM options go through `modules/lib/hm-compat.nix`.** Name a renamed
-  option there once, so a later rename is a one-file change.
 - **Dotfile sources in the store are read-only.** Only a `source` outside the
   store is linked live (`mkOutOfStoreSymlink`), which is what editing a config
   in place needs.

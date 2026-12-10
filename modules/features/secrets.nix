@@ -1,7 +1,7 @@
 # Inert whenever atelier.features.secrets.file is unset, so the manual ~/.config/secrets/env path (copy
 # secrets.env.example, fill it in) stays fully supported with zero Nix
 # involvement. atelier.features.secrets.file's presence is the on/off switch, no
-# separate boolean; set it via mkConfigs's per-config extraConfig.
+# separate boolean; set it through a Config's `modules`.
 #
 # Generates sops.secrets and the ~/.config/secrets/env template purely from
 # atelier.features.secrets.secrets (name to mode) and atelier.features.secrets.file (an absolute

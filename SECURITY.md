@@ -25,8 +25,8 @@ promptly as is practical rather than to a fixed SLA.
 What's relevant to report here:
 
 - A way for a consumer's `just switch` / `just check`, or their own
-  `home-manager switch` / `darwin-rebuild switch` against a `lib.mkConfigs`
-  call, to execute attacker-controlled code beyond what's already inherent to
+  `home-manager switch` / `darwin-rebuild switch` against a
+  `flakeModules.default` flake, to execute attacker-controlled code beyond what's already inherent to
   Nix (arbitrary flake evaluation is a known, accepted risk of using flakes at
   all; this is about anything beyond that baseline).
 - A flaw in the activation scripts (`sshKey`, the
@@ -46,7 +46,7 @@ What's relevant to report here:
 What's out of scope, by design rather than oversight:
 
 - A consumer's own real identity and secrets values live in their own
-  flake.nix (`lib.mkConfigs`'s `identity` argument) and
+  flake.nix (`atelier.identity`) and
   `~/.config/secrets/env` (gitignored, never committed); neither is part of
   this repository's history. The same is true of any real, private
   `secrets.yaml` a consumer points `atelier.features.secrets.file` at; this repo's own

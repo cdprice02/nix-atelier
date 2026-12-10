@@ -7,7 +7,7 @@
 { lib, config, ... }:
 let
   inherit (framework)
-    mkConfigsLib
+    builders
     systemsLib
     ;
   inherit (lib) mkOption types;
@@ -64,7 +64,7 @@ let
         if override.github.${field} != null then override.github.${field} else cfg.identity.github.${field};
       githubUser = pickGithub "user";
     in
-    mkConfigsLib.mkUser {
+    builders.mkUser {
       username = pick "username";
       name = pick "name";
       email = pick "email";
@@ -123,9 +123,6 @@ let
       type = types.attrsOf (types.submodule { inherit options; });
     };
 
-  # Features, tier and dotfiles are Home Manager options set through
-  # `modules`, so the profile compositor gets no feature lists of its own.
-  userData = { };
 in
 {
   options.atelier = {
@@ -182,11 +179,9 @@ in
     homeConfigurations = lib.mkIf (cfg.configs.home != { }) (
       lib.mapAttrs (
         name: entry:
-        mkConfigsLib.mkHomeConfig {
+        builders.mkHomeConfig {
           inherit (entry) system;
-          inherit userData;
-          tier = "full";
-          withGui = entry.gui.enable;
+          gui = entry.gui.enable;
           user = resolveIdentity "atelier.configs.home.${name}" entry.identity;
           modules = cfg.sharedModules ++ entry.modules;
         }
@@ -196,10 +191,9 @@ in
     darwinConfigurations = lib.mkIf (cfg.configs.darwin != { }) (
       lib.mapAttrs (
         name: entry:
-        mkConfigsLib.mkDarwinConfig {
+        builders.mkDarwinConfig {
           inherit (entry) system;
-          inherit userData;
-          withGui = entry.gui.enable;
+          gui = entry.gui.enable;
           user = resolveIdentity "atelier.configs.darwin.${name}" entry.identity;
           modules = cfg.sharedModules ++ entry.modules;
           systemModules = cfg.sharedSystemModules ++ entry.systemModules;
@@ -210,10 +204,9 @@ in
     nixosConfigurations = lib.mkIf (cfg.configs.nixos != { }) (
       lib.mapAttrs (
         name: entry:
-        mkConfigsLib.mkNixosConfig {
+        builders.mkNixosConfig {
           inherit (entry) system hardwareModule;
-          inherit userData;
-          withGui = entry.gui.enable;
+          gui = entry.gui.enable;
           user = resolveIdentity "atelier.configs.nixos.${name}" entry.identity;
           modules = cfg.sharedModules ++ entry.modules;
           systemModules = cfg.sharedSystemModules ++ entry.systemModules;

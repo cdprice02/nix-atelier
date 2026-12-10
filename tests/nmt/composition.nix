@@ -20,7 +20,7 @@
     nmt.description = ''
       A Config's own module layers a private module on top of the profile;
       fixtures/private-identity.nix mirrors templates/default/machines/work.nix's
-      identity-override shape (hm-compat's gitIdentity with force = true) to
+      identity-override shape (lib.mkForce on the identity) to
       prove the mechanism a real private module actually relies on: core/git.nix
       sets the personal identity at a real priority (not mkDefault), so an
       override without force would conflict rather than win.

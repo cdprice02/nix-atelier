@@ -33,5 +33,5 @@ stated.
 - The rolling `nixpkgs` now sources the formatters (`nix fmt`), so formatter
   versions move with `just update` instead of being held by a pin.
 - `just switch` on an Intel Mac refuses with a pointer to v4.6.0.
-- A consumer's `mkConfigs` call naming `x86_64-darwin` fails at the schema
-  with an unknown-system error, not a silent no-op.
+- A consumer's Config naming `x86_64-darwin` fails at the option
+  type with an unknown-system error, not a silent no-op.

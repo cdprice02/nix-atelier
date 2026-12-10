@@ -8,11 +8,8 @@ more current on file-level detail since they're read on every task.
 
 ## The shape of a config
 
-A config is a plain list of Home Manager modules, assembled by one function:
-
-```nix
-mkProfile { tier, withGui, system, userData }
-```
+A config is a plain list of Home Manager modules, assembled in
+`lib/builders.nix` from the system and `atelier.gui.enable`.
 
 Every config starts from the same always-on base, regardless of `tier`:
 
@@ -29,38 +26,32 @@ On top of that, every file in `modules/features/` is one feature declaration
 (`lib/features.nix`): its `atelier.features.<name>.enable` option, its own
 options, its Home Manager config, its system halves and its unsupported
 systems. `atelier.tier` only sets the enable defaults: `minimal` turns none
-on, `full` every feature that is not opt-in. A `mkConfigs` call can layer
-`features.extra` on top of a tier and drop items with `features.exclude`;
-both translate to enables, and a Config's own
-`atelier.features.<name>.enable` wins over them.
+on, `full` every feature that is not opt-in. A Config's own
+`atelier.features.<name>.enable` wins over the tier.
 
-`withGui` swaps in `gui-linux.nix` or `gui-darwin.nix` based on `system`.
+`atelier.gui.enable` swaps in `gui-linux.nix` or `gui-darwin.nix` based on `system`.
 darwin configs are always full tier and always GUI; there's no
 `minimal-darwin`, because a headless Mac isn't a real use case this
 framework targets.
 
-## The entry point: `lib.mkConfigs`
+## The entry point: `flakeModules.default`
 
-```nix
-lib.mkConfigs { identity; configs; features; }
-  -> { homeConfigurations; darwinConfigurations; nixosConfigurations; }
-```
+A consumer imports `flakeModules.default` and sets `atelier.identity` and
+`atelier.configs.{home,darwin,nixos}.<name>`; the module produces
+`homeConfigurations`, `darwinConfigurations` and `nixosConfigurations`.
 
-`configs` splits by kind (`configs.home`, `configs.darwin`, `configs.nixos`)
-rather than one attrset with a `kind` field, so a field that only makes sense
-for one kind (`tier` is home-only; `hardwareModule` is nixos-only) can't leak
-into another and silently do nothing. The whole `identity`/`configs`/
-`features` argument is validated through `lib.evalModules` with no
-`freeformType` declared anywhere, so a misspelled field,
-`configs.home.laptop.tierr`, say, is a real "option does not exist" error
-naming the option you probably meant, not a typo that quietly gets ignored.
+`configs` splits by kind rather than one attrset with a `kind` field, so a
+field that only makes sense for one kind (`hardwareModule` is nixos-only)
+can't leak into another and silently do nothing. The module system has no
+freeform type here, so a misspelled field is a real "option does not exist"
+error, not a typo that quietly gets ignored.
 
-Home and darwin configs are built by handing `mkProfile`'s module list to
+Home and darwin configs are built by handing the profile's module list to
 `home-manager.lib.homeManagerConfiguration` or `nix-darwin.lib.darwinSystem`
 respectively; the nixos kind calls `nixpkgs.lib.nixosSystem` directly. None
 of this repo's own dogfooding matrix (this repo's `flake.nix` builds every
 tier × GUI × architecture combination of its own placeholder identity) is
-imposed on a real consumer; `mkConfigs` itself does no matrix generation.
+imposed on a real consumer; the flake module does no matrix generation.
 You name exactly the configs you want.
 
 ## Extension points
@@ -84,13 +75,13 @@ from one table, so a new feature is covered without an edit.
 
 This is entirely a consumer-side concern now, not something you edit in
 this repo. A real machine's config lives in that machine's own `flake.nix`,
-calling `lib.mkConfigs` with whatever `configs.home.<name>` /
-`configs.darwin.<name>` / `configs.nixos.<name>` entries it wants. See
+importing `flakeModules.default` with whatever `atelier.configs.home.<name>` /
+`darwin.<name>` / `nixos.<name>` entries it wants. See
 `templates/default/flake.nix` (what `nix flake init -t` scaffolds) and
-`lib/mkConfigs.nix`'s own option descriptions for every field each kind
-accepts. This repo's own `flake.nix` still builds a tier × GUI × arch
-matrix of its own placeholder identity, but that's dogfooding `mkConfigs`
-as its first real caller, not a list you're expected to add your own
+`lib/flake-module.nix`'s own option descriptions for every field each kind
+accepts. This repo's own `parts/configs.nix` still builds a tier × GUI × arch
+matrix of its own placeholder identity, but that's dogfooding the flake module
+as its first real consumer, not a list you're expected to add your own
 machine to.
 
 ## Drift guards
@@ -112,17 +103,15 @@ only half the pair).
 copy is stale. A `lib/tool-why.nix` key naming an uninstalled package fails
 evaluation.
 
-**Unknown feature names.** A typo in `features.extra`/`features.exclude`
-(or, in the pre-v3 `user.nix` shape, its equivalent fields) is looked up against
-the declarations in `modules/features/` and fails rather than silently doing
-nothing. Tiers themselves can't have this problem: they are derived from
-the declarations, not hand-listed, so there's no second file that could
+**Unknown feature names.** `atelier.features.<name>` is an option set derived
+from the declarations in `modules/features/`, so a typo is an "option does
+not exist" error. Tiers themselves can't have this problem: they are derived
+from the declarations, not hand-listed, so there's no second file that could
 disagree with them.
 
-**Schema validation.** One level up from the previous check, `mkConfigs`'s
-own `lib.evalModules` schema catches a misspelled field anywhere in a
-`mkConfigs` call itself, the same way any NixOS or Home Manager module
-option does; see "The entry point" above.
+**Schema validation.** The flake module's own options catch a misspelled
+field anywhere in an `atelier.*` setting, the same way any NixOS or Home
+Manager module option does; see "The entry point" above.
 
 ## The secrets story
 
@@ -136,7 +125,7 @@ Two tiers, deliberately not one:
   encrypted, unless you opt in. The default path is a manually-maintained
   `~/.config/secrets/env` file (gitignored, sourced by every shell);
   `secrets.env.example` at the repo root is the template. `atelier.features.secrets`
-  (set via a config's `extraConfig`) is an entirely optional upgrade to
+  (set through a Config's `modules`) is an entirely optional upgrade to
   sops-nix: point `atelier.features.secrets.file` at your own encrypted `secrets.yaml`
   and declare the secrets you want decrypted in `atelier.features.secrets.secrets`, each
   `file` (the default) or `export`; the option's description defines both.
