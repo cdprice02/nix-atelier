@@ -2,11 +2,11 @@
 
 ## This repo is a consumable framework, not a fork-and-edit config
 
-Two kinds of contributions make sense here, and it helps to know the difference before opening a PR. See [ARCHITECTURE.md](ARCHITECTURE.md) for how the framework itself is put together (the compositor model, extension points, the eval-time checks that fail loudly rather than drift silently) before proposing a framework change.
+Two kinds of contributions make sense here, and it helps to know the difference before opening a PR. See [ARCHITECTURE.md](ARCHITECTURE.md) for how the framework itself is put together (the quality bar a change is reviewed against, the compositor model, extension points, the eval-time checks that fail loudly rather than drift silently) before proposing a framework change.
 
 ### Consume it for personal preferences
 
-Tool choices, dotfile content, prompt theming, personal modules, your own identity: these belong in your own flake.nix, importing `flakeModules.default`, not in a PR here. PRs that change personal preferences (e.g. "use neovim instead of vim", "add my preferred aliases") won't be accepted. See [docs/profiles.md](docs/profiles.md) for how features and your own modules are set per Config, and [templates/default/](templates/default/) for a worked example of machine-specific customization living entirely outside this repo.
+Tool choices, dotfile content, prompt theming, personal modules, your own identity: these belong in your own flake.nix, importing `flakeModules.default`, not in a PR here. PRs that change personal preferences (e.g. "use neovim instead of vim", "add my preferred aliases") won't be accepted. See [docs/options.md](docs/options.md) for how features and your own modules are set per Config, and [templates/default/](templates/default/) for a worked example of machine-specific customization living entirely outside this repo.
 
 ### PRs welcome for framework improvements
 
@@ -40,24 +40,30 @@ ______________________________________________________________________
 Before opening a PR, run:
 
 ```sh
-just eval-all                 # fast: every profile's drvPath, no building
-just check                    # fuller: nix flake check, formatting included
-nix fmt                       # or `just fmt`: auto-fixes (nixfmt, statix, deadnix, mdformat)
-just precommit                # trailing whitespace, secrets scan, treefmt
+just check      # nix flake check for this system, plus the .#lint package
+just docs       # regenerate docs/options.md, tools.md and profiles.md
+nix fmt         # auto-fixes: nixfmt, statix, deadnix, mdformat
 ```
 
-`just eval-all` shells out to `jq`; have it installed (or run it inside `nix develop`, which provides it).
+`just lint` builds `.#lint` alone: the checks that do not depend on the
+system (eval checks, the prose style scan, formatting and hooks), as CI's lint
+job runs them. `just eval-all` evaluates every profile without building, and
+`just --list` shows the rest.
 
-`just --list` only shows the everyday recipes; a few CI-internal ones (profile listing, per-profile build) are prefixed `_` and hidden from the default list by design, but still runnable and inspectable: `just _build-linux full`, `just --show _build-linux`.
+`nix develop` installs the pre-commit hook from git-hooks.nix; the same hook
+set runs in CI as a check, so a hook-free `just check` is equivalent.
 
-CI runs these same recipes (see `.github/workflows/check.yml`) plus full builds for every profile, but full builds only run on push to `main` or manual dispatch, not on every PR (see `check.yml`'s comments for why). So a green `just eval-all` + `just check` locally is close to, but not identical to, full CI coverage.
+CI runs the same checks (see `.github/workflows/check.yml`) plus full builds
+for every profile, but full builds only run on push to `main` or manual
+dispatch, not on every PR. A green `just check` locally is close to, but not
+identical to, full CI coverage.
 
 ## Adding a check
 
-Eval-level checks live one file per area under `tests/` (`schema.nix`,
-`feature-contract.nix`, `gui.nix`, `secrets.nix`, `doctor.nix`, `template.nix`), each
-returning an attrset of check name to derivation. `tests/default.nix` lists
-the files explicitly; a check name defined twice fails evaluation.
+Eval-level checks live one file per area under `tests/`, each returning an
+attrset of check name to derivation. `tests/default.nix` lists the files
+explicitly; a check name defined twice fails evaluation. A new feature needs
+no check of its own: `tests/feature-contract.nix` covers every declaration.
 
 1. Pick the area file (or add a new one and list it in `tests/default.nix`).
 
@@ -91,15 +97,16 @@ ______________________________________________________________________
 - One concern per PR
 - Conventional commit message: `fix:`, `feat:`, `docs:`, `refactor:`, `chore:`
 - All CI checks green before requesting review
-- Update docs if the change affects setup, profile selection, or module composition
+- Update docs if the change affects setup, option behaviour, or module composition; generated references come from `just docs`, never by hand
+- Add an ADR in `docs/adr/` only for a decision that is hard to reverse, surprising without context, and chosen over real alternatives
 
 ______________________________________________________________________
 
 ## Releases and versioning
 
 A release marks a meaningful milestone, not a schedule: there's no fixed
-cadence, and not every merged PR needs one. `CHANGELOG.md` gets a new entry,
-and a GitHub Release with the real substance, when a tag actually goes out.
+cadence, and not every merged PR needs one. When a tag goes out, the GitHub
+Release carries the substance and `CHANGELOG.md` gets one line linking it.
 Before tagging, `nix run .#demo` re-records the README's `docs/assets/nh-switch.gif`
 from the release commit; commit it if the diff it shows has changed.
 
@@ -111,7 +118,7 @@ since that contract is the thing consumers actually depend on:
   removed, a required field added, changed default behavior for an existing
   field).
 - **Minor**: a new capability that doesn't break an existing consumer's
-  consumer's flake (a new config kind, a new `atelier.*` option, a new
+  flake (a new config kind, a new `atelier.*` option, a new
   feature added to `full`).
 - **Patch**: a fix that doesn't change the schema at all.
 
