@@ -33,7 +33,8 @@ A config is a plain list of Home Manager modules, assembled in
 
 Every config starts from the same always-on base, regardless of `tier`:
 
-- `core/*.nix`: shell init, SSH config and keys, git identity, the baseline package list, home identity
+- `core/*.nix`: shell init, SSH config and keys, git identity, the baseline
+  package list, home identity, the end-of-activation failure report
 - `env.nix`: PATH and writable-prefix policy for Nix-managed runtimes
 - `native-installers.nix`: the native-installer mechanism
 - `dotfiles.nix`: `atelier.dotfiles`: config trees linked into HOME, the
