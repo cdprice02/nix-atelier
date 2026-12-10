@@ -11,6 +11,7 @@
 # one, and stale restored ones are pruned.
 
 IFS=: read -r -a roots <<< "${TMUX_SESSIONIZER_DIRS:-$HOME/repos}"
+read -r -a ssh_hosts <<< "${TMUX_SESSIONIZER_SSH_HOSTS:-}"
 home_entry="~ (home)"
 ssh_prefix="ssh: "
 

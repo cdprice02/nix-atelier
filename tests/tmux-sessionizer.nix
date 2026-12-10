@@ -9,6 +9,7 @@
   pkgs,
   system,
   mkFixture,
+  mkEvalCheck,
   tier,
   ...
 }:
@@ -27,12 +28,33 @@ let
       ];
     };
   };
+  spaced = mkFixture {
+    configs.home.spaced = {
+      inherit system;
+      modules = [
+        (tier "minimal")
+        {
+          atelier.features.tmux = {
+            enable = true;
+            sshSessions = [ "two words" ];
+          };
+        }
+      ];
+    };
+  };
   sessionizer = lib.findFirst (
     p: (p.pname or p.name or "") == "tmux-sessionizer"
   ) null fixture.homeConfigurations.sessionizer.config.home.packages;
   inherit (pkgs) lib;
 in
 {
+  tmux-ssh-alias-contract = mkEvalCheck "tmux-ssh-alias-contract" {
+    whitespace-is-rejected =
+      !(builtins.tryEval (
+        builtins.deepSeq spaced.homeConfigurations.spaced.config.atelier.features.tmux.sshSessions true
+      )).success;
+  };
+
   tmux-sessionizer =
     assert sessionizer != null;
     pkgs.runCommand "check-tmux-sessionizer" { nativeBuildInputs = [ pkgs.tmux ]; } ''

@@ -7,10 +7,10 @@
 mkFeature {
   description = "tmux with session persistence and the project sessionizer";
   options.sshSessions = lib.mkOption {
-    type = lib.types.listOf lib.types.str;
+    type = lib.types.listOf (lib.types.strMatching "[^[:space:]]+");
     default = [ ];
     example = [ "denali" ];
-    description = "ssh host aliases tmux-sessionizer offers as sessions. Each opens a session of that name running `ssh <host>`, falling back to a local shell when ssh exits; new windows and splits in it run the same command. The hosts also get ssh connection multiplexing. The aliases themselves are resolved by ~/.ssh/config, not defined here.";
+    description = "ssh host aliases tmux-sessionizer offers as sessions. Each opens a session of that name running `ssh <host>`, falling back to a local shell when ssh exits; new windows and splits in it run the same command. The hosts also get ssh connection multiplexing. The aliases themselves are resolved by ~/.ssh/config, not defined here, and must not contain whitespace.";
   };
   home =
     {
@@ -29,10 +29,8 @@ mkFeature {
           fzf
           tmux
         ];
-        text = ''
-          ssh_hosts=(${lib.escapeShellArgs sshSessions})
-        ''
-        + builtins.readFile ./tmux/sessionizer.sh;
+        runtimeEnv.TMUX_SESSIONIZER_SSH_HOSTS = lib.concatStringsSep " " sshSessions;
+        text = builtins.readFile ./tmux/sessionizer.sh;
       };
     in
     {
