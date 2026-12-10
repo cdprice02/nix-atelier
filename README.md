@@ -32,8 +32,8 @@ Every switch goes through [nh](https://github.com/nix-community/nh), which shows
 A Config sets `atelier.tier` to `minimal` (core only) or `full` (every
 feature that is not opt-in), then turns single features on or off with
 `atelier.features.<name>.enable`. [docs/options.md](docs/options.md) lists
-every `atelier.*` option, [docs/tools.md](docs/tools.md) the tools the
-framework installs (the [glossary](GLOSSARY.md) defines Config, Host, Feature
+every `atelier.*` option, [docs/tools.md](docs/tools.md) the tools each
+feature installs (the [glossary](GLOSSARY.md) defines Config, Host, Feature
 and Tier), and [docs/configs.md](docs/configs.md) every Config and the features each Tier turns on.
 macOS configs are Apple Silicon only.
 

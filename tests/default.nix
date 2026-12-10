@@ -38,6 +38,7 @@ let
     ./dotfiles.nix
     ./git-identity.nix
     ./template.nix
+    ./docs-tools.nix
     ./style.nix
   ];
   perSystemFiles = [

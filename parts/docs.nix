@@ -57,7 +57,14 @@ let
   ];
 
   toolsMd = docsReference.toolsMd {
-    packages = installedPackages;
+    sections = import ../lib/tool-sections.nix {
+      inherit lib;
+      inherit (framework.builders) mkHomeConfig;
+      inherit (framework) user declarations;
+      systems = systemsLib.allSystems;
+      extraModules = [ ../tests/fixtures/state-version-home.nix ];
+    };
+    installed = installedPackages;
     why = import ../lib/tool-why.nix;
   };
 
