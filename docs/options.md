@@ -555,7 +555,7 @@ Whether to enable sops-nix secret decryption.
 
 ### `atelier.features.secrets.file`
 
-Absolute path to a real secrets.yaml. Presence is the on/off switch for sops-nix; unset means the manual ~/.config/secrets/env path, which stays fully supported.
+Absolute path to a real secrets.yaml. Required when the feature is enabled; leave the feature off to keep the manual ~/.config/secrets/env path.
 
 - Type: null or string
 - Default: `null`

@@ -144,9 +144,10 @@ Two kinds, deliberately not one:
 - **API keys and other real secrets** are never committed, not even
   encrypted, unless you opt in. The default path is a hand-maintained
   `~/.config/secrets/env` (gitignored, sourced by every shell; template at
-  `secrets.env.example`). `atelier.features.secrets` is an optional upgrade
-  to sops-nix, and its `file` option is the on/off switch for the whole
-  mechanism, with no separate boolean. It is per machine rather than one
+  `secrets.env.example`). `atelier.features.secrets` is an opt-in upgrade
+  to sops-nix, and its `enable` is the one switch for the whole mechanism:
+  off, any `file` or `secrets` a Config sets are inert; on without a `file`,
+  evaluation fails with an assertion. It is per machine rather than one
   shared file, since the same secret name can carry a different value on a
   work machine than on a personal one. Each secret is `file` (the default,
   not exported) or `export`; the option descriptions in
