@@ -64,8 +64,8 @@ let
   };
 
   envLocalInit = ''
-    if [ -f "$HOME/.config/secrets/env" ]; then
-      source "$HOME/.config/secrets/env"
+    if [ -f "$HOME/${config.atelier.features.secrets.envFile}" ]; then
+      source "$HOME/${config.atelier.features.secrets.envFile}"
     fi
   '';
 in

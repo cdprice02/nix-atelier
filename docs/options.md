@@ -553,6 +553,13 @@ Whether to enable sops-nix secret decryption.
 - Type: boolean
 - Default: whether the `atelier.tier` includes this feature, and the system supports it
 
+### `atelier.features.secrets.envFile`
+
+The env file the shells source, relative to the home directory. The feature renders it when enabled with a file; with the feature off it is the manual path. Read-only: every Config sources the same location.
+
+- Type: string
+- Default: `".config/secrets/env"`
+
 ### `atelier.features.secrets.file`
 
 Absolute path to a real secrets.yaml. Required when the feature is enabled; leave the feature off to keep the manual ~/.config/secrets/env path.

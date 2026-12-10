@@ -40,6 +40,9 @@
 # tmpfs on a cluster login node) to $XDG_STATE_HOME; no new exposure, since
 # the age key that decrypts them already sits under $HOME.
 { mkFeature, lib, ... }:
+let
+  envFile = ".config/secrets/env";
+in
 mkFeature {
   description = "sops-nix secret decryption";
   optIn = true;
@@ -51,10 +54,17 @@ mkFeature {
   options =
     { config, ... }:
     {
+      envFile = lib.mkOption {
+        type = lib.types.str;
+        default = envFile;
+        readOnly = true;
+        internal = true;
+        description = "The env file the shells source, relative to the home directory. The feature renders it when enabled with a file; with the feature off it is the manual path. Read-only: every Config sources the same location.";
+      };
       file = lib.mkOption {
         type = lib.types.nullOr lib.types.str;
         default = null;
-        description = "Absolute path to a real secrets.yaml. Required when the feature is enabled; leave the feature off to keep the manual ~/.config/secrets/env path.";
+        description = "Absolute path to a real secrets.yaml. Required when the feature is enabled; leave the feature off to keep the manual ~/${envFile} path.";
       };
       secrets = lib.mkOption {
         type = lib.types.attrsOf (
@@ -68,7 +78,7 @@ mkFeature {
                     "export"
                   ];
                   default = "file";
-                  description = "Where the secret is available. `file`: decrypted to a file of its own (see `path`) for whatever needs it to read; the value is never in a shell environment, so child processes, tmux panes and agents do not inherit it. `export`: also exported as an environment variable from ~/.config/secrets/env in every shell, for a tool that insists on finding it in its environment. ~/.config/secrets/env is rendered whenever atelier.features.secrets.file is set, and holds only the `export` secrets.";
+                  description = "Where the secret is available. `file`: decrypted to a file of its own (see `path`) for whatever needs it to read; the value is never in a shell environment, so child processes, tmux panes and agents do not inherit it. `export`: also exported as an environment variable from ~/${envFile} in every shell, for a tool that insists on finding it in its environment. ~/${envFile} is rendered whenever atelier.features.secrets.file is set, and holds only the `export` secrets.";
                 };
                 path = lib.mkOption {
                   type = lib.types.str;
@@ -168,7 +178,7 @@ mkFeature {
               # sources on every shell. Always rendered, empty when nothing
               # exports, so a secret demoted from export does not linger in shells.
               templates."secrets-env" = {
-                path = "${config.home.homeDirectory}/.config/secrets/env";
+                path = "${config.home.homeDirectory}/${cfg.envFile}";
                 mode = "0400";
                 content = lib.concatMapStrings (name: ''
                   export ${name}="${config.sops.placeholder.${name}}"

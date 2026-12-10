@@ -42,7 +42,7 @@ in
         ".env.local"
         "*.env"
         ".env.*"
-        ".config/secrets/"
+        "${dirOf config.atelier.features.secrets.envFile}/"
         "*.pyc"
         "__pycache__/"
         ".venv/"
