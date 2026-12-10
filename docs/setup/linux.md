@@ -80,7 +80,7 @@ cd ~/<repo>
 Check that the Config evaluates (nothing is built or activated), using `just`
 through Nix since the Config has not installed it yet:
 
-```sh
+```sh first-switch
 nix run nixpkgs#just -- configs
 nix run nixpkgs#just -- show <name>
 ```
@@ -90,7 +90,7 @@ Home Manager refuses to overwrite an existing `~/.bashrc`, `~/.profile` or
 `~/.zshrc`, and `-b bk` renames each one to `<name>.bk` instead. The switch
 needs the network.
 
-```sh
+```sh first-switch
 nix run nixpkgs#nh -- home switch -c <name> -b bk .
 ```
 

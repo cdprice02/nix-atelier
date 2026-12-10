@@ -87,7 +87,7 @@ cd ~/<repo>
 Check that the Config evaluates (nothing is built or activated), using `just`
 through Nix since the Config has not installed it yet:
 
-```sh
+```sh first-switch
 nix run nixpkgs#just -- configs
 nix run nixpkgs#just -- show <name>
 ```
@@ -95,14 +95,16 @@ nix run nixpkgs#just -- show <name>
 nix-darwin has no separate installer, so the first switch runs it straight
 from the flake. It refuses to overwrite `/etc/nix/nix.conf`, `/etc/bashrc` and
 `/etc/zshrc`, so move them aside first, and enable flakes for root explicitly
-(root does not read your `nix.conf`). The switch needs the network.
+(root does not read your `nix.conf`). `--inputs-from .` runs the nix-darwin
+your flake locks, rather than resolving the latest one from GitHub. The switch
+needs the network.
 
-```sh
+```sh first-switch
 for f in /etc/nix/nix.conf /etc/bashrc /etc/zshrc; do
   if [ -e "$f" ] && [ ! -e "$f.before-nix-darwin" ]; then sudo mv "$f" "$f.before-nix-darwin"; fi
 done
 sudo nix --extra-experimental-features "nix-command flakes" \
-  run nix-darwin -- switch --flake .#<name>
+  run --inputs-from . nix-darwin -- switch --flake .#<name>
 ```
 
 ## 8. `just switch`

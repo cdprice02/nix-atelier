@@ -13,7 +13,6 @@ let
     caret
     nix-index-database
     sops-nix
-    mac-app-util
     nix-homebrew
     treefmt-nix
     git-hooks
@@ -33,10 +32,6 @@ let
     systems = systemsLib;
     sopsNixModule = sops-nix.homeManagerModules.sops;
     caretModule = caret.homeManagerModules.default;
-    macAppUtilModules = {
-      darwin = mac-app-util.darwinModules.default;
-      homeManager = mac-app-util.homeManagerModules.default;
-    };
     nixHomebrewModule = nix-homebrew.darwinModules.nix-homebrew;
     featureInputModules.nix-index = [ nix-index-database.homeModules.nix-index ];
     dotfileInputs = {
