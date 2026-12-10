@@ -6,7 +6,7 @@ body:
     attributes:
       value: |
         Before opening a feature request, consider whether this is a framework improvement (welcome here)
-        or a personal preference (better suited to your own fork). See [CONTRIBUTING.md](../../CONTRIBUTING.md) for the distinction.
+        or a personal preference (better suited to your own Consumer flake). See [CONTRIBUTING.md](../../CONTRIBUTING.md) for the distinction.
 
   - type: textarea
     id: problem
@@ -28,10 +28,10 @@ body:
     id: type
     attributes:
       label: Is this framework or personal preference?
-      description: Framework improvements (module system, CI, helpers) belong here. Personal tool choices belong in your fork.
+      description: Framework improvements (module system, CI, helpers) belong here. Personal tool choices belong in your Consumer flake.
       options:
         - Framework improvement (benefits all adopters)
-        - Personal preference (better as a fork)
+        - Personal preference (better in your Consumer flake)
     validations:
       required: true
 

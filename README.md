@@ -5,7 +5,7 @@
 
 A Nix framework for reproducible dev environments, built on [Home Manager](https://github.com/nix-community/home-manager) and [nix-darwin](https://github.com/nix-darwin/nix-darwin): macOS (Apple Silicon), any Linux/WSL2, and NixOS (build-verified), same modules, one command. Consumed, not forked: pin it as a flake input, import `flakeModules.default` with your identity, get a full dev environment on any Host.
 
-Host-specific and private data (work identity, real secrets, anything that shouldn't be public) never has to live in this repo, or in a fork of it: it lives in your own flake.nix instead. See [docs/options.md](docs/options.md) for every option, [templates/default/](templates/default/) for the private-data pattern, and [CONTRIBUTING.md](CONTRIBUTING.md) for how to adapt the framework itself.
+Host-specific and private data (work identity, real secrets, anything that shouldn't be public) never has to live in this repo: it lives in your own flake.nix instead. See [docs/options.md](docs/options.md) for every option, [templates/default/](templates/default/) for the private-data pattern, and [CONTRIBUTING.md](CONTRIBUTING.md) for how to adapt the framework itself.
 
 ## Why this, not something else
 

@@ -1,6 +1,6 @@
 # Contributing
 
-## This repo is a consumable framework, not a fork-and-edit config
+## This repo is a consumable framework, not an edit-in-place config
 
 Two kinds of contributions make sense here, and it helps to know the difference before opening a PR. See [ARCHITECTURE.md](ARCHITECTURE.md) for how the framework itself is put together (the quality bar a change is reviewed against, the compositor model, extension points, the eval-time checks that fail loudly rather than drift silently) before proposing a framework change.
 
@@ -102,7 +102,7 @@ ______________________________________________________________________
 
 ## Reporting issues
 
-For framework bugs or feature ideas, open an issue using the appropriate template. Personal config questions are better suited for a fork or a Nix community forum like [discourse.nixos.org](https://discourse.nixos.org).
+For framework bugs or feature ideas, open an issue using the appropriate template. Personal config questions are better suited for your own Consumer flake or a Nix community forum like [discourse.nixos.org](https://discourse.nixos.org).
 
 ## Maintainers
 

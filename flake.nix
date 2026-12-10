@@ -56,7 +56,7 @@
       flake = false;
     };
     # The default source of each atelier.dotfiles entry: pinned here, linked
-    # read-only from the store. A fork swaps one with `follows`; a Config
+    # read-only from the store. A Consumer flake swaps one with `follows`; a Config
     # edits its own copy live by pointing `source` at a local clone.
     claude-config = {
       url = "github:cdprice02/claude-config";
