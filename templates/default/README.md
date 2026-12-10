@@ -40,13 +40,13 @@ Optional: without them, nix-atelier reads `~/.config/secrets/env` instead.
 2. Rename `.sops.yaml.example` to `.sops.yaml` and put that key in it.
 3. `sops secrets/work.yaml` and add the keys `secrets/work.yaml.example`
    lists.
-4. Uncomment `atelier.sops` in the `work` config.
+4. Uncomment `atelier.features.secrets` in the `work` config.
 
 ## Where to look next
 
 - [nix-atelier's `lib/mkConfigs.nix`](https://github.com/cdprice02/nix-atelier/blob/main/lib/mkConfigs.nix)
   documents every field `configs.home`/`.darwin`/`.nixos` accepts.
-- [`modules/features.nix`](https://github.com/cdprice02/nix-atelier/blob/main/modules/features.nix)
+- [`modules/features/`](https://github.com/cdprice02/nix-atelier/tree/main/modules/features)
   lists every named feature you can add via `features.extra`.
 - [`modules/machine.nix`](https://github.com/cdprice02/nix-atelier/blob/main/modules/machine.nix)
   documents `atelier.*` options (AWS profile, native installers, private

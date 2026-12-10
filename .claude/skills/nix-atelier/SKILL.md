@@ -68,12 +68,11 @@ appears via the nixos kind still needs a catalog entry.
 
 ### 3. Unknown feature names
 
-`resolveFeature` (`mkProfile`, `flake.nix`) looks up every name in `tiers.full`,
-`features.extra`, and `features.exclude` (a `lib.mkConfigs` call's arguments;
-this repo's own placeholder identity sets neither) against
-`modules/features.nix`, and throws on a typo. Tiers themselves can't typo:
-`minimal = []` and `full = builtins.attrNames features` are derived, not
-hand-listed, so there's no second file that could disagree with the registry.
+`mkProfile` looks up every name in `features.extra` and `features.exclude`
+(a `lib.mkConfigs` call's arguments; this repo's own placeholder identity
+sets neither) against the declarations in `modules/features/`, and throws on
+a typo. Tiers themselves can't typo: they are derived from the declarations,
+not hand-listed.
 
 `lib/mkConfigs.nix`'s own schema (`lib.evalModules`, no `freeformType`) adds a
 fourth kind of typo protection, one level up: a misspelled field anywhere in a
@@ -92,10 +91,9 @@ modules/
   core/                always on, one job per file: shell, ssh, git, packages, home identity
   env.nix              always on: PATH / writable-prefix policy
   dotfiles.nix          always on: atelier.dotfiles, config trees linked into HOME (pinned input, or a local path)
-  machine.nix           always on: atelier.* options (aws, nativeInstallers, sops, obsidianVault)
-  features.nix         feature name -> module path registry; full tier = every key in it
+  machine.nix           always on: per-machine facts (nativeInstallers)
+  atelier.nix           atelier.tier and atelier.gui.enable
   tool-catalog.nix     package -> description (see drift check)
-  secrets-sops.nix      always imported, inert unless atelier.sops.file is set
   features/            shell-tools, lang-{rust,node,python}, cloud, claude, k8s, tmux, neovim, git-tools, nix-tools, data, qmk
   gui-{linux,darwin}.nix
 system/
@@ -103,8 +101,8 @@ system/
   nixos.nix             NixOS settings; used by lib/mkConfigs.nix's nixos kind
 ```
 
-`mkProfile { tier, withGui, system, userData, featuresOverride }` composes:
-`base + env + machine + secrets-sops + caret ++ tier features ++ extraFeatures (- excludeFeatures) ++ extraModulePaths ++ gui`.
+`mkProfile { tier, withGui, system, userData }` composes:
+`base + env + machine + caret ++ every feature (enable from tier, extraFeatures, excludeFeatures) ++ extraModulePaths ++ gui`.
 
 `tier` is `minimal` or `full`; there is no third axis. Machine-specific,
 non-public config (identity overrides, private SSH stubs) is not a tracked
@@ -129,15 +127,15 @@ nothing; the generic `nativeInstallers` mechanism lives in
 
 `nix flake init -t github:cdprice02/nix-atelier` scaffolds this. Machine-level
 integration not in the schema (AWS profile, native installers, sops secrets) goes through a config's
-own `extraConfig`, targeting `modules/machine.nix`'s `atelier.*` options:
+own `extraConfig`, targeting a feature's `atelier.features.<name>.*` options:
 
 ```nix
-configs.home.full.extraConfig.atelier.aws.profile = "default";
+configs.home.full.extraConfig.atelier.features.cloud.aws.profile = "default";
 ```
 
 ## Adding a package
 
-1. Put it in the right `modules/features/*.nix`, or a new feature file registered in `features.nix` if it doesn't fit an existing one
+1. Put it in the right `modules/features/*.nix`, or a new feature file there (a `mkFeature` declaration) if it doesn't fit an existing one
 2. **Add a `modules/tool-catalog.nix` entry** or eval fails
 3. `just eval-all` (fast), then `just check`
 4. `just docs` if the catalog changed
@@ -177,8 +175,8 @@ is derived from the `email` prefix in `lib/mkConfigs.nix`, not set directly.
 `github` feeds the noreply commit email `modules/core/git.nix` builds (see `gitEmail`
 there); `email` itself stays required regardless, since `sshKey` still
 derives from it. sops-nix is opt-in per config, triggered by
-`atelier.sops.file` being set, with no separate boolean; see
-`modules/secrets-sops.nix`.
+`atelier.features.secrets.file` being set, with no separate boolean; see
+`modules/features/secrets.nix`.
 
 `atelier.dotfiles.<name>` = `{ source; target; }` links a config tree into
 HOME. The claude, neovim and git modules declare theirs with the pinned flake

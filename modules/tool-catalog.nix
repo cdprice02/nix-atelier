@@ -390,14 +390,14 @@
       key = "rustup";
       matches = [ "rustup" ];
       category = "Rust";
-      description = "Rust toolchain manager: the channels in `atelier.rust.toolchains` (stable by default) are installed at activation when missing, each with `clippy`, `rustfmt`, `rust-src`, and `rust-analyzer`. Its proxies honor a project's `rust-toolchain.toml`; `rustup update` moves the channels forward.";
+      description = "Rust toolchain manager: the channels in `atelier.features.lang-rust.toolchains` (stable by default) are installed at activation when missing, each with `clippy`, `rustfmt`, `rust-src`, and `rust-analyzer`. Its proxies honor a project's `rust-toolchain.toml`; `rustup update` moves the channels forward.";
       link = "[rust-lang.github.io/rustup](https://rust-lang.github.io/rustup/)";
     }
     {
       key = "rust-analyzer";
       matches = [ "rust-analyzer" ];
       category = "Rust";
-      description = "Language server, always the `atelier.rust.defaultToolchain` build regardless of what a project pins, so a pin without the rust-analyzer component still gets an editor. Standard library sources come from the project's own toolchain.";
+      description = "Language server, always the `atelier.features.lang-rust.defaultToolchain` build regardless of what a project pins, so a pin without the rust-analyzer component still gets an editor. Standard library sources come from the project's own toolchain.";
       link = "[rust-analyzer.github.io](https://rust-analyzer.github.io)";
     }
     {
@@ -654,7 +654,7 @@
       key = "tmux-sessionizer";
       matches = [ "tmux-sessionizer" ];
       category = "Shell Multiplexing";
-      description = "An adaptation of ThePrimeagen's session-per-project flow (`prefix f`, or `<C-f>` in Neovim): fuzzy-pick a repo and create or switch to a tmux session named after it. Searches `\$TMUX_SESSIONIZER_DIRS` (colon-separated), defaulting to `~/repos`. The picker also offers `~ (home)` (the `main` session at `\$HOME`, also `prefix h`) and one entry per `atelier.tmux.sshSessions` host (a session running `ssh <host>`, which is also the session's default command, so new windows and splits connect too, over a multiplexed ssh connection); typing a name that matches nothing creates a scratch session of that name at `\$HOME`. Beyond the original it manages sessions too, in tmux's own flag vocabulary: a status column marks running sessions with `*` and the previous session with `-`, `ctrl-x` kills the highlighted entry's session (never the current one), and each open prunes detached sessions that continuum restored for a host or repo no longer in the config.";
+      description = "An adaptation of ThePrimeagen's session-per-project flow (`prefix f`, or `<C-f>` in Neovim): fuzzy-pick a repo and create or switch to a tmux session named after it. Searches `\$TMUX_SESSIONIZER_DIRS` (colon-separated), defaulting to `~/repos`. The picker also offers `~ (home)` (the `main` session at `\$HOME`, also `prefix h`) and one entry per `atelier.features.tmux.sshSessions` host (a session running `ssh <host>`, which is also the session's default command, so new windows and splits connect too, over a multiplexed ssh connection); typing a name that matches nothing creates a scratch session of that name at `\$HOME`. Beyond the original it manages sessions too, in tmux's own flag vocabulary: a status column marks running sessions with `*` and the previous session with `-`, `ctrl-x` kills the highlighted entry's session (never the current one), and each open prunes detached sessions that continuum restored for a host or repo no longer in the config.";
       link = "[github.com/ThePrimeagen/tmux-sessionizer](https://github.com/ThePrimeagen/tmux-sessionizer)";
     }
 

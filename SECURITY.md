@@ -40,7 +40,7 @@ What's relevant to report here:
   comments for why), disclosed here and in `docs/bootstrap.md` rather than
   something to report on its own; a flaw in *how* it's invoked (the
   previous bullet) is still in scope.
-- A flaw in `modules/secrets-sops.nix` that could expose a decrypted secret
+- A flaw in `modules/features/secrets.nix` that could expose a decrypted secret
   to an unintended recipient, or resolve to the wrong `sopsFile`.
 
 What's out of scope, by design rather than oversight:
@@ -49,7 +49,7 @@ What's out of scope, by design rather than oversight:
   flake.nix (`lib.mkConfigs`'s `identity` argument) and
   `~/.config/secrets/env` (gitignored, never committed); neither is part of
   this repository's history. The same is true of any real, private
-  `secrets.yaml` a consumer points `atelier.sops.file` at; this repo's own
+  `secrets.yaml` a consumer points `atelier.features.secrets.file` at; this repo's own
   `secrets/secrets.yaml.example` and `.sops.yaml` are placeholder-only and
   carry no real ciphertext or real recipient.
 - `gitleaks` (`.github/workflows/security.yml`) already scans every push and

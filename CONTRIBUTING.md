@@ -55,7 +55,7 @@ CI runs these same recipes (see `.github/workflows/check.yml`) plus full builds 
 ## Adding a check
 
 Eval-level checks live one file per area under `tests/` (`schema.nix`,
-`features.nix`, `gui.nix`, `secrets.nix`, `doctor.nix`, `template.nix`), each
+`feature-contract.nix`, `gui.nix`, `secrets.nix`, `doctor.nix`, `template.nix`), each
 returning an attrset of check name to derivation. `tests/default.nix` lists
 the files explicitly; a check name defined twice fails evaluation.
 

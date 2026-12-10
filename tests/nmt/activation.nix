@@ -154,7 +154,7 @@ in
   rustup-installs-missing-default-toolchain-without-updating = {
     nmt.description = ''
       lang-rust.nix's rustupToolchains hook under the default
-      atelier.rust settings: guarded on the toolchain directory so an
+      atelier.features.lang-rust settings: guarded on the toolchain directory so an
       existing toolchain is never reinstalled or updated, delegated to the
       target user when run as root, recorded, not fatal, on failure, and pointing
       `rustup default` at stable.

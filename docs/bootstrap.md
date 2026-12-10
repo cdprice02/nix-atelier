@@ -262,7 +262,7 @@ also holds no GitHub credential you want, so `--from` (a flake copied onto
 the machine) is the usual choice; `--repo` works too if the host can reach
 GitHub.
 
-Set `atelier.sops.userSystemd = false` in your config here: there is no user
+Set `atelier.features.secrets.userSystemd = false` in your config here: there is no user
 systemd manager for sops-nix to drive (see [Secrets](#secrets)).
 
 What the script leaves to you, because it is site-specific: getting every
@@ -356,10 +356,10 @@ $EDITOR ~/.config/secrets/env
 This file is sourced by every shell session. It is gitignored and never committed.
 
 **Optional: sops-nix instead of the manual copy above.** Off unless your
-config's `extraConfig` sets `atelier.sops.file`; there's no separate on/off
+config's `extraConfig` sets `atelier.features.secrets.file`; there's no separate on/off
 flag. Only worth it if you want secrets encrypted in git rather than living
 purely as an unmanaged local file. This repo's own `secrets/secrets.yaml.example`
-is not something you point `atelier.sops.file` at directly: it's encrypted
+is not something you point `atelier.features.secrets.file` at directly: it's encrypted
 for a placeholder recipient nobody holds the private half of, so it exists
 purely to show the shape. Your real file belongs in your own private config
 repo instead, never here.
@@ -383,7 +383,7 @@ sops secrets.yaml   # opens $EDITOR on a new file; save to encrypt
 In your `flake.nix`:
 
 ```nix
-configs.home.full.extraConfig.atelier.sops = {
+configs.home.full.extraConfig.atelier.features.secrets = {
   # Keys are whatever names you used above; mode defaults to "file".
   secrets = {
     GITHUB_PERSONAL_ACCESS_TOKEN.mode = "export";
@@ -394,17 +394,17 @@ configs.home.full.extraConfig.atelier.sops = {
 ```
 
 Each secret is `file` (the default) or `export`; see the
-`atelier.sops.secrets` option for what each means. The next switch decrypts
-them from your `atelier.sops.file`, so the manual copy/fill step above
+`atelier.features.secrets.secrets` option for what each means. The next switch decrypts
+them from your `atelier.features.secrets.file`, so the manual copy/fill step above
 becomes unnecessary for the secrets you declare. To edit the encrypted values
 later, run `sops secrets.yaml` in your private repo (it opens `$EDITOR` with
 the decrypted plaintext; saving re-encrypts automatically). If a token genuinely differs
 between two of your machines, give each machine's config its own
-`atelier.sops.file` pointing at a separate encrypted file, rather than
+`atelier.features.secrets.file` pointing at a separate encrypted file, rather than
 sharing one.
 
 On a Linux host with no user systemd manager (Nix under `nix-user-chroot`, a
-container), also set `atelier.sops.userSystemd = false`. sops-nix normally
+container), also set `atelier.features.secrets.userSystemd = false`. sops-nix normally
 decrypts through a systemd user service; with this off, activation runs the
 same install script directly and secrets are kept under
 `~/.local/state/sops-nix/` instead of `$XDG_RUNTIME_DIR`.

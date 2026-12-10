@@ -17,7 +17,7 @@ let
   files = [
     ./schema.nix
     ./options.nix
-    ./features.nix
+    ./feature-contract.nix
     ./gui.nix
     ./bitwarden.nix
     ./secrets.nix
