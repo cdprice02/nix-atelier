@@ -15,32 +15,13 @@ Machine-specific and private data (work identity, real secrets, anything that sh
 
 ## Quick start
 
-See [docs/bootstrap.md](docs/bootstrap.md) for the full setup checklist, including `bootstrap.sh`, which does the steps below for you on every supported OS. The manual short version:
+Follow the setup page for your platform, top to bottom: [docs/setup/](docs/setup/README.md) covers macOS, Linux with and without root, WSL2 and NixOS. The consumer flake you switch to starts from the template:
 
 ```sh
-# 1. Install Nix
-sh <(curl -L https://nixos.org/nix/install) --no-daemon   # WSL2 / single-user Linux
-sh <(curl -L https://nixos.org/nix/install)                # macOS / multi-user Linux
-. ~/.nix-profile/etc/profile.d/nix.sh   # single-user: put nix on PATH now (multi-user: open a new terminal)
-
-# 2. Enable required experimental features
-mkdir -p ~/.config/nix
-echo "experimental-features = nix-command flakes" >> ~/.config/nix/nix.conf
-
-# 3. Scaffold your own config and fill in your identity
-mkdir my-config && cd my-config
 nix flake init -t github:cdprice02/nix-atelier
-$EDITOR flake.nix   # fill in identity + at least one config
-nix flake check
-
-# 4. Apply (-b bk backs up any pre-existing ~/.bashrc etc. instead of failing)
-nix run nixpkgs#nh -- home switch -c <name> -b bk .           # Linux/WSL2
-sudo nix run nix-darwin -- switch --flake .#<name>            # macOS, first apply
 ```
 
-After the first apply, nix-atelier's own `nh` is on PATH and every later switch goes through it, printing the package and closure-size diff before activating: `nh home switch -c <name> .` or `nh darwin switch -H <name> .` (add `-n` to stop after the diff).
-
-See [templates/default/README.md](templates/default/README.md) for what the scaffolded `flake.nix` looks like and where to find every field it accepts.
+See [templates/default/README.md](templates/default/README.md) for what the scaffolded `flake.nix` looks like and where to find every field it accepts. After the first switch, `just switch` applies a Config, printing the package and closure-size diff before activating (add `-n` to stop after the diff).
 
 Every switch goes through [nh](https://github.com/nix-community/nh), which shows what changes before anything activates. Here a machine on the `minimal` tier previews moving to `full`:
 
@@ -64,7 +45,7 @@ macOS configs are Apple Silicon only; see [docs/profiles.md](docs/profiles.md).
 ## FAQ
 
 **Do I need to already know Nix?**
-Some comfort with the language helps for extending the framework (adding a feature, writing a private machine module), but consuming it as-is just means filling in a ~15-line `flake.nix` and running one command. See the Quick start above and [docs/bootstrap.md](docs/bootstrap.md).
+Some comfort with the language helps for extending the framework (adding a feature, writing a private machine module), but consuming it as-is just means filling in a ~15-line `flake.nix` and running one command. See the Quick start above and [docs/setup/](docs/setup/README.md).
 
 **Why not flake-parts?**
 Genuinely considered and declined: see [Discussion #74](https://github.com/cdprice02/nix-atelier/discussions/74). Short version: a plain, typed function (`lib.mkConfigs`) is simpler to understand and debug than a module-system layer on top of one, for the kind of composition this framework needs.
@@ -100,7 +81,7 @@ just --list        # everything else
 | -------------------------------------------------- | ---------------------------------------------------------------------------- |
 | [ARCHITECTURE.md](ARCHITECTURE.md)                 | How the framework thinks: compositor, extension points, drift guards         |
 | [CHANGELOG.md](CHANGELOG.md)                       | Version history, and where to find each release's full notes                 |
-| [docs/bootstrap.md](docs/bootstrap.md)             | First-time setup, per target                                                 |
+| [docs/setup/](docs/setup/README.md)                | First-time setup, per platform                                               |
 | [docs/profiles.md](docs/profiles.md)               | Every profile and how they compose                                           |
 | [docs/tools.md](docs/tools.md)                     | What each profile installs                                                   |
 | [docs/troubleshooting.md](docs/troubleshooting.md) | Common first-boot failures                                                   |

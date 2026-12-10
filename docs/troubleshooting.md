@@ -169,7 +169,7 @@ ______________________________________________________________________
 
 **Cause:** `env.nix` points Nix-managed tools at the system CA bundle (`SSL_CERT_FILE`, `NODE_EXTRA_CA_CERTS`, `REQUESTS_CA_BUNDLE`, all Linux/WSL2 only) because they don't inherit the system trust store the way distro-packaged binaries do. If the proxy's root CA isn't in that bundle yet, Nix-managed tools fail even though everything else on the machine is fine.
 
-**Fix:** Install the CA into the system bundle the normal distro way (e.g. copy it into `/usr/local/share/ca-certificates/` and run `update-ca-certificates`), not into anything this repo manages. See [bootstrap.md](bootstrap.md)'s step 5 for details.
+**Fix:** Install the CA into the system bundle the normal distro way (e.g. copy it into `/usr/local/share/ca-certificates/` and run `update-ca-certificates`), not into anything this repo manages. See [Linux extras](setup/linux-extras.md) for details.
 
 ______________________________________________________________________
 
@@ -183,40 +183,10 @@ ______________________________________________________________________
 
 ______________________________________________________________________
 
-## `just` or `home-manager` not found during bootstrap
+## `just` or `nh` not found before the first switch
 
-**Symptom:** `just: command not found` or `home-manager: command not found` on the first run.
+**Symptom:** `just: command not found` or `nh: command not found` on the first run.
 
-**Cause:** These are installed by Home Manager: they aren't on PATH until after the first successful `switch`.
+**Cause:** Both are installed by the Config, so they are not on PATH until the first successful switch. On macOS, `darwin-rebuild` has the same limit: nix-darwin has no separate installer.
 
-**Fix:** Use the full bootstrap command for the first apply. On macOS this
-applies to `darwin-rebuild` too: nix-darwin has no separate installer, so
-`darwin-rebuild` only exists *after* the first apply and the first one has to be
-run straight from the flake:
-
-```sh
-# Linux / WSL2
-nix run nixpkgs#nh -- home switch -c <name> -b bk .
-
-# macOS, Apple Silicon
-sudo nix --extra-experimental-features "nix-command flakes" \
-  run nix-darwin -- switch --flake .#<name>
-```
-
-After the first apply, `nh` is on PATH: `nh home switch -c <name> .` or `nh darwin switch -H <name> .`, each printing the package diff before activating.
-
-If you're working inside a clone of this repo itself (not a consumer flake scaffolded from `templates/default`), `just switch <profile>` detects the platform itself and applies via `nh home switch` or `nh darwin switch` accordingly:
-
-```sh
-just switch <profile>   # e.g. just switch minimal
-just switch             # defaults to "full"
-```
-
-Pass the bare profile name (`just switch full`) on any machine and the right
-suffix is appended for you: `-darwin` on macOS, `-aarch64`
-on ARM Linux, nothing on x86_64 Linux. Passing an explicit name still works and
-is honoured: it is just checked against the machine first, so an
-architecture mismatch warns instead of silently building for the wrong platform,
-and a macOS config name on Linux (or vice versa) is refused with the correct
-name to use. `just rebuild` is an alias for the same recipe, not a macOS-only
-variant.
+**Fix:** use the first-switch command from your platform's page in [docs/setup/](setup/README.md), which calls them through `nix run` (Linux, NixOS) or runs nix-darwin straight from the flake (macOS). Afterward, `just switch` applies a Config.

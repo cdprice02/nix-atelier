@@ -85,9 +85,8 @@ in
       description = "A flake-parts flake importing nix-atelier's flakeModules.default";
       welcomeText = ''
         Edit flake.nix: fill in your identity and at least one config, each with its stateVersion.
-        Then `nix flake check`, and apply with `home-manager switch --flake .#<name>`
-        (or `sudo darwin-rebuild switch --flake .#<name>` for a darwin config).
-        See README.md for more.
+        Then `nix flake check`, and follow the setup page for your platform:
+        https://github.com/cdprice02/nix-atelier/tree/main/docs/setup
       '';
     };
   };
