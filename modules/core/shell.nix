@@ -123,47 +123,21 @@ in
       initExtra = envLocalInit + caretSshInit.bash;
     };
 
-    # fish is available alongside zsh/bash; fzf/zoxide fish integration is
-    # wired in the shell-tools feature, not here. An interactive fish
-    # inherits PATH and secrets from the launching shell, so tools resolve
-    #: this repo doesn't set fish as anyone's login shell, so nix-profile
-    # sourcing / secrets-env parsing in fish's own dialect isn't wired here
-    # (fish can't `source` the POSIX ~/.config/secrets/env directly; zsh/
-    # bash always initialize first).
+    # fish is never a login shell here: an interactive fish inherits PATH and
+    # secrets from the zsh or bash that launched it, since it cannot source
+    # the POSIX secrets env file. Its fzf and zoxide integration lives in the
+    # shell-tools feature.
     fish = {
       enable = true;
       interactiveShellInit = caretSshInit.fish;
     };
 
-    # ── Prompt ────────────────────────────────────────────────────────────────
-    # caret: zero-subprocess prompt (directory + git branch + exit-status
-    # arrow only: no hostname, language versions, AWS region, or command
-    # duration; that's caret's own scope boundary, not this config's).
-    # Replaces starship, which forks/execs per render and parses a TOML
-    # config even for modules that render nothing.
+    # caret: zero-subprocess prompt (directory, git branch and exit-status
+    # arrow only; hostname, language versions and command duration are out of
+    # its scope).
     caret = {
       enable = true;
       truncationLength = 3;
-    };
-
-    # ── Editor ────────────────────────────────────────────────────────────────
-
-    vim = {
-      enable = true;
-      defaultEditor = true;
-      settings = {
-        number = true;
-        relativenumber = true;
-        tabstop = 2;
-        shiftwidth = 2;
-        expandtab = true;
-      };
-      extraConfig = ''
-        syntax on
-        set clipboard=unnamed
-        set ignorecase
-        set smartcase
-      '';
     };
   };
 }

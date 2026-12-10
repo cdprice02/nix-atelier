@@ -49,6 +49,7 @@ let
       ../modules/core/git.nix
       ../modules/core/packages.nix
       ../modules/core/activation.nix
+      ../modules/core/editor.nix
       ../modules/env.nix
       ../modules/native-installers.nix
       ../modules/doctor.nix

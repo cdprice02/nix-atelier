@@ -1,5 +1,5 @@
 {
-  description = "nix system flake";
+  description = "nix-atelier: reproducible dev environments, as a flake-parts module (flakeModules.default)";
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixpkgs-unstable";
@@ -26,8 +26,8 @@
       url = "github:cdprice02/caret";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-    # Imported with every config, inert unless atelier.features.secrets.file is set: see
-    # modules/features/secrets.nix.
+    # Imported with every Config and inert until atelier.features.secrets.enable
+    # (modules/features/secrets.nix).
     sops-nix = {
       url = "github:Mic92/sops-nix";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -45,12 +45,8 @@
       url = "github:cachix/git-hooks.nix";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-    # home-manager's own module test framework (see tests/nmt/harness.nix).
-    # Test-only, no runtime footprint in any real config, but a real flake
-    # input rather than a hand-pinned fetchTarball so it rides `just update`
-    # and Dependabot's lock-file visibility the same as everything else this
-    # framework depends on. Has no flake.nix of its own (confirmed directly),
-    # so flake = false; pinned to a release tag.
+    # home-manager's module test framework (tests/nmt/harness.nix), test-only.
+    # It has no flake.nix, so flake = false.
     nmt = {
       url = "git+https://git.sr.ht/~rycee/nmt?ref=refs/tags/v0.5.1";
       flake = false;

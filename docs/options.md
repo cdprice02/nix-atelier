@@ -428,10 +428,11 @@ Whether to enable Claude Code and its config.
 
 ### `atelier.features.claude.obsidianVault`
 
-Absolute path to the Obsidian vault, exported as OBSIDIAN_VAULT for Claude Code's vault skill. null leaves it unset.
+Absolute path to the Obsidian vault, exported as OBSIDIAN_VAULT for Claude Code's vault skill. null (the default) leaves it unset.
 
 - Type: null or string
-- Default: `"/home/yourusername/repos/obsidian"`
+- Default: `null`
+- Example: `"/home/me/notes"`
 
 ### `atelier.features.cloud.aws.profile`
 

@@ -36,7 +36,8 @@ Every config starts from the same always-on base, regardless of `tier`:
 - `atelier.nix` and `atelier-lib.nix`: the `atelier.tier` and `atelier.gui`
   options and the `atelierLib` helpers modules share
 - `core/*.nix`: shell init, SSH config and keys, git identity, the baseline
-  package list, home identity, the end-of-activation failure report
+  package list, home identity, editor defaults, the end-of-activation
+  failure report
 - `env.nix`: PATH and writable-prefix policy for Nix-managed runtimes
 - `native-installers.nix`: `atelier.nativeInstallers`, vendor install scripts
   run at activation; feature-owned options live under
