@@ -61,7 +61,7 @@ Claude Code, Neovim and gitalias configs are pinned non-flake inputs, linked rea
     darwin.nix                 # macOS system settings + Homebrew
     nixos.nix                  # NixOS system settings; referenced by lib/builders.nix's nixos builder
   docs/                        # profiles.md, options.md and tools.md are GENERATED; edit their generators
-    bootstrap.md               # First-time setup per target
+    setup/                     # First-time setup per platform
     profiles.md                # Profile reference (generated)
     options.md                 # Option reference (generated)
     tools.md                   # Tool reference (generated)
@@ -171,7 +171,7 @@ Every profile starts with `core/*.nix` + `env.nix` + `machine.nix` + caret (all 
 Two tiers:
 
 - **Profile vars** (known at build time): set via `home.sessionVariables` in Nix. `AWS_PROFILE` is opt-in this way, via `atelier.features.cloud.aws.profile` (unset by default: a hardcoded default risks hitting the wrong account).
-- **API keys**: stored in `~/.config/secrets/env` (gitignored, never committed). Shell init sources this file on every session. See `secrets.env.example` at the repo root for the manual-copy template. Optionally populated via sops-nix instead: set `atelier.features.secrets.secrets` (name to `{ mode = "file" | "export"; }`, default `file`; the option's description defines both modes) and `atelier.features.secrets.file` (an absolute path to your own, private secrets.yaml, never this repo's own `secrets/secrets.yaml.example`, which is encrypted for a placeholder recipient nobody holds). The feature stays inert until `file` is set. Both are per-machine, so a token that genuinely differs by machine gets its own file per machine rather than one shared file. See `modules/features/secrets.nix`, `modules/machine.nix`, and `docs/bootstrap.md`.
+- **API keys**: stored in `~/.config/secrets/env` (gitignored, never committed). Shell init sources this file on every session. See `secrets.env.example` at the repo root for the manual-copy template. Optionally populated via sops-nix instead: set `atelier.features.secrets.secrets` (name to `{ mode = "file" | "export"; }`, default `file`; the option's description defines both modes) and `atelier.features.secrets.file` (an absolute path to your own, private secrets.yaml, never this repo's own `secrets/secrets.yaml.example`, which is encrypted for a placeholder recipient nobody holds). The feature stays inert until `file` is set. Both are per-machine, so a token that genuinely differs by machine gets its own file per machine rather than one shared file. See `modules/features/secrets.nix`, `modules/machine.nix`, and `docs/setup/secrets.md`.
 
 ### VS Code
 

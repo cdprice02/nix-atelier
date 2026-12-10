@@ -164,6 +164,6 @@ of them are written down anywhere outside code comments today:
   here versus in your own flake.nix, and how to validate one locally
 - [docs/profiles.md](docs/profiles.md): the generated reference for every
   tier/GUI/architecture combination this repo builds of itself
-- [docs/bootstrap.md](docs/bootstrap.md): first-time setup, per target
+- [docs/setup/](docs/setup/README.md): first-time setup, per platform
 - `CLAUDE.md` / `.claude/skills/nix-atelier/SKILL.md`; the same material
   this document covers, kept current for an AI agent working in this repo
