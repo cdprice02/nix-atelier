@@ -1,9 +1,3 @@
-# Default profile when `just switch` is called with no argument. This repo's
-# own configs are a placeholder identity: there is no per-machine
-# user.nix anymore to read a preferred default from, so "full" is simply the
-# literal default; pass an explicit profile name to override it.
-default_profile := "full"
-
 # Recipes prefixed with `_` are CI-internal plumbing, hidden from `just
 # --list` by design (just's own private-recipe convention) but still
 # runnable (`just _build-linux personal`) and inspectable (`just --show
@@ -16,6 +10,139 @@ default_profile := "full"
 
 default:
     @just --list
+
+# Safe to run on any machine: every input moves together, so the
+# nixpkgs/home-manager pair stays release-matched.
+[group('generate')]
+[doc('Re-resolve all flake inputs together, never a single input')]
+update:
+    nix flake update
+    @echo "Inputs updated, run 'just check' before committing the lock."
+
+# Validate flake without applying. Checks THIS system only by default: the
+# `checks` output still does a handful of *real* small builds (fzf/zoxide/
+# direnv, captured statically by nmt's shell-init tests), so `--all-systems`
+# on a Mac would try to build `checks.x86_64-linux.*`'s real packages and fail
+# for lack of a Linux builder. CI's flake-check job passes its own system
+# explicitly per matrix entry instead (see .github/workflows/check.yml),
+# using QEMU for the aarch64-linux entry.
+#
+# The whole local validation story, formatting included: `checks` carries
+# `pre-commit` (treefmt: nixfmt + statix + deadnix + nixf-diagnose +
+# actionlint + yamllint + mdformat, see treefmt.nix, plus the whitespace and
+# merge-conflict hooks), so a green `just check` already covers it; no
+# separate lint recipe needed.
+[group('check')]
+[doc('Full local validation: this system plus the lint checks')]
+check: flake-check lint
+
+# `system` defaults to whatever's actually running this, so local use
+# (`just flake-check`, no args) is unchanged; CI's matrix passes each entry's
+# target system explicitly.
+[group('check')]
+[doc("nix flake check for one system, as the flake-check CI job runs it")]
+flake-check system=`nix eval --impure --raw --expr 'builtins.currentSystem'`:
+    nix flake check --system {{ system }}
+
+# The checks whose result does not depend on the system (eval checks, the
+# style scan, formatting and hooks), as one package. CI's lint job builds it
+# once; `--keep-going` reports every failing check, not just the first.
+[group('check')]
+[doc('System-independent checks: eval, style, formatting, hooks')]
+lint:
+    nix build .#lint --no-link --keep-going -L
+
+[group('check')]
+[doc('Fast: eval every profile without building')]
+eval-all:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    mapfile -t linux < <({{ just_executable() }} _list-linux-profiles | jq -r '.[]')
+    for p in "${linux[@]}"; do
+        echo "eval homeConfigurations.$p"
+        nix eval --raw .#homeConfigurations."$p".activationPackage.drvPath >/dev/null
+    done
+    mapfile -t darwin < <({{ just_executable() }} _list-darwin-profiles | jq -r '.[]')
+    for p in "${darwin[@]}"; do
+        echo "eval darwinConfigurations.$p"
+        nix eval --raw .#darwinConfigurations."$p".config.system.build.toplevel.drvPath >/dev/null
+    done
+    mapfile -t nixos < <({{ just_executable() }} _list-nixos-profiles | jq -r '.[]')
+    for p in "${nixos[@]}"; do
+        echo "eval nixosConfigurations.$p"
+        nix eval --raw .#nixosConfigurations."$p".config.system.build.toplevel.drvPath >/dev/null
+    done
+    total=$(( ${#linux[@]} + ${#darwin[@]} + ${#nixos[@]} ))
+    echo "All $total profiles evaluated cleanly."
+
+# Wraps the run in `nix develop` because the hook set and its tool versions
+# come from the devShell (flake.nix's preCommitFor), which also generates the
+# .pre-commit-config.yaml that `pre-commit` reads.
+[group('check')]
+[doc('Run every pre-commit hook over all files, inside the devShell')]
+precommit:
+    nix develop -c pre-commit run --all-files
+
+# Thin wrapper over `nix fmt` on purpose: it exists so formatting is
+# discoverable from `just --list` alongside every other everyday command,
+# rather than being the one task you have to already know a different entry
+# point for. `nix fmt` resolves to the `formatter` output (treefmt: nixfmt-
+# rfc-style + statix + deadnix + mdformat, see treefmt.nix); auto-fixes,
+# not just reformats: statix/deadnix apply real fixes, not only whitespace.
+[group('generate')]
+[doc('Format everything (nixfmt, statix, deadnix, mdformat)')]
+fmt:
+    nix fmt
+
+# Every file here is generated: edit the option descriptions, package
+# metadata or modules/docs-gen.nix, never the output.
+[group('generate')]
+[doc('Regenerate docs/profiles.md, options.md and tools.md from Nix')]
+docs:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    system="$(nix eval --impure --raw --expr 'builtins.currentSystem')"
+    for name in profiles options tools; do
+        cp "$(nix build .#packages."$system".docs-"$name"-md --no-link --print-out-paths)" docs/"$name".md
+        chmod +w docs/"$name".md
+    done
+    echo "docs/profiles.md, options.md and tools.md regenerated."
+
+[private]
+_list-linux-profiles:
+    @nix eval --json .#homeConfigurations --apply builtins.attrNames
+
+[private]
+_list-darwin-profiles:
+    @nix eval --json .#darwinConfigurations --apply builtins.attrNames
+
+[private]
+_list-nixos-profiles:
+    @nix eval --json .#nixosConfigurations --apply builtins.attrNames
+
+[private]
+_build-linux PROFILE:
+    nix build .#homeConfigurations.{{ PROFILE }}.activationPackage
+
+[private]
+_build-darwin PROFILE:
+    nix build .#darwinConfigurations.{{ PROFILE }}.system
+
+# Build-verified only: system.build.toplevel proves the config
+# evaluates and builds, not that it has run on real hardware.
+[private]
+_build-nixos PROFILE:
+    nix build .#nixosConfigurations.{{ PROFILE }}.config.system.build.toplevel
+
+# Machine recipes: they apply or inspect a configuration on this machine, and
+# belong to the consumer template rather than the framework's development
+# tooling.
+
+# Default profile when `just switch` is called with no argument. This repo's
+# own configs are a placeholder identity: there is no per-machine
+# user.nix anymore to read a preferred default from, so "full" is simply the
+# literal default; pass an explicit profile name to override it.
+default_profile := "full"
 
 # Resolves a bare profile name (e.g. "full") to the config for THIS
 # machine's OS and CPU, so nobody has to know the naming scheme to apply their
@@ -93,14 +220,6 @@ switch PROFILE=default_profile *NH_ARGS:
 # platform.
 alias rebuild := switch
 
-# Safe to run on any machine: every input moves together, so the
-# nixpkgs/home-manager pair stays release-matched.
-[group('machine')]
-[doc('Re-resolve all flake inputs together, never a single input')]
-update:
-    nix flake update
-    @echo "Inputs updated, run 'just check' before 'just switch'."
-
 # Scans what this machine is running, not a flake output: the active system
 # closure where one exists (nix-darwin, NixOS; it includes the Home Manager
 # generation), otherwise the standalone Home Manager generation. `-C` limits
@@ -130,223 +249,3 @@ audit *VULNIX_ARGS:
     # vulnix exits 2 when it reports findings: that is this recipe's output.
     [ "$status" -eq 2 ] && status=0
     exit "$status"
-
-# Validate flake without applying. Checks THIS system only by default: the
-# `checks` output still does a handful of *real* small builds (fzf/zoxide/
-# direnv, captured statically by nmt's shell-init tests), so `--all-systems`
-# on a Mac would try to build `checks.x86_64-linux.*`'s real packages and fail
-# for lack of a Linux builder. CI's flake-check job passes its own system
-# explicitly per matrix entry instead (see .github/workflows/check.yml),
-# using QEMU for the aarch64-linux entry.
-#
-# The whole local validation story, formatting included: `checks` carries
-# `pre-commit` (treefmt: nixfmt + statix + deadnix + nixf-diagnose +
-# actionlint + yamllint + mdformat, see treefmt.nix, plus the whitespace and
-# merge-conflict hooks), so a green `just check` already covers it; no
-# separate lint recipe needed.
-[group('check')]
-[doc('Full local validation: this system plus the lint checks')]
-check: flake-check lint
-
-# `system` defaults to whatever's actually running this, so local use
-# (`just flake-check`, no args) is unchanged; CI's matrix passes each entry's
-# target system explicitly.
-[group('check')]
-[doc("nix flake check only; CI's flake-check job uses this per system")]
-flake-check system=`nix eval --impure --raw --expr 'builtins.currentSystem'`:
-    nix flake check --system {{ system }}
-
-# The checks whose result does not depend on the system (eval checks, the
-# style scan, formatting and hooks), as one package. CI's lint job builds it
-# once; `--keep-going` reports every failing check, not just the first.
-[group('check')]
-[doc('System-independent checks: eval, style, formatting, hooks')]
-lint:
-    nix build .#lint --no-link --keep-going -L
-
-[group('check')]
-[doc('Fast: eval every profile without building')]
-eval-all:
-    #!/usr/bin/env bash
-    set -euo pipefail
-    mapfile -t linux < <({{ just_executable() }} _list-linux-profiles | jq -r '.[]')
-    for p in "${linux[@]}"; do
-        echo "eval homeConfigurations.$p"
-        nix eval --raw .#homeConfigurations."$p".activationPackage.drvPath >/dev/null
-    done
-    mapfile -t darwin < <({{ just_executable() }} _list-darwin-profiles | jq -r '.[]')
-    for p in "${darwin[@]}"; do
-        echo "eval darwinConfigurations.$p"
-        nix eval --raw .#darwinConfigurations."$p".config.system.build.toplevel.drvPath >/dev/null
-    done
-    mapfile -t nixos < <({{ just_executable() }} _list-nixos-profiles | jq -r '.[]')
-    for p in "${nixos[@]}"; do
-        echo "eval nixosConfigurations.$p"
-        nix eval --raw .#nixosConfigurations."$p".config.system.build.toplevel.drvPath >/dev/null
-    done
-    total=$(( ${#linux[@]} + ${#darwin[@]} + ${#nixos[@]} ))
-    echo "All $total profiles evaluated cleanly."
-
-# Wraps the run in `nix develop` because the hook set and its tool versions
-# come from the devShell (flake.nix's preCommitFor), which also generates the
-# .pre-commit-config.yaml that `pre-commit` reads.
-[group('check')]
-[doc('Run every pre-commit hook over all files, inside the devShell')]
-precommit:
-    nix develop -c pre-commit run --all-files
-
-# Thin wrapper over `nix fmt` on purpose: it exists so formatting is
-# discoverable from `just --list` alongside every other everyday command,
-# rather than being the one task you have to already know a different entry
-# point for. `nix fmt` resolves to the `formatter` output (treefmt: nixfmt-
-# rfc-style + statix + deadnix + mdformat, see treefmt.nix); auto-fixes,
-# not just reformats: statix/deadnix apply real fixes, not only whitespace.
-[group('generate')]
-[doc('Format everything (nixfmt, statix, deadnix, mdformat)')]
-fmt:
-    nix fmt
-
-# Every file here is generated: edit the option descriptions, package
-# metadata or modules/docs-gen.nix, never the output.
-[group('generate')]
-[doc('Regenerate docs/profiles.md, options.md and tools.md from Nix')]
-docs:
-    #!/usr/bin/env bash
-    set -euo pipefail
-    system="$(nix eval --impure --raw --expr 'builtins.currentSystem')"
-    for name in profiles options tools; do
-        cp "$(nix build .#packages."$system".docs-"$name"-md --no-link --print-out-paths)" docs/"$name".md
-        chmod +w docs/"$name".md
-    done
-    echo "docs/profiles.md, options.md and tools.md regenerated."
-
-# Records docs/assets/nh-switch.gif from this checkout: a machine on the
-# minimal tier dry-running a switch to full, so the README shows the diff
-# nh prints before activating. Run before a release so the GIF matches it.
-[group('generate')]
-[doc('Re-record docs/assets/nh-switch.gif (nh diff, minimal -> full)')]
-demo:
-    #!/usr/bin/env bash
-    set -euo pipefail
-    repo="$PWD"
-    system="$(nix eval --impure --raw --expr 'builtins.currentSystem')"
-    work="$(mktemp -d)"
-    trap 'chmod -R u+w "$work"; rm -rf "$work"' EXIT
-    mkdir -p "$work/config" "$work/home/.cache/tmp" "$work/home/.local/state/nix/profiles" "$work/fonts"
-    tools="$(nix build --no-link --print-out-paths --inputs-from . \
-        "nixpkgs#nh" "nixpkgs#asciinema" "nixpkgs#asciinema-agg" "nixpkgs#python3")"
-    for t in $tools; do PATH="$t/bin:$PATH"; done
-    for f in "nixpkgs#nerd-fonts.fira-code" "nixpkgs#noto-fonts-monochrome-emoji"; do
-        find "$(nix build --no-link --print-out-paths --inputs-from . "$f")" \
-            \( -name 'FiraCodeNerdFontMono-*.ttf' -o -name 'NotoEmoji*.ttf' \) -exec cp {} "$work/fonts/" \;
-    done
-    chmod u+w "$work"/fonts/*
-    printf '%s\n' \
-        '{' \
-        "  inputs.nix-atelier.url = \"path:$repo\";" \
-        '  outputs = { nix-atelier, ... }: nix-atelier.lib.mkConfigs {' \
-        '    identity = {' \
-        '      username = "yourusername";' \
-        '      name = "Your Name";' \
-        '      email = "you@example.com";' \
-        '      github.user = "yourgithubname";' \
-        '    };' \
-        "    configs.home.minimal = { tier = \"minimal\"; system = \"$system\"; };" \
-        "    configs.home.full = { tier = \"full\"; system = \"$system\"; };" \
-        '  };' \
-        '}' > "$work/config/flake.nix"
-    # A scratch HOME has no nix.conf, no earlier generation and no real
-    # username, so the recording shows nothing of the machine it ran on.
-    # Nix's fetcher cache stays the real one, so inputs aren't downloaded again.
-    export XDG_CACHE_HOME="${XDG_CACHE_HOME:-$HOME/.cache}"
-    export HOME="$work/home" TMPDIR="$work/home/.cache/tmp" USER=yourusername
-    export NIX_CONFIG="experimental-features = nix-command flakes"
-    cd "$work/config"
-    echo "Building the minimal baseline generation..." >&2
-    nix build --profile "$HOME/.local/state/nix/profiles/home-manager" \
-        .#homeConfigurations.minimal.activationPackage
-    # Builds full off camera, so the recording is the diff, not the build.
-    echo "Building full..." >&2
-    nh home switch -n -c full . > /dev/null 2>&1
-    printf '%s\n' \
-        '#!/bin/sh' \
-        "printf '\033[2m%s\033[0m\n' '# a machine on the minimal tier, moving to full'" \
-        'sleep 1.2' \
-        "printf '\033[1;32m\$\033[0m %s' 'nh home switch -n -c full .'" \
-        'sleep 0.6; echo' \
-        'nh home switch -n -c full .' \
-        'sleep 2' > "$work/demo.sh"
-    chmod +x "$work/demo.sh"
-    echo "Recording..." >&2
-    TERM=xterm-256color SHELL=/bin/sh asciinema rec --overwrite -q \
-        --window-size 120x30 -i 1.5 -c "$work/demo.sh" "$work/raw.cast" > /dev/null
-    # Plays the evaluation phase at 5x, and shows the scratch HOME as ~.
-    python3 -I - "$work/raw.cast" "$work/demo.cast" "$HOME" <<'EOF'
-    import json, sys
-    src, dst, home = sys.argv[1:4]
-    lines = open(src).read().splitlines()
-    out, prev, now, phase = [lines[0]], 0.0, 0.0, "pre"
-    for line in lines[1:]:
-        t, kind, data = json.loads(line)
-        if "Building Home-Manager" in data:
-            phase = "build"
-        if "Comparing changes" in data:
-            phase = "post"
-        now += (t - prev) / (5 if phase == "build" else 1)
-        prev = t
-        data = data.replace("/private" + home, "~").replace(home, "~")
-        out.append(json.dumps([round(now, 6), kind, data]))
-    open(dst, "w").write("\n".join(out) + "\n")
-    EOF
-    mkdir -p "$repo/docs/assets"
-    agg --font-dir "$work/fonts" --font-family "FiraCode Nerd Font Mono,Noto Emoji" \
-        --font-size 14 --last-frame-duration 8 "$work/demo.cast" "$repo/docs/assets/nh-switch.gif" > /dev/null
-    echo "docs/assets/nh-switch.gif recorded." >&2
-
-[private]
-_list-linux-profiles:
-    @nix eval --json .#homeConfigurations --apply builtins.attrNames
-
-# Splits _list-linux-profiles by arch suffix rather than deriving a second
-# source of truth: CI's build-linux-x86_64/build-linux-aarch64 jobs need
-# separate matrices (x86_64 on every PR, aarch64 push-gated only; see
-# check.yml), and this is the one place that split has to happen.
-[private]
-_list-linux-profiles-x86_64:
-    @{{ just_executable() }} _list-linux-profiles | jq -c '[.[] | select(endswith("-aarch64") | not)]'
-
-[private]
-_list-linux-profiles-aarch64:
-    @{{ just_executable() }} _list-linux-profiles | jq -c '[.[] | select(endswith("-aarch64"))]'
-
-[private]
-_list-darwin-profiles:
-    @nix eval --json .#darwinConfigurations --apply builtins.attrNames
-
-# Same arch-suffix split as _list-linux-profiles-x86_64/-aarch64 above, for
-# CI's build-nixos-x86_64/build-nixos-aarch64 jobs.
-[private]
-_list-nixos-profiles:
-    @nix eval --json .#nixosConfigurations --apply builtins.attrNames
-
-[private]
-_list-nixos-profiles-x86_64:
-    @{{ just_executable() }} _list-nixos-profiles | jq -c '[.[] | select(endswith("-aarch64") | not)]'
-
-[private]
-_list-nixos-profiles-aarch64:
-    @{{ just_executable() }} _list-nixos-profiles | jq -c '[.[] | select(endswith("-aarch64"))]'
-
-[private]
-_build-linux PROFILE:
-    nix build .#homeConfigurations.{{ PROFILE }}.activationPackage
-
-[private]
-_build-darwin PROFILE:
-    nix build .#darwinConfigurations.{{ PROFILE }}.system
-
-# Build-verified only: system.build.toplevel proves the config
-# evaluates and builds, not that it has run on real hardware.
-[private]
-_build-nixos PROFILE:
-    nix build .#nixosConfigurations.{{ PROFILE }}.config.system.build.toplevel
