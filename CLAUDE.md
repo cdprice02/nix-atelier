@@ -13,7 +13,8 @@ Claude Code, Neovim and gitalias configs are pinned non-flake inputs, linked rea
 ## Repo Layout
 
 ```text
-  flake.nix                    # Entry point: inputs, this repo's own placeholder-identity configs, lib.mkConfigs export
+  flake.nix                    # Inputs, then flake-parts mkFlake over parts/*.nix
+  parts/                       # configs.nix (flakeModules.default, lib.mkConfigs, template, this repo's own Configs), checks.nix, docs.nix, formatter.nix
   flake.lock
   justfile                     # Task runner, the sole interface (`just --list`)
   .sops.yaml                   # Placeholder-recipient example; real one lives in your private repo
@@ -21,7 +22,9 @@ Claude Code, Neovim and gitalias configs are pinned non-flake inputs, linked rea
   secrets.env.example          # Template for the manual ~/.config/secrets/env
   treefmt.nix                  # nix fmt / CI formatting config: nixfmt, statix, deadnix, mdformat
   lib/
-    mkConfigs.nix               # The consumable entry point: typed schema (lib.evalModules), per-kind builders
+    mkConfigs.nix               # lib.mkConfigs: typed schema (lib.evalModules); also the per-kind builders both entry points share
+    flake-module.nix            # flakeModules.default: atelier.identity, atelier.configs.{home,darwin,nixos}.<name>, shared module lists
+    framework.nix               # Bindings shared by the parts and the flake module, built from the inputs
     systems.nix                 # The resolved pkgs/home-manager/nix-darwin
   templates/
     default/                    # `nix flake init -t github:cdprice02/nix-atelier` scaffold: consumer flake.nix, a machine module, sops examples

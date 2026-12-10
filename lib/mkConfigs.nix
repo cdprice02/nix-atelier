@@ -66,7 +66,8 @@ let
       dotfileInputs
       ;
   };
-  inherit (mkProfileLib) mkProfile systemModules tiers;
+  inherit (mkProfileLib) mkProfile tiers;
+  systemModulesOf = mkProfileLib.systemModules;
 
   # The feature-selection options, shared by the call-level `features`
   # option and each configs.<kind>.<name> entry's own `features` option, so
@@ -269,6 +270,136 @@ let
       };
     };
 
+  # ── Per-kind builders ──────────────────────────────────────────────────
+  # The one place a Config's module list is assembled, shared by mkConfigs and
+  # the flake-parts module so the two entry points cannot drift apart. `user`
+  # is the resolved identity; `modules` are Home Manager modules, and
+  # `systemModules` extend the darwin or NixOS system layer.
+  mkHomeConfig =
+    {
+      system,
+      user,
+      tier,
+      withGui,
+      userData,
+      modules,
+    }:
+    assert pairOk;
+    hmLib.homeManagerConfiguration {
+      pkgs = pkgsFor system;
+      extraSpecialArgs = {
+        inherit user;
+      };
+      modules =
+        (mkProfile {
+          inherit
+            tier
+            withGui
+            system
+            userData
+            ;
+        })
+        ++ modules
+        ++ [ { nixpkgs.config = pkgsConfig; } ];
+    };
+
+  mkDarwinConfig =
+    {
+      system,
+      user,
+      userData,
+      modules,
+      withGui ? true,
+      systemModules ? [ ],
+      systemConfig ? { },
+    }:
+    assert pairOk;
+    darwinLib.lib.darwinSystem {
+      inherit system;
+      specialArgs = {
+        inherit user;
+      };
+      modules = [
+        ../modules/atelier-lib.nix
+        ../system/darwin.nix
+        ../system/darwin-browser.nix
+        systemConfig
+        macAppUtilModules.darwin
+        nixHomebrewModule
+      ]
+      ++ systemModulesOf "darwin"
+      ++ systemModules
+      ++ [
+        hmDarwinModule
+        {
+          nixpkgs.pkgs = pkgsFor system;
+          home-manager = {
+            useGlobalPkgs = true;
+            useUserPackages = false;
+            backupFileExtension = "bk";
+            extraSpecialArgs = {
+              inherit user;
+            };
+            sharedModules = [ macAppUtilModules.homeManager ];
+            users.${user.username}.imports =
+              (mkProfile {
+                inherit system userData withGui;
+                tier = "full";
+              })
+              ++ modules;
+          };
+        }
+      ];
+    };
+
+  mkNixosConfig =
+    {
+      system,
+      user,
+      userData,
+      modules,
+      hardwareModule,
+      withGui ? true,
+      systemModules ? [ ],
+    }:
+    lib.nixosSystem {
+      inherit system;
+      specialArgs = {
+        inherit user;
+      };
+      modules = [
+        ../modules/atelier-lib.nix
+        ../system/nixos.nix
+        hardwareModule
+      ]
+      ++ systemModulesOf "nixos"
+      ++ systemModules
+      ++ [
+        nixosHmModule
+        {
+          # useGlobalPkgs means Home Manager uses NixOS's own pkgs, not a
+          # separately-instantiated one; so that pkgs needs the same
+          # config (allowUnfree) pkgsFor already applies for home/darwin,
+          # set here the NixOS way (nixpkgs.pkgs). Only an actual build
+          # catches a miss: eval-only checks never force this option.
+          nixpkgs.pkgs = pkgsFor system;
+          home-manager = {
+            useGlobalPkgs = true;
+            useUserPackages = true;
+            extraSpecialArgs = {
+              inherit user;
+            };
+            users.${user.username}.imports =
+              (mkProfile {
+                inherit system userData withGui;
+                tier = "full";
+              })
+              ++ modules;
+          };
+        }
+      ];
+    };
+
   # ── mkConfigs ──────────────────────────────────────────────────────────
   mkConfigs =
     args:
@@ -284,7 +415,6 @@ let
       userFor =
         entry:
         mkUser (cfg.identity // lib.optionalAttrs (entry.username != null) { inherit (entry) username; });
-      specialArgsFor = entry: { user = userFor entry; };
 
       # Feeds mkProfile's existing userData override point (already used by
       # the nmt harness's testUser): no feature-resolution logic duplicated
@@ -304,98 +434,34 @@ let
 
       mkHomeConfigFor =
         _name: entry:
-        assert pairOk;
-        hmLib.homeManagerConfiguration {
-          pkgs = pkgsFor entry.system;
-          extraSpecialArgs = specialArgsFor entry;
-          modules =
-            (mkProfile {
-              inherit (entry) tier;
-              inherit (entry) withGui;
-              inherit (entry) system;
-              userData = userDataFor entry;
-            })
-            ++ [
-              entry.extraConfig
-              { nixpkgs.config = pkgsConfig; }
-            ];
+        mkHomeConfig {
+          inherit (entry) system tier withGui;
+          user = userFor entry;
+          userData = userDataFor entry;
+          modules = [ entry.extraConfig ];
         };
 
+      # Darwin and NixOS are always full tier with a desktop here.
       mkDarwinConfigFor =
         _name: entry:
-        assert pairOk;
-        darwinLib.lib.darwinSystem {
+        mkDarwinConfig {
           inherit (entry) system;
-          specialArgs = specialArgsFor entry;
-          modules = [
-            ../modules/atelier-lib.nix
-            ../system/darwin.nix
-            ../system/darwin-browser.nix
-            entry.systemConfig
-            macAppUtilModules.darwin
-            nixHomebrewModule
-          ]
-          ++ systemModules "darwin"
-          ++ systemModulesFor entry
-          ++ [
-            hmDarwinModule
-            {
-              nixpkgs.pkgs = pkgsFor entry.system;
-              home-manager = {
-                useGlobalPkgs = true;
-                useUserPackages = false;
-                backupFileExtension = "bk";
-                extraSpecialArgs = specialArgsFor entry;
-                sharedModules = [ macAppUtilModules.homeManager ];
-                users.${(userFor entry).username}.imports =
-                  (mkProfile {
-                    inherit (entry) system;
-                    tier = "full";
-                    withGui = true;
-                    userData = userDataFor entry;
-                  })
-                  ++ [ entry.extraConfig ];
-              };
-            }
-          ];
+          user = userFor entry;
+          userData = userDataFor entry;
+          modules = [ entry.extraConfig ];
+          systemModules = systemModulesFor entry;
+          inherit (entry) systemConfig;
         };
 
       mkNixosConfigFor =
         _name: entry:
-        lib.nixosSystem {
+        mkNixosConfig {
           inherit (entry) system;
-          specialArgs = specialArgsFor entry;
-          modules = [
-            ../modules/atelier-lib.nix
-            ../system/nixos.nix
-            (import entry.hardwareModule)
-          ]
-          ++ systemModules "nixos"
-          ++ systemModulesFor entry
-          ++ [
-            nixosHmModule
-            {
-              # useGlobalPkgs means Home Manager uses NixOS's own pkgs, not a
-              # separately-instantiated one; so that pkgs needs the same
-              # config (allowUnfree) pkgsFor already applies for home/darwin,
-              # set here the NixOS way (nixpkgs.pkgs). Only an actual build
-              # catches a miss: eval-only checks never force this option.
-              nixpkgs.pkgs = pkgsFor entry.system;
-              home-manager = {
-                useGlobalPkgs = true;
-                useUserPackages = true;
-                extraSpecialArgs = specialArgsFor entry;
-                users.${(userFor entry).username}.imports =
-                  (mkProfile {
-                    inherit (entry) system;
-                    tier = "full";
-                    withGui = true;
-                    userData = userDataFor entry;
-                  })
-                  ++ [ entry.extraConfig ];
-              };
-            }
-          ];
+          user = userFor entry;
+          userData = userDataFor entry;
+          modules = [ entry.extraConfig ];
+          systemModules = systemModulesFor entry;
+          hardwareModule = import entry.hardwareModule;
         };
     in
     {
@@ -405,7 +471,13 @@ let
     };
 in
 {
-  inherit mkConfigs mkUser;
+  inherit
+    mkConfigs
+    mkUser
+    mkHomeConfig
+    mkDarwinConfig
+    mkNixosConfig
+    ;
 
   # Both re-exported alongside mkConfigs: flake.nix's own matrix generation
   # (tier x gui x arch for its dogfooded configs) and the nmt harness both
