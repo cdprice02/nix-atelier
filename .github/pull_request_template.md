@@ -4,10 +4,10 @@
 
 ## Checklist
 
-- [ ] `just check` passes (runs `nix flake check`, including the treefmt formatting check)
-- [ ] `just precommit` clean (trailing whitespace, secrets scan, treefmt)
+- [ ] `just check` passes (`nix flake check` plus `.#lint`, formatting included)
+- [ ] `just docs` run if an option description or package changed
 - [ ] This is a framework improvement, not a personal preference (see [CONTRIBUTING.md](../CONTRIBUTING.md))
-- [ ] Docs updated if the change affects bootstrap, profile selection, or module composition
+- [ ] Docs updated if the change affects setup, option behaviour, or module composition
 
 ## Related issues
 

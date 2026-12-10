@@ -1,10 +1,30 @@
 # Architecture
 
-How nix-atelier actually thinks: the compositor model, the extension points,
-and the checks that fail loudly rather than silently drifting. Written for a
-human contributor; `CLAUDE.md` and `.claude/skills/nix-atelier/SKILL.md`
-cover the same ground for an AI coding agent working in this repo, and stay
-more current on file-level detail since they're read on every task.
+How nix-atelier actually thinks: the quality bar, the compositor model, the
+extension points, and the checks that fail loudly rather than silently
+drifting. This is the single design document; the code and the generated
+references ([options](docs/options.md), [tools](docs/tools.md),
+[profiles](docs/profiles.md)) are the source of truth for everything else, so
+file layouts and option lists are not repeated here.
+
+## The quality bar
+
+Every change is reviewed against four rules:
+
+- **Deep modules.** A module hides a lot of behaviour behind a small
+  interface: a feature is one file and one `enable` switch however much it
+  wires. A shallow module, whose interface is as large as its body, is
+  merged or removed.
+- **One reason to change.** A module owns one job (`modules/core/` is one job
+  per file), and one fact has one owner: `modules/features/tmux.nix` is the
+  sole owner of `programs.tmux`.
+- **Options are the only interface between modules.** A module reads another
+  module's `config.atelier.*` values, never its internals or a shared
+  helper's state. Helpers reach modules through the module arguments.
+- **No dead options.** An option something reads and a consumer can
+  meaningfully set; one with no reader is deleted, not documented. Every
+  `atelier.*` option carries a description, since the options reference is
+  rendered from it.
 
 ## The shape of a config
 
@@ -29,9 +49,9 @@ systems. `atelier.tier` only sets the enable defaults: `minimal` turns none
 on, `full` every feature that is not opt-in. A Config's own
 `atelier.features.<name>.enable` wins over the tier.
 
-`atelier.gui.enable` swaps in `gui-linux.nix` or `gui-darwin.nix` based on `system`.
-darwin configs are always full tier and always GUI; there's no
-`minimal-darwin`, because a headless Mac isn't a real use case this
+A Config's `gui.enable` adds `gui-linux.nix` or `gui-darwin.nix` based on
+`system`, and defaults to on for darwin entries. This repo's own matrix has
+no `minimal-darwin`, because a headless Mac isn't a real use case this
 framework targets.
 
 ## The entry point: `flakeModules.default`
@@ -118,29 +138,25 @@ Manager module option does; see "The entry point" above.
 Two tiers, deliberately not one:
 
 - **Profile variables** known at build time (an AWS profile name, say) are
-  plain `home.sessionVariables`, set via `atelier.features.cloud.aws.profile`. Left unset
-  by default: a hardcoded default here risks a command silently hitting the
-  wrong AWS account.
+  plain `home.sessionVariables`. They are left unset by default: a hardcoded
+  default risks a command silently hitting the wrong AWS account.
 - **API keys and other real secrets** are never committed, not even
-  encrypted, unless you opt in. The default path is a manually-maintained
-  `~/.config/secrets/env` file (gitignored, sourced by every shell);
-  `secrets.env.example` at the repo root is the template. `atelier.features.secrets`
-  (set through a Config's `modules`) is an entirely optional upgrade to
-  sops-nix: point `atelier.features.secrets.file` at your own encrypted `secrets.yaml`
-  and declare the secrets you want decrypted in `atelier.features.secrets.secrets`, each
-  `file` (the default) or `export`; the option's description defines both.
-  `atelier.features.secrets.file`'s presence is the on/off switch for the whole
-  mechanism, no separate boolean, and it's deliberately a per-machine
-  setting rather than one shared file, since the same secret name can carry
-  a genuinely different value on a work machine than on a personal one.
-  `atelier.features.secrets.userSystemd = false` is for Linux hosts with no user systemd
-  manager: activation runs sops-nix's install script directly. See
-  `modules/features/secrets.nix`.
+  encrypted, unless you opt in. The default path is a hand-maintained
+  `~/.config/secrets/env` (gitignored, sourced by every shell; template at
+  `secrets.env.example`). `atelier.features.secrets` is an optional upgrade
+  to sops-nix, and its `file` option is the on/off switch for the whole
+  mechanism, with no separate boolean. It is per machine rather than one
+  shared file, since the same secret name can carry a different value on a
+  work machine than on a personal one. Each secret is `file` (the default,
+  not exported) or `export`; the option descriptions in
+  [docs/options.md](docs/options.md) define both, and
+  [docs/setup/secrets.md](docs/setup/secrets.md) walks through it.
 
 ## Decisions worth knowing
 
-A few choices that are easy to trip over if you assume otherwise, since none
-of them are written down anywhere outside code comments today:
+A few choices that are easy to trip over if you assume otherwise. Choices
+that were hard to reverse and had real alternatives have an
+[ADR](docs/adr/) instead.
 
 - **`caret` is always the shell prompt, with no opt-out.** It isn't a
   feature you can exclude; it's part of the always-on base, the same tier
@@ -151,12 +167,10 @@ of them are written down anywhere outside code comments today:
   `SECURITY.md`'s scope section for what that means and how to see or
   change exactly what runs.
 - **`modules/features/tmux.nix` is the sole permitted owner of
-  `programs.tmux`.** Nothing else in this codebase is allowed to touch tmux
-  configuration, specifically because two features once disagreed on
-  `historyLimit` and it was a real, hard-to-spot bug.
-- **macOS is always `full` tier, no `minimal-darwin`.** A headless Mac
-  isn't a configuration this framework targets; see "The shape of a
-  config" above.
+  `programs.tmux`.** Two modules setting one option can disagree silently
+  (`historyLimit` is the example), so one module owns it.
+- **No `minimal-darwin`.** A headless Mac isn't a configuration this
+  framework targets; see "The shape of a config" above.
 
 ## Where to go next
 
@@ -165,5 +179,6 @@ of them are written down anywhere outside code comments today:
 - [docs/profiles.md](docs/profiles.md): the generated reference for every
   tier/GUI/architecture combination this repo builds of itself
 - [docs/setup/](docs/setup/README.md): first-time setup, per platform
-- `CLAUDE.md` / `.claude/skills/nix-atelier/SKILL.md`; the same material
-  this document covers, kept current for an AI agent working in this repo
+- [docs/adr/](docs/adr/): decisions that were hard to reverse, with the
+  alternatives considered
+- [CLAUDE.md](CLAUDE.md): what differs for an AI agent working in this repo

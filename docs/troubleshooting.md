@@ -38,8 +38,8 @@ just check       # confirm all profiles still build
 just switch
 ```
 
-`just update` deliberately accepts no input name: see the pairing invariant in
-`CLAUDE.md`. If you must update by hand, move the whole group together
+`just update` deliberately accepts no input name: see "Drift guards" in
+[ARCHITECTURE.md](../ARCHITECTURE.md). If you must update by hand, move the whole group together
 (each nix-darwin / home-manager is coupled to its nixpkgs release; nix-darwin
 hard-fails eval on a mismatch, and `checkReleasePair` guards the home-manager
 side):
