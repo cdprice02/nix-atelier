@@ -1,8 +1,8 @@
 {
-  config,
   lib,
   user,
   atelierLib,
+  hmConfig,
   ...
 }:
 let
@@ -13,7 +13,7 @@ in
   # here fails with this message instead of a missing-option error from them.
   assertions = [
     {
-      assertion = config.home-manager.users.${user.username}.atelier.gui.enable;
+      assertion = hmConfig.atelier.gui.enable;
       message = "A darwin Config needs atelier.gui.enable = true: a headless Mac is not supported.";
     }
   ];
