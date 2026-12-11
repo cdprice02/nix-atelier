@@ -23,7 +23,7 @@ Font is `FiraCode Nerd Font Mono`, not plain `Fira Code`: nixpkgs's `fira-code`
 package ships only a variable-weight font, and `resvg` doesn't resolve
 `font-weight` against a variable font's weight axis, so every weight rendered
 identically until switching to the Nerd Font build, which ships real static
-weight files. Matches `modules/lib/gui-base.nix`'s actual Alacritty
+weight files. Matches `modules/gui.nix`'s actual Alacritty
 `font.normal.family` regardless.
 
 Colors are this repo's own real `rose_pine` values, not just the upstream

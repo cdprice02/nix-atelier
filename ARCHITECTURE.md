@@ -5,10 +5,32 @@ extension points, and the checks that fail loudly rather than silently
 drifting. This is the single design document; the code and the generated
 references ([options](docs/options.md), [tools](docs/tools.md),
 [configs](docs/configs.md)) are the source of truth for everything else, so
-file layouts and option lists are not repeated here.
+option lists are not repeated here.
 
 Terms such as Config, Host, Feature, Tier and System half are defined in
 [GLOSSARY.md](GLOSSARY.md).
+
+## Where things live
+
+- `lib/`: flake plumbing only: the schema (`flake-module.nix`), config
+  assembly (`builders.nix`), feature declarations (`features.nix`), the
+  nixpkgs/Home Manager/nix-darwin pairing (`systems.nix`) and the wiring
+  (`framework.nix`)
+- `parts/`: flake-parts modules for this repo's own outputs: dogfooding
+  configs, checks, the docs drift check, the formatter and the demo; the docs
+  generators sit in `parts/docs/`
+- `modules/`: Home Manager modules. Top level: the always-on modules and the
+  GUI modules; `core/`: one job per file; `features/`: one feature per file;
+  `lib/`: every helper a module uses, reached through the `atelierLib`
+  module argument
+- `system/`: the System halves a feature or the GUI contributes to nix-darwin
+  and NixOS, plus the one owner of the Home Manager user lookup
+- `pkgs/`: packages nixpkgs lacks
+- `tests/`: one file per area; `tests/nmt/` holds the rendered-output checks
+  ([CONTRIBUTING](CONTRIBUTING.md#adding-a-check))
+- `templates/`: what `nix flake init -t` scaffolds for a consumer
+
+File names under `lib/`, `modules/`, `parts/` and `tests/` are kebab-case.
 
 ## The quality bar
 
@@ -36,9 +58,13 @@ A config is a plain list of Home Manager modules, assembled in
 
 Every config starts from the same always-on base, regardless of `tier`:
 
+- `atelier.nix` and `atelier-lib.nix`: the tier and GUI selectors every
+  feature reads, and the `atelierLib` helper argument
 - `core/*.nix`: shell init, SSH config and keys, git identity, the baseline
   package list, home identity, editor defaults, the end-of-activation failure
   report
+- `doctor.nix`: the runtime health check, assembled from the checks other
+  modules contribute
 - `env.nix`: PATH and writable-prefix policy for Nix-managed runtimes
 - `native-installers.nix`: the native-installer mechanism
 - `dotfiles.nix`: `atelier.dotfiles`: config trees linked into HOME, the
@@ -126,7 +152,7 @@ only half the pair).
 **Generated docs drift.** `docs/options.md`, `docs/configs.md` and
 `docs/tools.md` are generated; the `docs-drift` check fails when a committed
 copy is stale. A tool installed by a Config but reachable from no feature or
-the always-on base fails generation, as does a `lib/tool-why.nix` key naming a
+the always-on base fails generation, as does a `parts/docs/tool-why.nix` key naming a
 package none of them installs.
 
 **Unknown feature names.** `atelier.features.<name>` is an option set derived

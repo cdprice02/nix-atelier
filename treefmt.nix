@@ -72,7 +72,7 @@ _: {
     # mdformat's opinion.
     settings.number = true;
     # docs/configs.md, docs/options.md and docs/tools.md are generated
-    # (lib/docs-configs.nix, lib/docs-reference.nix), not hand-written; their canonical formatting is whatever that
+    # (parts/docs/configs.nix, parts/docs/reference.nix), not hand-written; their canonical formatting is whatever that
     # generator emits, checked byte-for-byte against the committed file by
     # the docs-drift check (parts/docs.nix). mdformat-gfm pads GFM table
     # columns; the generators' own templates render tight ones. Letting

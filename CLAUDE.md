@@ -19,7 +19,7 @@ flake, never in this repo.
   `just --list` for the rest of the interface.
 - `just docs` regenerates `docs/options.md`, `docs/tools.md` and
   `docs/configs.md`. Edit the option description, package metadata or
-  `lib/docs-configs.nix`, then regenerate; the `docs-drift` check fails on a
+  `parts/docs/configs.nix`, then regenerate; the `docs-drift` check fails on a
   hand edit.
 - A new check goes in the matching `tests/<area>.nix`; recipe in
   [CONTRIBUTING.md](CONTRIBUTING.md#adding-a-check).

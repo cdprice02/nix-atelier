@@ -12,7 +12,7 @@
   ...
 }:
 let
-  mkDoctor = pkgs.callPackage ../lib/mkDoctor.nix { };
+  mkDoctor = pkgs.callPackage ./lib/mk-doctor.nix { };
 in
 {
   options.atelier.doctor = {
