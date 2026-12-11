@@ -6,7 +6,7 @@
 # scope.
 { pkgs, self, ... }:
 {
-  hm-lookup = pkgs.runCommand "check-hm-lookup" { nativeBuildInputs = [ pkgs.gnugrep ]; } ''
+  hm-lookup = pkgs.runCommand "hm-lookup" { nativeBuildInputs = [ pkgs.gnugrep ]; } ''
     cd ${self}
     hits=$(grep -rlF 'home-manager.users' --include='*.nix' flake.nix lib modules system parts \
       | grep -vxF system/home-manager.nix || true)

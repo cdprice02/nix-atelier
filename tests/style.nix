@@ -39,7 +39,7 @@ let
   '';
 in
 {
-  style = pkgs.runCommand "check-style" { nativeBuildInputs = tools; } ''
+  style = pkgs.runCommand "style" { nativeBuildInputs = tools; } ''
     ${scanFn}
     cd ${self}
     if ! scan > $TMPDIR/out.txt; then
@@ -50,7 +50,7 @@ in
     touch $out
   '';
 
-  style-scanner = pkgs.runCommand "check-style-scanner" { nativeBuildInputs = tools; } ''
+  style-scanner = pkgs.runCommand "style-scanner" { nativeBuildInputs = tools; } ''
     ${scanFn}
     cd $TMPDIR
     ${rejects "prose dash" "a.md" "one thing -- another"}

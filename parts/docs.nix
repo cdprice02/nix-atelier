@@ -90,7 +90,7 @@ in
         docs-tools-md = files."tools.md";
       };
 
-      checks.docs-drift = pkgs.runCommand "check-docs-drift" { } ''
+      checks.docs-drift = pkgs.runCommand "docs-drift" { } ''
         ${lib.concatStrings (
           lib.mapAttrsToList (name: file: ''
             if ! diff -u ${../docs + "/${name}"} ${file}; then

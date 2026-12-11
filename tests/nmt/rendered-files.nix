@@ -1,4 +1,4 @@
-# Dotfile content assertions: a config can build cleanly and
+# Rendered-file assertions: a config can build cleanly and
 # still render the wrong thing. Two precedents motivate this file: the
 # cached-compinit logic (tests/nmt/shell-init.nix) once shipped silently
 # inert, and a shallow merge once produced a darwin generation with *no git
@@ -30,7 +30,7 @@
     '';
     nmt.script = ''
       assertFileContains home-files/.config/git/config '[user]'
-      assertFileContains home-files/.config/git/config 'name = "Your Name"'
+      assertFileContains home-files/.config/git/config 'name = "Test User"'
       assertFileContains home-files/.config/git/config 'defaultBranch = "main"'
       assertFileContains home-files/.config/git/config 'gitalias.txt'
       assertFileContains home-files/.config/git/config 'delta'

@@ -66,6 +66,22 @@ explicitly; a check name defined twice fails evaluation. A new feature needs
 no check of its own: `tests/feature-contract.nix` covers every declaration.
 
 1. Pick the area file (or add a new one and list it in `tests/default.nix`).
+   The areas, by what each file covers:
+
+   - Flake module: `schema.nix` (schema, dispatch, identity, option
+     descriptions), `template.nix` and `template-eval-script.nix` (the
+     scaffolded flake and its eval script)
+   - Features: `feature-contract.nix` (every declaration), `bitwarden.nix`,
+     `secrets.nix`, `tmux-sessionizer.nix`, `dotfiles.nix`, `env.nix`,
+     `git-identity.nix`
+   - GUI and darwin: `gui.nix`, `darwin-apps.nix`
+   - Activation: `native-installers.nix`, `doctor.nix`
+   - Docs and repo hygiene: `docs-tools.nix`, `hm-lookup.nix`, `style.nix`
+   - Rendered output: `nmt/`, whose `default.nix` is the one place instances
+     are registered; `identity.nix` is the identity every check builds with
+
+   An attribute name is its derivation name; `tests/default.nix` rejects a
+   check that disagrees.
 
 2. Add an entry built with `mkEvalCheck`, one named boolean per fact:
 

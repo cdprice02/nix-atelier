@@ -4,7 +4,7 @@
 # awsConfigSkeleton; cloud is part of the full tier, so both are already
 # present with no extra fixture needed). The generic atelier.nativeInstallers
 # mechanism (native-installers.nix) is user-declared and empty by default, so
-# it gets its own fixture and nmt instance in declared-options.nix instead of
+# it gets its own fixture and nmt instance in declared/native-installers.nix instead of
 # living here.
 #
 # These are the only unsandboxed shell code in the repo that runs during a
@@ -20,16 +20,16 @@ in
     nmt.description = ''
       core/ssh.nix's sshKey hook: guarded on the key not already existing,
       ed25519, commented with the user's email, and named after
-      user.sshKey (derived from the email prefix, "you" for the harness's
-      placeholder "you@example.com").
+      user.sshKey (derived from the email prefix, "test" for the harness's
+      placeholder "test@example.com").
     '';
     nmt.script = ''
-      assertFileContains activate 'if [ ! -f "$HOME/.ssh/you" ]; then'
-      assertFileContains activate 'ssh-keygen -t ed25519 -C "you@example.com"'
+      assertFileContains activate 'if [ ! -f "$HOME/.ssh/test" ]; then'
+      assertFileContains activate 'ssh-keygen -t ed25519 -C "test@example.com"'
       # Leading space, not a bare "-f...": grep would otherwise parse a
       # pattern starting with "-f" as its own "read patterns from file" flag.
-      assertFileContains activate ' -f "$HOME/.ssh/you" -N ""'
-      assertFileContains activate 'SSH key generated: ~/.ssh/you'
+      assertFileContains activate ' -f "$HOME/.ssh/test" -N ""'
+      assertFileContains activate 'SSH key generated: ~/.ssh/test'
     '';
   };
 
@@ -41,7 +41,7 @@ in
     '';
     nmt.script = ''
       assertFileRegex activate '^ *if .*ssh-keygen -t ed25519'
-      assertFileContains activate '  - ssh-keygen for ~/.ssh/you: create the key yourself'
+      assertFileContains activate '  - ssh-keygen for ~/.ssh/test: create the key yourself'
     '';
   };
 
@@ -122,11 +122,11 @@ in
       script regardless of which one a real switch takes at runtime, so
       both are checkable here without actually running as root. Exercised
       via claude.nix's native installer entry, the same mkNativeInstaller call
-      atelier.nativeInstallers (declared-options.nix) also goes through.
+      atelier.nativeInstallers (declared/native-installers.nix) also goes through.
     '';
     nmt.script = ''
       assertFileContains activate 'if [ "$(id -u)" -eq 0 ]; then'
-      assertFileContains activate '/usr/bin/sudo -u yourusername env HOME="$HOME" "$@"'
+      assertFileContains activate '/usr/bin/sudo -u testuser env HOME="$HOME" "$@"'
       assertFileContains activate '_atelier_as_user \'
       assertFileContains activate '  - claude native installer: switch again to retry'
       assertFileNotRegex activate 'just switch'
@@ -170,9 +170,9 @@ in
         || fail "root branch without a home must use sudo -H"
 
       # Every `sudo -u` in the rendered script is the helper's own line.
-      stray=$(grep -F 'sudo -u' "$TESTED/activate" | grep -vF '/usr/bin/sudo -u yourusername env HOME="$HOME"' || true)
+      stray=$(grep -F 'sudo -u' "$TESTED/activate" | grep -vF '/usr/bin/sudo -u testuser env HOME="$HOME"' || true)
       [ -z "$stray" ] || fail "sudo -u outside the helper: $stray"
-      assertFileRegex activate '/usr/bin/sudo -u yourusername env HOME="\$HOME" PATH="[^"]*" "\$@"'
+      assertFileRegex activate '/usr/bin/sudo -u testuser env HOME="\$HOME" PATH="[^"]*" "\$@"'
       if grep -E 'sudo -u .* env .* env ' "$TESTED/activate"; then
         fail "the root branch must render a single env"
       fi
@@ -209,7 +209,7 @@ in
       assertFileRegex activate 'if \[ ! -d "\$HOME/.rustup/toolchains/\$_tc-[a-z0-9_]*-[a-z0-9_-]*" \]; then'
       assertFileContains activate 'toolchain install "$_tc" --profile minimal'
       assertFileContains activate ' --component clippy,rustfmt,rust-src,rust-analyzer'
-      assertFileContains activate '/usr/bin/sudo -u yourusername env HOME="$HOME"'
+      assertFileContains activate '/usr/bin/sudo -u testuser env HOME="$HOME"'
       assertFileContains activate '  - rustup toolchain install $_tc: switch again to retry'
       assertFileContains activate '_rustup default "stable" >/dev/null'
       assertFileNotRegex activate 'rustup[^ ]* update'
@@ -227,7 +227,7 @@ in
       assertFileContains activate '_fnm_default="$_fnm_aliases/default"'
       assertFileContains activate '""|/nix/store/*)'
       assertFileRegex activate 'ln -sfn @nodejs-[0-9.]*@ "\$_fnm_default"'
-      assertFileContains activate '/usr/bin/sudo -u yourusername env HOME="$HOME"'
+      assertFileContains activate '/usr/bin/sudo -u testuser env HOME="$HOME"'
       assertFileContains activate '  - fnm default alias: switch again to retry'
     '';
   };

@@ -2,7 +2,7 @@
 # instance is gui = false, so this runs for free against the existing
 # baseline fixture. The positive half (alacritty present on a GUI build) is
 # in gui.nix, which needs its own gui = true nmt instance (see
-# tests/nmt-instances.nix).
+# tests/nmt/default.nix).
 {
   headless-has-no-alacritty = {
     nmt.description = ''

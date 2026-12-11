@@ -8,7 +8,7 @@
   pkgsFor,
   mkFixture,
   installedPackageNames,
-  userBase,
+  testIdentity,
 }:
 let
   # ── Test harness (nmt) ───────────────────────────────────────────────────
@@ -197,7 +197,7 @@ let
     let
       config =
         (mkFixture {
-          identity = userBase;
+          identity = testIdentity;
           configs.home.nmt = {
             inherit system;
             gui.enable = gui;

@@ -6,12 +6,7 @@ ctx:
 let
   inherit (ctx.pkgs) lib;
   mkEvalCheck = import ./mk-eval-check.nix { inherit (ctx) pkgs; };
-  testIdentity = {
-    username = "testuser";
-    name = "Test User";
-    email = "test@example.com";
-    github.user = "testuser";
-  };
+  testIdentity = import ./identity.nix;
   fixtures = import ./fixtures.nix {
     inherit lib;
     inherit (ctx) inputs self;
@@ -28,8 +23,6 @@ let
   # for its own system.
   lintFiles = [
     ./schema.nix
-    ./flake-module.nix
-    ./options.nix
     ./feature-contract.nix
     ./gui.nix
     ./darwin-apps.nix
@@ -46,7 +39,7 @@ let
     ./secrets.nix
     ./native-installers.nix
     ./doctor.nix
-    ./nmt-instances.nix
+    ./nmt
     ./template-eval-script.nix
     ./tmux-sessionizer.nix
   ];
@@ -55,7 +48,11 @@ let
     lib.foldl' (
       acc: file:
       let
-        checks = import file args;
+        checks = lib.mapAttrs (
+          name: drv:
+          assert drv.name == name || throw "${toString file}: check ${name} is named ${drv.name}";
+          drv
+        ) (import file args);
         clash = lib.intersectAttrs acc checks;
       in
       assert

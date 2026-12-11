@@ -57,7 +57,7 @@ in
 
   tmux-sessionizer =
     assert sessionizer != null;
-    pkgs.runCommand "check-tmux-sessionizer" { nativeBuildInputs = [ pkgs.tmux ]; } ''
+    pkgs.runCommand "tmux-sessionizer" { nativeBuildInputs = [ pkgs.tmux ]; } ''
       export HOME=$PWD/home TMUX_TMPDIR=$PWD
       mkdir -p "$HOME" plain/alpha plain/beta repo/.git
       export TMUX_SESSIONIZER_DIRS="$PWD/plain:$PWD/repo"

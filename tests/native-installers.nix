@@ -57,7 +57,7 @@ let
 in
 {
   native-installer-sha256 =
-    pkgs.runCommand "check-native-installer-sha256" { nativeBuildInputs = [ pkgs.bash ]; }
+    pkgs.runCommand "native-installer-sha256" { nativeBuildInputs = [ pkgs.bash ]; }
       ''
         export HOME=$PWD/home
         mkdir -p "$HOME/.local/bin"

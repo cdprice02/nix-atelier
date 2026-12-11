@@ -100,7 +100,7 @@
     nmt.description = ''
       Under this instance's default fixture only claude is a native
       installer and it declares no aliases, so the framework adds no vendor
-      alias to the shell. See declared-options.nix's
+      alias to the shell. See declared/native-installers.nix's
       installer-aliases-only-when-declared for the positive case.
     '';
     nmt.script = ''

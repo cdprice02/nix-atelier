@@ -1,6 +1,6 @@
 # A dotfile whose source is a local path links that path instead of the
 # store, and a Config can add an entry of its own. Runs in an nmt instance
-# layering fixtures/dotfiles.nix over the default fixture.
+# layering fixtures/dotfiles-local.nix over the default fixture.
 {
   dotfile-with-local-source-links-that-path = {
     nmt.description = ''

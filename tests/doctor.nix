@@ -107,7 +107,7 @@ let
   plain = doctorFor { };
 in
 {
-  atelier-doctor = pkgs.runCommand "check-atelier-doctor" { } ''
+  atelier-doctor = pkgs.runCommand "atelier-doctor" { } ''
     export HOME=$TMPDIR
     # Paths are baked into the script, so each doctor is built against a
     # placeholder and run as a copy pointed at this build's own temp dir;

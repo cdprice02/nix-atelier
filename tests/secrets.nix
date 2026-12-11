@@ -159,7 +159,7 @@ in
     unset-for-raw-sops-secret = rawSopsHome.atelier.doctor.online.github.tokenFile == null;
   };
 
-  sops-install-secrets = mkEvalCheck "sops-install-secrets-eval" {
+  sops-install-secrets = mkEvalCheck "sops-install-secrets" {
     package-derivation-evaluates = builtins.isString installSecrets.drvPath;
   };
 }
