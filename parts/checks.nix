@@ -19,6 +19,7 @@ let
     installedPackageNames
     nixosHardwareStub
     preCommitFor
+    formatterFor
     ;
   inherit (builders) mkFeature;
 
@@ -55,7 +56,9 @@ in
           declarations
           tiers
           nixosHardwareStub
+          preCommitFor
           ;
+        formatter = formatterFor system;
       };
     in
     {

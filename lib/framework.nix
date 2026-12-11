@@ -58,6 +58,10 @@ let
     system: treefmt-nix.lib.evalModule nixpkgs.legacyPackages.${system} ../treefmt.nix
   );
 
+  # The one Nix formatter: `nix fmt`, the dev shell and the hook all run this
+  # wrapper, so they cannot format differently.
+  formatterFor = system: treefmtEval.${system}.config.build.wrapper;
+
   # One hook set, two consumers: the devShell installs it as a git hook and
   # `checks.pre-commit` runs it in CI. gitleaks scans the staged diff, which a
   # sandboxed check has no git repo to read, so only the hook enables it;
@@ -69,7 +73,7 @@ let
       hooks = {
         treefmt = {
           enable = true;
-          package = treefmtEval.${system}.config.build.wrapper;
+          package = formatterFor system;
         };
         trim-trailing-whitespace.enable = true;
         end-of-file-fixer.enable = true;
@@ -101,6 +105,7 @@ in
     builders
     userBase
     treefmtEval
+    formatterFor
     preCommitFor
     installedPackages
     installedPackageNames
