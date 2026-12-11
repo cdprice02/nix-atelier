@@ -21,7 +21,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/setup-nix
       # `just update` (nix flake update, no args): atomically re-resolves
       # every input together, the same command a human would run. Never a
@@ -33,32 +33,29 @@ jobs:
       # triggered by the GITHUB_TOKEN will not create a new workflow run"), so
       # a PR opened with it gets *zero* checks: no CI, and in particular no
       # flake-check, which is the one thing that would catch a broken input
-      # resolution. That silently made this workflow's whole "full CI gates
-      # this before merge" premise false.
-      #
-      # Falls back to GITHUB_TOKEN when the secret is absent, so the workflow
-      # still functions in a fork that hasn't set one up; it just produces a
-      # PR without checks, which the body below states outright rather than
-      # claiming coverage it doesn't have.
-      - uses: peter-evans/create-pull-request@v8.1.3
+      # resolution. Failing here is the point: a PR that looks reviewable but
+      # was tested by nothing is worse than no PR.
+      - name: Require AUTOMATION_PR_TOKEN
+        env:
+          TOKEN: ${{ secrets.AUTOMATION_PR_TOKEN }}
+        run: |
+          if [ -z "$TOKEN" ]; then
+            echo "::error::AUTOMATION_PR_TOKEN is not set; a lock PR opened with GITHUB_TOKEN would get no checks"
+            exit 1
+          fi
+      - uses: peter-evans/create-pull-request@3ffccacd46053766916f087ce41d627c0b8cf2d1 # v8.1.3
         with:
-          token: ${{ secrets.FLAKE_UPDATE_TOKEN || secrets.GITHUB_TOKEN }}
+          token: ${{ secrets.AUTOMATION_PR_TOKEN }}
           commit-message: "chore: update flake.lock"
           title: "chore: update flake.lock"
           body: |
             Automated weekly `nix flake update`, re-resolving all inputs together.
 
-            If CI checks appear on this PR, they are main's full gate: every
-            build-* job plus `flake-check`'s release-pairing assert (a failure
-            there means a real pairing mismatch, see `checkReleasePair` in
-            `lib/systems.nix`). A `closure-diff` comment lists the package versions
-            and closure size this relock changes.
-
-            **If no checks appear at all**, this repo has no `FLAKE_UPDATE_TOKEN`
-            secret and the PR was opened with the default `GITHUB_TOKEN`, which
-            cannot trigger workflows. Do not merge on the assumption it was
-            tested; push any commit to this branch, or close and reopen the PR,
-            to make CI run first.
+            CI checks on this PR are main's full gate: every build-* job plus
+            `flake-check`'s release-pairing assert (a failure there means a real
+            pairing mismatch, see `checkReleasePair` in `lib/systems.nix`). A
+            `closure-diff` comment lists the package versions and closure size
+            this relock changes.
           branch: update-flake-lock
           delete-branch: true
           add-paths: flake.lock

@@ -24,6 +24,7 @@ let
   lintFiles = [
     ./schema.nix
     ./gui.nix
+    ./actions.nix
     ./hygiene.nix
     ./formatter.nix
     ./style.nix

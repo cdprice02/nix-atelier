@@ -6,8 +6,10 @@
 # update-flake-lock.yml workflow instead (calls `just update`, same as a
 # human would run, which re-resolves every input together in one pass).
 #
-# Actions are pinned to full release versions (not major-tag floats), so a
-# routine patch bump is a real, mergeable diff Dependabot can propose.
+# Actions are pinned by full commit SHA with the release in a trailing
+# `# vX.Y.Z` comment (enforced by tests/actions.nix). Dependabot keeps both in
+# step: it rewrites the SHA and the version comment together, so a routine
+# bump is a real, mergeable diff.
 # Grouped into one PR a month rather than one per action per week, since a
 # stream of individual patch-bump PRs is more noise than signal here.
 version: 2
