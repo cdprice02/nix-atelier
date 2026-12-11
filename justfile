@@ -77,7 +77,7 @@ docs:
     set -euo pipefail
     system="$(nix config show system)"
     for name in configs options tools; do
-        cp "$(nix build .#packages."$system".docs-"$name"-md --no-link --print-out-paths)" docs/"$name".md
+        cp "$(nix build .#legacyPackages."$system".docs-"$name"-md --no-link --print-out-paths)" docs/"$name".md
         chmod +w docs/"$name".md
     done
     echo "docs/configs.md, options.md and tools.md regenerated."

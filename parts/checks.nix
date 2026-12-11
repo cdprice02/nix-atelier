@@ -42,7 +42,7 @@ let
 in
 {
   perSystem =
-    { system, ... }:
+    { system, config, ... }:
     let
       pkgs = pkgsFor system;
       tests = import ../tests {
@@ -66,6 +66,14 @@ in
 
       # Everything whose result is the same on every system, built once by the
       # lint job (`nix build .#lint`) instead of by each system's flake check.
-      packages.lint = pkgs.linkFarm "lint" (tests.lint // { pre-commit = preCommitFor system false; });
+      # It sits in `legacyPackages` because flake check evaluates every
+      # `packages` entry on every system, which would repeat all of it per job.
+      legacyPackages.lint = pkgs.linkFarm "lint" (
+        tests.lint
+        // {
+          pre-commit = preCommitFor system false;
+          inherit (config.legacyPackages) docs-drift;
+        }
+      );
     };
 }

@@ -15,7 +15,7 @@ flake, never in this repo.
 ## Before saying done
 
 - `just check` passes: it is `nix flake check` for this system plus the
-  system-independent `.#lint` package (formatting, style, eval checks). Run
+  system-independent `.#lint` package (formatting, style, docs drift, eval checks). Run
   `just --list` for the rest of the interface.
 - `just docs` regenerates `docs/options.md`, `docs/tools.md` and
   `docs/configs.md`. Edit the option description, package metadata or
