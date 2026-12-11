@@ -47,7 +47,7 @@ jobs:
       nixos-x86_64:  ${{ steps.list.outputs.nixos-x86_64 }}
       nixos-aarch64: ${{ steps.list.outputs.nixos-aarch64 }}
     steps:
-      - uses: actions/checkout@v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/setup-nix
         with:
           cache-key: get-configs
@@ -70,7 +70,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/setup-nix
         with:
           cache-key: lint
@@ -94,7 +94,7 @@ jobs:
           - system: aarch64-darwin
             os: macos-15
     steps:
-      - uses: actions/checkout@v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/setup-nix
         with:
           cache-key: flake-check-${{ matrix.system }}
@@ -108,7 +108,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/setup-nix
         with:
           cache-key: eval-all
@@ -124,7 +124,7 @@ jobs:
       matrix:
         config: ${{ fromJSON(needs.get-configs.outputs.linux-x86_64) }}
     steps:
-      - uses: actions/checkout@v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/setup-nix
         with:
           cache-key: build-linux-x86_64
@@ -143,10 +143,10 @@ jobs:
       contents: read
       pull-requests: write
     steps:
-      - uses: actions/checkout@v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           path: head
-      - uses: actions/checkout@v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event.pull_request.base.sha }}
           path: base
@@ -186,7 +186,7 @@ jobs:
       matrix:
         config: ${{ fromJSON(needs.get-configs.outputs.linux-aarch64) }}
     steps:
-      - uses: actions/checkout@v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/setup-nix
         with:
           cache-key: build-linux-aarch64
@@ -205,7 +205,7 @@ jobs:
       matrix:
         config: ${{ fromJSON(needs.get-configs.outputs.nixos-x86_64) }}
     steps:
-      - uses: actions/checkout@v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/setup-nix
         with:
           cache-key: build-nixos-x86_64
@@ -222,7 +222,7 @@ jobs:
       matrix:
         config: ${{ fromJSON(needs.get-configs.outputs.nixos-aarch64) }}
     steps:
-      - uses: actions/checkout@v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/setup-nix
         with:
           cache-key: build-nixos-aarch64
@@ -239,7 +239,7 @@ jobs:
       matrix:
         include: ${{ fromJSON(needs.get-configs.outputs.darwin) }}
     steps:
-      - uses: actions/checkout@v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/setup-nix
         with:
           cache-key: build-darwin
@@ -262,7 +262,7 @@ jobs:
           - { runner: ubuntu-latest, page: linux.md, config: full, cache: first-switch-linux }
           - { runner: macos-15, page: macos.md, config: laptop, cache: first-switch-darwin }
     steps:
-      - uses: actions/checkout@v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/setup-nix
         with:
           cache-key: ${{ matrix.cache }}

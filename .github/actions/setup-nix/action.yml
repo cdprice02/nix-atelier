@@ -33,11 +33,11 @@ runs:
   using: composite
   steps:
     - if: inputs.install-nix == 'true'
-      uses: cachix/install-nix-action@v32.1.0
+      uses: cachix/install-nix-action@382a9ed9481c7c1f94f68b72ef105b3417c73877 # v32.1.0
       with:
         extra_nix_config: ${{ inputs.extra-nix-config }}
     - if: inputs.cache-key != ''
-      uses: nix-community/cache-nix-action@v7.0.2
+      uses: nix-community/cache-nix-action@7df957e333c1e5da7721f60227dbba6d06080569 # v7.0.2
       with:
         primary-key: nix-${{ inputs.cache-key }}-${{ hashFiles(format('{0}flake.lock', inputs.root), format('{0}**/*.nix', inputs.root)) }}
         restore-prefixes-first-match: nix-${{ inputs.cache-key }}-

@@ -1,0 +1,96 @@
+name: Release
+
+# The tag is the only input: pushing `vX.Y.Z` creates the GitHub Release with
+# generated notes and opens a PR adding its one CHANGELOG line (CONTRIBUTING.md,
+# "Releases and versioning"). Nothing here pushes to main; the CHANGELOG line
+# lands through review like any other change.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      TAG: ${{ github.ref_name }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+      # The tag message's subject is the release's optional name. The
+      # checkout above is of main, so the annotated tag object is fetched
+      # explicitly: a lightweight or peeled ref would carry no message.
+      - id: meta
+        run: |
+          git fetch --force origin "refs/tags/${TAG}:refs/tags/${TAG}"
+          name=$(git for-each-ref "refs/tags/${TAG}" --format='%(contents:subject)')
+          # Tag messages read "vX.Y.Z: name" or just "vX.Y.Z"; only the name
+          # survives, so the title never repeats the version.
+          name=${name#"${TAG}: "}
+          [ "$name" = "$TAG" ] && name=""
+          dd="--"
+          # Release titles never carry a spaced double hyphen.
+          case "$name" in
+            *" $dd "*) echo "tag name must not contain a spaced double hyphen: $name" >&2; exit 1 ;;
+          esac
+          if [ -n "$name" ]; then title="${TAG}: ${name}"; else title="$TAG"; fi
+          {
+            echo "name=$name"
+            echo "title=$title"
+            echo "date=$(date -u +%Y-%m-%d)"
+          } >> "$GITHUB_OUTPUT"
+      # Re-pushing a tag must not fail the run or duplicate the Release.
+      - env:
+          TITLE: ${{ steps.meta.outputs.title }}
+        run: |
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "release $TAG already exists"
+          else
+            gh release create "$TAG" --verify-tag --generate-notes --title "$TITLE"
+          fi
+      - env:
+          NAME: ${{ steps.meta.outputs.name }}
+          DATE: ${{ steps.meta.outputs.date }}
+        run: |
+          url="https://github.com/${GITHUB_REPOSITORY}/releases/tag/${TAG}"
+          if grep -qF "($url)" CHANGELOG.md; then
+            echo "CHANGELOG already links $TAG"
+            exit 0
+          fi
+          line="- [${TAG}](${url}) (${DATE})"
+          if [ -n "$NAME" ]; then line="${line}, ${NAME}."; else line="${line}."; fi
+          # New entries go first, directly under the "## Releases" heading.
+          awk -v line="$line" '
+            { print }
+            /^## Releases$/ && !done { getline; print; print line; done = 1 }
+          ' CHANGELOG.md > CHANGELOG.md.new
+          mv CHANGELOG.md.new CHANGELOG.md
+      # A PAT, for the reason update-flake-lock.yml gives: a PR opened with
+      # GITHUB_TOKEN triggers no checks, so it could never satisfy them.
+      - name: Require AUTOMATION_PR_TOKEN
+        env:
+          TOKEN: ${{ secrets.AUTOMATION_PR_TOKEN }}
+        run: |
+          if [ -z "$TOKEN" ]; then
+            echo "::error::AUTOMATION_PR_TOKEN is not set; the release exists but its CHANGELOG PR cannot get checks"
+            exit 1
+          fi
+      - uses: peter-evans/create-pull-request@3ffccacd46053766916f087ce41d627c0b8cf2d1 # v8.1.3
+        with:
+          token: ${{ secrets.AUTOMATION_PR_TOKEN }}
+          base: main
+          branch: changelog-${{ github.ref_name }}
+          delete-branch: true
+          add-paths: CHANGELOG.md
+          commit-message: "docs: add ${{ github.ref_name }} to the changelog"
+          title: "docs: add ${{ github.ref_name }} to the changelog"
+          body: |
+            Adds the one-line entry for the ${{ github.ref_name }} release.
+            The line carries the tag's name if it had one; add the one-sentence
+            summary before merging.
