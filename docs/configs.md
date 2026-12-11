@@ -36,3 +36,4 @@ Opt-in features, in no tier: `nix-index`, `secrets`.
 | Config | Tier | GUI | System |
 |--------|------|-----|--------|
 | `full-darwin` | `full` | yes | `aarch64-darwin` |
+| `headless-darwin` | `full` | no | `aarch64-darwin` |

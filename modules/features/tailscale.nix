@@ -6,6 +6,6 @@
 { mkFeature, ... }:
 mkFeature {
   description = "the Tailscale client";
-  darwin.homebrew.casks = [ "tailscale-app" ];
+  darwin.atelier.gui.casks = [ "tailscale-app" ];
   nixos.services.tailscale.enable = true;
 }

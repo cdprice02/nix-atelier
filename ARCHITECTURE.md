@@ -80,10 +80,13 @@ on, `full` every feature that is not opt-in. A Config's own
 `atelier.features.<name>.enable` wins over the tier.
 
 A Config's `gui.enable` adds `gui-linux.nix` or `gui-darwin.nix` based on
-`system`, and defaults to on for darwin entries. This repo's own matrix has
-no `minimal-darwin`, because a headless Mac isn't a real use case this
-framework targets: a darwin Config with `atelier.gui.enable = false` fails
-evaluation with an assertion.
+`system`, and defaults to on for darwin entries. A darwin Config with
+`gui.enable = false` is a headless Mac, for example a build or CI host. Its
+system half is gated in one place: `system/darwin-gui.nix` owns the default
+browser, the desktop app casks and the copied app bundles, so a headless Mac
+gets none of them. A feature never gates on the GUI itself; its darwin half
+adds a desktop app to `atelier.gui.casks`, and the GUI module decides whether
+it installs. Homebrew itself stays, because CLI formulae need it.
 
 ## The entry point: `flakeModules.default`
 
@@ -202,8 +205,9 @@ that were hard to reverse and had real alternatives have an
 - **`modules/features/tmux.nix` is the sole permitted owner of
   `programs.tmux`.** Two modules setting one option can disagree silently
   (`historyLimit` is the example), so one module owns it.
-- **No `minimal-darwin`.** A headless Mac isn't a configuration this
-  framework targets; see "The shape of a config" above.
+- **A headless Mac keeps Homebrew and loses the desktop.** The Homebrew
+  install, the CLI formulae and every CLI feature stay; casks, the default
+  browser and copied apps go. See "The shape of a config" above.
 
 ## Where to go next
 
