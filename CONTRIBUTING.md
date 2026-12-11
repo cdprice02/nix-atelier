@@ -58,6 +58,14 @@ for every Config, but full builds only run on push to `main` or manual
 dispatch, not on every PR. A green `just check` locally is close to, but not
 identical to, full CI coverage.
 
+Every CI job reads the public `nix-atelier` Cachix cache
+(<https://nix-atelier.cachix.org>), so a build whose closure CI has already
+built is downloaded instead of rebuilt. Only the full-build jobs push to it,
+and only on a push to `main`, a manual dispatch or a same-repo PR, never on a
+fork PR. A fork contributor therefore gets the cache's speed-up but never the
+write token: their PR runs read-only, and nothing about their change reaches
+the cache.
+
 ## Adding a check
 
 Eval-level checks live one file per area under `tests/`, each returning an
@@ -156,18 +164,24 @@ since that contract is the thing consumers actually depend on:
 
 ### Repository secrets
 
-Only one. Its name is generic because one PAT opens every automation PR: the
+Two. `AUTOMATION_PR_TOKEN` is one PAT that opens every automation PR: the
 weekly `flake.lock` update, the release CHANGELOG line, and (in consumer
-repos from the template) the nix-atelier pin bump.
+repos from the template) the nix-atelier pin bump. `CACHIX_AUTH_TOKEN` lets
+the full-build jobs push to the `nix-atelier` cache:
 
 | Secret                | Why                                                                                                                                                                                                                         |
 | --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `AUTOMATION_PR_TOKEN` | Fine-grained PAT, this repo only, **Contents: read/write** + **Pull requests: read/write**. Set an expiry and rotate it before then. Used by `.github/workflows/update-flake-lock.yml` and `.github/workflows/release.yml`. |
+| `CACHIX_AUTH_TOKEN`   | Write token for the `nix-atelier` cache only, passed to `.github/actions/setup-nix` by the build jobs in `.github/workflows/check.yml`.                                                                                     |
 
 GitHub does not raise workflow-triggering events for actions taken with the
 default `GITHUB_TOKEN`, so a PR opened with it receives **no CI at all**. The
 lock-update workflow therefore fails when the secret is absent, rather than
 opening a PR that looks reviewable but was tested by nothing. The release
 workflow uses the same secret for its CHANGELOG PR.
+
+To rotate `CACHIX_AUTH_TOKEN`, generate a new write token for the cache in the
+Cachix dashboard, replace the repository secret of the same name, then revoke
+the old token. Signing is managed by Cachix, so there is no key to rotate.
 
 Nothing else in CI needs a secret; `GITHUB_TOKEN` covers the rest.
