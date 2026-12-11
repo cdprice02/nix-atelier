@@ -2,51 +2,35 @@
   config,
   pkgs,
   lib,
+  atelierLib,
   ...
 }:
 let
-
-  # nixpkgs' google-chrome builds on x86_64-linux only; chromium is the
-  # nearest equivalent everywhere else.
-  hasChrome = pkgs.stdenv.hostPlatform.isx86_64;
-  fallbackBrowser = if hasChrome then "chrome" else "chromium";
-
-  # Package and .desktop file for each choice. nixpkgs' chromium ships its
-  # launcher as chromium-browser.desktop.
-  browsers = {
-    chrome = {
-      package = pkgs.google-chrome;
-      desktop = "google-chrome.desktop";
-    };
-    chromium = {
-      package = pkgs.chromium;
-      desktop = "chromium-browser.desktop";
-    };
-  };
+  inherit (atelierLib) browsers;
+  system = pkgs.stdenv.hostPlatform.system;
   choice = config.atelier.gui.defaultBrowser;
-  valid = browsers ? ${choice} && (choice != "chrome" || hasChrome);
+  valid = browsers.namesFor "linux" system;
+  fallback = browsers.entryFor "linux" system (browsers.defaultFor "linux" system);
   # An invalid choice is reported by the assertion below; falling back keeps
   # the package list from failing first with a less helpful error.
-  chosen = if valid then browsers.${choice} else browsers.${fallbackBrowser};
+  chosen = browsers.entryFor "linux" system choice;
 in
 {
   imports = [ ./gui.nix ];
 
-  atelier.gui.defaultBrowser = lib.mkDefault fallbackBrowser;
+  atelier.gui.defaultBrowser = lib.mkDefault (browsers.defaultFor "linux" system);
 
   assertions = [
     {
-      assertion = valid;
-      message = "atelier.gui.defaultBrowser = \"${choice}\" is not available on ${pkgs.stdenv.hostPlatform.system}; use ${
-        if hasChrome then "chrome or chromium" else "chromium"
-      }.";
+      assertion = builtins.elem choice valid;
+      message = "atelier.gui.defaultBrowser = \"${choice}\" is not available on ${system}; use ${browsers.orList valid}.";
     }
   ];
 
   # The arch's own fallback is installed whichever is chosen.
   home.packages = lib.unique [
-    browsers.${fallbackBrowser}.package
-    chosen.package
+    pkgs.${fallback.package}
+    pkgs.${chosen.package}
   ];
 
   xdg.mimeApps = {

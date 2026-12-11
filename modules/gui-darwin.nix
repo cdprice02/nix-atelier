@@ -1,23 +1,26 @@
 {
   config,
   lib,
+  pkgs,
+  atelierLib,
   ...
 }:
+let
+  inherit (atelierLib) browsers;
+  system = pkgs.stdenv.hostPlatform.system;
+  choice = config.atelier.gui.defaultBrowser;
+  valid = browsers.namesFor "darwin" system;
+in
 {
   imports = [ ./gui.nix ];
 
   # The darwin system adapter (system/darwin-browser.nix) reads the choice
   # from here and installs the cask.
-  atelier.gui.defaultBrowser = lib.mkDefault "duckduckgo";
+  atelier.gui.defaultBrowser = lib.mkDefault (browsers.defaultFor "darwin" system);
   assertions = [
     {
-      assertion = builtins.elem config.atelier.gui.defaultBrowser [
-        "duckduckgo"
-        "chrome"
-        "firefox"
-        "safari"
-      ];
-      message = "atelier.gui.defaultBrowser = \"${config.atelier.gui.defaultBrowser}\" is not available on darwin; use duckduckgo, chrome, firefox or safari.";
+      assertion = builtins.elem choice valid;
+      message = "atelier.gui.defaultBrowser = \"${choice}\" is not available on darwin; use ${browsers.orList valid}.";
     }
   ];
 

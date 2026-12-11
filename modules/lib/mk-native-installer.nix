@@ -5,6 +5,7 @@
   pkgs,
   user,
   failures,
+  asUser,
 }:
 let
   # Home Manager runs activation with a hermetic PATH; bash, coreutils,
@@ -98,21 +99,16 @@ in
 ''
   if [ -z "$DRY_RUN_CMD" ] && [ ! -x "$HOME/.local/bin/${binary}" ]; then
     echo "installing ${binary} via its native installer..."
-    if [ "$(id -u)" -eq 0 ]; then
-      # darwin-rebuild switch runs as root; delegate to the target user so
-      # the installer never creates root-owned files in $HOME.
-      /usr/bin/sudo -u ${user.username} \
-        env HOME="$HOME" PATH="${installerPath}" \
-        ${pkgs.bash}/bin/bash -c '${run}' || {
-          _rc=$?
-          ${onFailure}
-        }
-    else
-      env PATH="${installerPath}" \
-        ${pkgs.bash}/bin/bash -c '${run}' || {
-          _rc=$?
-          ${onFailure}
-        }
-    fi
+    ${asUser.define {
+      user = user.username;
+      home = ''"$HOME"'';
+      env.PATH = ''"${installerPath}"'';
+    }}
+    # The installer must never create root-owned files in $HOME.
+    ${asUser.name} \
+      ${pkgs.bash}/bin/bash -c '${run}' || {
+        _rc=$?
+        ${onFailure}
+      }
   fi
 ''

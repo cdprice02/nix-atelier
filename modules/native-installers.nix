@@ -11,8 +11,15 @@
   ...
 }:
 let
-  inherit (atelierLib) failures doctorChecks;
-  mkNativeInstaller = import ./lib/mk-native-installer.nix { inherit pkgs user failures; };
+  inherit (atelierLib) failures asUser doctorChecks;
+  mkNativeInstaller = import ./lib/mk-native-installer.nix {
+    inherit
+      pkgs
+      user
+      failures
+      asUser
+      ;
+  };
 
   # Keyed by binary name so two entries can't collide silently.
   nativeInstallerMods = lib.listToAttrs (
