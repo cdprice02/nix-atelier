@@ -82,24 +82,26 @@ in
       files = lib.mapAttrs pkgs.writeText generated;
     in
     {
-      # writeText needs a builder matching the system, so these cover every
-      # system and `just docs` builds natively wherever it runs.
-      packages = {
+      # Not `packages`: `nix flake check` evaluates every package on every
+      # system, and these results are the same everywhere. The lint job builds
+      # the drift check once; `just docs` builds the files natively wherever
+      # it runs, so each system has its own writeText.
+      legacyPackages = {
         docs-configs-md = files."configs.md";
         docs-options-md = files."options.md";
         docs-tools-md = files."tools.md";
-      };
 
-      checks.docs-drift = pkgs.runCommand "docs-drift" { } ''
-        ${lib.concatStrings (
-          lib.mapAttrsToList (name: file: ''
-            if ! diff -u ${../docs + "/${name}"} ${file}; then
-              echo "docs/${name} is out of date: run 'just docs' and commit the result"
-              exit 1
-            fi
-          '') files
-        )}
-        touch $out
-      '';
+        docs-drift = pkgs.runCommand "docs-drift" { } ''
+          ${lib.concatStrings (
+            lib.mapAttrsToList (name: file: ''
+              if ! diff -u ${../docs + "/${name}"} ${file}; then
+                echo "docs/${name} is out of date: run 'just docs' and commit the result"
+                exit 1
+              fi
+            '') files
+          )}
+          touch $out
+        '';
+      };
     };
 }

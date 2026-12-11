@@ -65,7 +65,7 @@ jobs:
           echo "nixos-aarch64=$(echo "$NIXOS" | jq -c '[.[] | select(endswith("-aarch64"))]')" >> "$GITHUB_OUTPUT"
 
   # The checks whose result is the same on every system (eval checks, the style
-  # scan, formatting and hooks), built once instead of per flake-check entry.
+  # scan, docs drift, formatting and hooks), built once instead of per flake-check entry.
   lint:
     runs-on: ubuntu-latest
     timeout-minutes: 10

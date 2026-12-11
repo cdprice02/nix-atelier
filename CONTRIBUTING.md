@@ -46,7 +46,7 @@ nix fmt         # auto-fixes: nixfmt, statix, deadnix, mdformat
 ```
 
 `just lint` builds `.#lint` alone: the checks that do not depend on the
-system (eval checks, the prose style scan, formatting and hooks), as CI's lint
+system (eval checks, the prose style scan, docs drift, formatting and hooks), as CI's lint
 job runs them. `just eval-all` evaluates every Config without building, keeps going past a failing one and lists the count, and
 `just --list` shows the rest.
 
