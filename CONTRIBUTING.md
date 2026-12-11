@@ -137,7 +137,8 @@ cadence, and not every merged PR needs one. When a tag goes out, the GitHub
 Release carries the substance and `CHANGELOG.md` gets one line linking it.
 Pushing a `v*` tag runs `.github/workflows/release.yml`, which creates the
 Release with generated notes and opens a PR adding that line; an annotated
-tag's message subject becomes the release name.
+tag's message subject is `vX.Y.Z: name`, or just `vX.Y.Z` for an unnamed
+release, and the name becomes the release's.
 Before tagging, `nix run .#demo` re-records the README's `docs/assets/nh-switch.gif`
 from the release commit; commit it if the diff it shows has changed.
 

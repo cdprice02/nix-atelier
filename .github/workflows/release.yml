@@ -30,6 +30,10 @@ jobs:
         run: |
           git fetch --force origin "refs/tags/${TAG}:refs/tags/${TAG}"
           name=$(git for-each-ref "refs/tags/${TAG}" --format='%(contents:subject)')
+          # Tag messages read "vX.Y.Z: name" or just "vX.Y.Z"; only the name
+          # survives, so the title never repeats the version.
+          name=${name#"${TAG}: "}
+          [ "$name" = "$TAG" ] && name=""
           dd="--"
           # Release titles never carry a spaced double hyphen.
           case "$name" in
