@@ -35,17 +35,17 @@ jobs:
       # flake-check, which is the one thing that would catch a broken input
       # resolution. Failing here is the point: a PR that looks reviewable but
       # was tested by nothing is worse than no PR.
-      - name: Require FLAKE_UPDATE_TOKEN
+      - name: Require AUTOMATION_PR_TOKEN
         env:
-          TOKEN: ${{ secrets.FLAKE_UPDATE_TOKEN }}
+          TOKEN: ${{ secrets.AUTOMATION_PR_TOKEN }}
         run: |
           if [ -z "$TOKEN" ]; then
-            echo "::error::FLAKE_UPDATE_TOKEN is not set; a lock PR opened with GITHUB_TOKEN would get no checks"
+            echo "::error::AUTOMATION_PR_TOKEN is not set; a lock PR opened with GITHUB_TOKEN would get no checks"
             exit 1
           fi
       - uses: peter-evans/create-pull-request@3ffccacd46053766916f087ce41d627c0b8cf2d1 # v8.1.3
         with:
-          token: ${{ secrets.FLAKE_UPDATE_TOKEN }}
+          token: ${{ secrets.AUTOMATION_PR_TOKEN }}
           commit-message: "chore: update flake.lock"
           title: "chore: update flake.lock"
           body: |

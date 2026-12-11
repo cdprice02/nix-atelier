@@ -156,11 +156,13 @@ since that contract is the thing consumers actually depend on:
 
 ### Repository secrets
 
-Only one, for the weekly `flake.lock` automation and the release CHANGELOG PR:
+Only one. Its name is generic because one PAT opens every automation PR: the
+weekly `flake.lock` update, the release CHANGELOG line, and (in consumer
+repos from the template) the nix-atelier pin bump.
 
-| Secret               | Why                                                                                                                                                              |
-| -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `FLAKE_UPDATE_TOKEN` | Fine-grained PAT, this repo only, **Contents: read/write** + **Pull requests: read/write**. Used by `.github/workflows/update-flake-lock.yml` and `release.yml`. |
+| Secret                | Why                                                                                                                                                                                                                         |
+| --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `AUTOMATION_PR_TOKEN` | Fine-grained PAT, this repo only, **Contents: read/write** + **Pull requests: read/write**. Set an expiry and rotate it before then. Used by `.github/workflows/update-flake-lock.yml` and `.github/workflows/release.yml`. |
 
 GitHub does not raise workflow-triggering events for actions taken with the
 default `GITHUB_TOKEN`, so a PR opened with it receives **no CI at all**. The

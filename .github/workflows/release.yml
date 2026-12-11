@@ -73,17 +73,17 @@ jobs:
           mv CHANGELOG.md.new CHANGELOG.md
       # A PAT, for the reason update-flake-lock.yml gives: a PR opened with
       # GITHUB_TOKEN triggers no checks, so it could never satisfy them.
-      - name: Require FLAKE_UPDATE_TOKEN
+      - name: Require AUTOMATION_PR_TOKEN
         env:
-          TOKEN: ${{ secrets.FLAKE_UPDATE_TOKEN }}
+          TOKEN: ${{ secrets.AUTOMATION_PR_TOKEN }}
         run: |
           if [ -z "$TOKEN" ]; then
-            echo "::error::FLAKE_UPDATE_TOKEN is not set; the release exists but its CHANGELOG PR cannot get checks"
+            echo "::error::AUTOMATION_PR_TOKEN is not set; the release exists but its CHANGELOG PR cannot get checks"
             exit 1
           fi
       - uses: peter-evans/create-pull-request@3ffccacd46053766916f087ce41d627c0b8cf2d1 # v8.1.3
         with:
-          token: ${{ secrets.FLAKE_UPDATE_TOKEN }}
+          token: ${{ secrets.AUTOMATION_PR_TOKEN }}
           base: main
           branch: changelog-${{ github.ref_name }}
           delete-branch: true

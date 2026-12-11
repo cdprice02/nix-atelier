@@ -31,7 +31,7 @@ jobs:
       # still opened, and says so.
       - uses: peter-evans/create-pull-request@v8.1.3
         with:
-          token: ${{ secrets.FLAKE_UPDATE_TOKEN || secrets.GITHUB_TOKEN }}
+          token: ${{ secrets.AUTOMATION_PR_TOKEN || secrets.GITHUB_TOKEN }}
           commit-message: "chore: bump nix-atelier"
           title: "chore: bump nix-atelier"
           body: |
@@ -40,7 +40,7 @@ jobs:
             what changes before merging.
 
             If no checks appear on this PR, the repository has no
-            `FLAKE_UPDATE_TOKEN` secret: push any commit to this branch to
+            `AUTOMATION_PR_TOKEN` secret: push any commit to this branch to
             run them.
           branch: bump-nix-atelier
           delete-branch: true
