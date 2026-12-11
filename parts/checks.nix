@@ -10,12 +10,12 @@
   ...
 }:
 let
+  testIdentity = import ../tests/identity.nix;
   inherit (framework)
     pkgsFor
     builders
     declarations
     tiers
-    userBase
     installedPackageNames
     nixosHardwareStub
     preCommitFor
@@ -27,14 +27,14 @@ let
   fixtures = import ../tests/fixtures.nix {
     inherit (inputs.nixpkgs) lib;
     inherit inputs self;
-    identity = userBase;
+    identity = testIdentity;
   };
 
   # The nmt harness scrubs a fixture Config's packages so no real package
   # builds; only mkNmtTests crosses back into the checks.
   nmtHarness = import ../tests/nmt/harness.nix {
     inherit (inputs) nixpkgs nmt;
-    inherit pkgsFor installedPackageNames userBase;
+    inherit pkgsFor installedPackageNames testIdentity;
     inherit (fixtures) mkFixture;
   };
   inherit (nmtHarness) mkNmtTests;

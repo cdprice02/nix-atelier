@@ -1,17 +1,12 @@
-# The explicit lists of check files, split into system-invariant (`lint`) and
+# The explicit lists of area files, split into system-invariant (`lint`) and
 # per-system. Each file takes the shared context and returns an attrset of
-# check name -> derivation; a name defined twice fails evaluation instead of
+# check name -> derivation (or `{ lint; perSystem; }` for an area with both); a name defined twice fails evaluation instead of
 # silently shadowing.
 ctx:
 let
   inherit (ctx.pkgs) lib;
   mkEvalCheck = import ./mk-eval-check.nix { inherit (ctx) pkgs; };
-  testIdentity = {
-    username = "testuser";
-    name = "Test User";
-    email = "test@example.com";
-    github.user = "testuser";
-  };
+  testIdentity = import ./identity.nix;
   fixtures = import ./fixtures.nix {
     inherit lib;
     inherit (ctx) inputs self;
@@ -28,42 +23,51 @@ let
   # for its own system.
   lintFiles = [
     ./schema.nix
-    ./flake-module.nix
-    ./options.nix
-    ./feature-contract.nix
     ./gui.nix
-    ./darwin-apps.nix
-    ./bitwarden.nix
-    ./env.nix
-    ./dotfiles.nix
-    ./git-identity.nix
-    ./template.nix
-    ./docs-tools.nix
-    ./hm-lookup.nix
+    ./hygiene.nix
     ./style.nix
   ];
   perSystemFiles = [
     ./secrets.nix
-    ./native-installers.nix
     ./doctor.nix
-    ./nmt-instances.nix
-    ./template-eval-script.nix
+    ./nmt
     ./tmux-sessionizer.nix
   ];
+  # Areas with checks on both sides: each returns `{ lint; perSystem; }`.
+  splitFiles = [
+    ./features.nix
+    ./template.nix
+  ];
+  # One entry per area file and side, so a duplicate names its file.
+  entries =
+    side: whole: split:
+    map (file: {
+      inherit file;
+      checks = import file args;
+    }) whole
+    ++ map (file: {
+      inherit file;
+      checks = (import file args).${side};
+    }) split;
   collect =
-    files:
+    entries:
     lib.foldl' (
-      acc: file:
+      acc: entry:
       let
-        checks = import file args;
+        inherit (entry) file;
+        checks = lib.mapAttrs (
+          name: drv:
+          assert drv.name == name || throw "${toString file}: check ${name} is named ${drv.name}";
+          drv
+        ) entry.checks;
         clash = lib.intersectAttrs acc checks;
       in
       assert
         clash == { } || throw "${toString file}: duplicate check ${toString (builtins.attrNames clash)}";
       acc // checks
-    ) { } files;
-  lint = collect lintFiles;
-  perSystem = collect perSystemFiles;
+    ) { } entries;
+  lint = collect (entries "lint" lintFiles splitFiles);
+  perSystem = collect (entries "perSystem" perSystemFiles splitFiles);
   shared = lib.intersectAttrs lint perSystem;
 in
 assert shared == { } || throw "check defined in both sets: ${toString (builtins.attrNames shared)}";

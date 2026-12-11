@@ -1,4 +1,6 @@
-# The flake module's typed schema and per-kind dispatch. Pure eval: no config is
+# flakeModules.default as a consumer meets it: the typed schema and per-kind
+# dispatch, identity and shared-module rules, per-Config overrides, and the
+# rule that every atelier.* option documents itself. Pure eval: no config is
 # built, only its option values are read.
 {
   lib,
@@ -85,6 +87,77 @@ let
   hasTimeoutShim = cfg: builtins.any (p: (p.name or "") == "timeout") cfg.environment.systemPackages;
   brewNames = cfg: map (b: b.name) cfg.homebrew.brews;
   caskNames = cfg: map (c: c.name) cfg.homebrew.casks;
+
+  # Identity and shared modules: only the specialArg and a module option are
+  # read, so no Config is built.
+  rules = mkFixture {
+    sharedModules = [ { atelier.features.k8s.enable = true; } ];
+    sharedSystemModules = [ { networking.hostName = "shared"; } ];
+    configs = {
+      home.plain.system = "x86_64-linux";
+      home.renamed = {
+        system = "x86_64-linux";
+        identity.username = "other";
+      };
+      darwin.plain.system = "aarch64-darwin";
+      darwin.renamed = {
+        system = "aarch64-darwin";
+        identity.name = "Other Name";
+        systemModules = [ { networking.computerName = "own"; } ];
+      };
+    };
+  };
+  homeOf = name: rules.homeConfigurations.${name}.config;
+  darwinOf = name: rules.darwinConfigurations.${name}.config;
+  hmOf = name: (darwinOf name).home-manager.users.${testIdentity.username};
+
+  # `_module.*` entries are the module system's own plumbing under each
+  # submodule option, not options this repo declares.
+  undescribed =
+    options:
+    map (d: d.name) (
+      lib.filter (
+        d:
+        lib.hasPrefix "atelier." d.name
+        && !(lib.hasInfix "._module." d.name)
+        && d.description or null == null
+      ) (lib.optionAttrSetToDocList options)
+    );
+
+  # Proves the detector itself: a module declaring one described and one
+  # undescribed option must report exactly the latter.
+  probe =
+    (lib.evalModules {
+      modules = [
+        {
+          options.atelier.described = lib.mkOption {
+            type = lib.types.str;
+            default = "";
+            description = "present";
+          };
+          options.atelier.bare = lib.mkOption {
+            type = lib.types.str;
+            default = "";
+          };
+        }
+      ];
+    }).options;
+
+  # atelier.nix takes the tier names as a module argument, so evaluating it
+  # alone with made-up names accepts exactly those.
+  tierWith =
+    tier:
+    (builtins.tryEval
+      (lib.evalModules {
+        modules = [
+          ../modules/atelier.nix
+          {
+            _module.args.tierNames = [ "alpha" ];
+            atelier.tier = tier;
+          }
+        ];
+      }).config.atelier.tier
+    ).success;
 in
 {
   config-schema = mkEvalCheck "config-schema" {
@@ -156,5 +229,32 @@ in
     unset-entry-has-no-cask = !(builtins.elem "firefox" (caskNames withoutSystem));
     unset-entry-keeps-framework-default = withoutSystem.system.defaults.trackpad.Clicking;
     unset-entry-leaves-override-unset = withoutSystem.system.defaults.dock.tilesize == null;
+  };
+
+  flake-module-rules = mkEvalCheck "flake-module-rules" {
+    identity-flake-level = (homeOf "plain").home.username == testIdentity.username;
+    identity-config-override = (homeOf "renamed").home.username == "other";
+    identity-override-field = (hmOf "renamed").programs.git.settings.user.name == "Other Name";
+    identity-override-stays-local = (hmOf "plain").programs.git.settings.user.name == testIdentity.name;
+    shared-modules-apply = lib.all (name: (homeOf name).atelier.features.k8s.enable) [
+      "plain"
+      "renamed"
+    ];
+    shared-modules-reach-darwin-home = (hmOf "plain").atelier.features.k8s.enable;
+    shared-system-modules-apply = (darwinOf "plain").networking.hostName == "shared";
+    system-modules-add-to-shared = (darwinOf "renamed").networking.computerName == "own";
+    gui-defaults-on-darwin = (hmOf "plain").atelier.gui.enable;
+    gui-defaults-off-on-home = !(homeOf "plain").atelier.gui.enable;
+  };
+
+  tier-names-come-from-the-module-argument = mkEvalCheck "tier-names-come-from-the-module-argument" {
+    argument-names-are-accepted = tierWith "alpha";
+    other-names-are-rejected = !(tierWith "full");
+  };
+
+  option-descriptions = mkEvalCheck "option-descriptions" {
+    detector-flags-an-undescribed-option = undescribed probe == [ "atelier.bare" ];
+    every-atelier-option-has-a-description =
+      undescribed self.homeConfigurations.full-gui.options == [ ];
   };
 }

@@ -12,13 +12,13 @@ in
   ssh-config-renders-identity-and-github-blocks = {
     nmt.description = ''
       core/ssh.nix's programs.ssh: the unmanaged-stub include, the wildcard
-      block's IdentityFile/AddKeysToAgent (keyed off user.sshKey, "you" for
+      block's IdentityFile/AddKeysToAgent (keyed off user.sshKey, "test" for
       the harness's placeholder identity) and IdentitiesOnly (so every host is
       offered only that key), and github.com's User; plus UseKeychain on darwin only.
     '';
     nmt.script = ''
       assertFileContains home-files/.ssh/config 'Include ~/.ssh/config.d/*'
-      assertFileContains home-files/.ssh/config 'IdentityFile ~/.ssh/you'
+      assertFileContains home-files/.ssh/config 'IdentityFile ~/.ssh/test'
       assertFileContains home-files/.ssh/config 'AddKeysToAgent yes'
       assertFileContains home-files/.ssh/config 'Host github.com'
       assertFileContains home-files/.ssh/config 'User git'

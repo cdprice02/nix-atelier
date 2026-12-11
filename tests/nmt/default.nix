@@ -1,33 +1,54 @@
-# nmt test registry: name -> module fragment (nmt.description / nmt.script),
-# evaluated against the module list tests/nmt/harness.nix builds. One file
-# per area, folded together the same way home-manager's own tests/default.nix
-# folds its per-module test directories; add a new area by adding a key
-# here, not by editing the harness.
-#
-# `system` is threaded through to any file whose assertions depend on it
-# (e.g. ssh-config.nix's expected home directory, which differs between darwin
-# and Linux); files that don't need it just ignore the argument, matching
-# shell-init.nix/dotfile-content.nix's plain-attrset shape below.
-{ system }:
+# nmt's assertion-level checks over rendered output, one harness instance per
+# variant, and the only place instances are registered. nmt's own `build`
+# attrset carries an `all` aggregate that depends on every test in the
+# instance, surfacing here as `<prefix>-all`. Each derivation is renamed to
+# its attribute name, which nmt would otherwise prefix with `nmt-test-`.
 {
-  activation-package-renders = {
-    nmt.description = ''
-      Sanity check for the harness itself: the activation package evaluates
-      to a real home-files tree without building any actual package (every
-      derivation referenced along the way is scrubbed to a "@name@"
-      placeholder by tests/nmt/harness.nix). If this fails, something
-      about the harness wiring is broken, not the config it is testing.
-    '';
-    nmt.script = ''
-      assertDirectoryExists home-files
-      assertFileExists home-files/.zshrc
-    '';
-  };
+  system,
+  lib,
+  mkNmtTests,
+  ...
+}:
+let
+  instance =
+    prefix: args:
+    lib.mapAttrs' (name: drv: {
+      name = "${prefix}-${name}";
+      value = drv.overrideAttrs { name = "${prefix}-${name}"; };
+    }) (mkNmtTests ({ inherit system; } // args)).build;
+in
+instance "nmt" { tests = import ./base.nix { inherit system; }; }
+# gui = true: see gui.nix and its negative counterpart gui-absent.nix,
+# which runs in the default instance above.
+// instance "nmt-gui" {
+  gui = true;
+  tests = import ./gui.nix { inherit system lib; };
 }
-// import ./shell-init.nix
-// import ./dotfile-content.nix
-// import ./symlinks.nix
-// import ./tmux.nix
-// import ./gui-absent.nix
-// import ./activation.nix
-// import ./ssh-config.nix { inherit system; }
+// instance "nmt-composition" {
+  modules = [
+    { atelier.features.tmux.enable = false; }
+    ./fixtures/private-identity.nix
+  ];
+  tests = import ./composition.nix;
+}
+# The same mechanism a Config's own module uses, giving
+# atelier.nativeInstallers (inert under every other instance's fixture)
+# something to render and assert on.
+// instance "nmt-declared" {
+  modules = [ ./fixtures/declared-options.nix ];
+  tests =
+    import ./declared/native-installers.nix
+    // import ./declared/lang-rust.nix
+    // import ./declared/tmux.nix;
+}
+# A dotfile pointed at a local clone, and one a Config declares itself.
+// instance "nmt-dotfiles" {
+  modules = [ ./fixtures/dotfiles-local.nix ];
+  tests = import ./dotfiles-local.nix;
+}
+# Every other instance defaults to tier = "full"; this is the only one that
+# evaluates tiers.minimal's empty feature list through the harness.
+// instance "nmt-minimal" {
+  tier = "minimal";
+  tests = import ./minimal.nix;
+}

@@ -12,7 +12,7 @@
       feature set.
     '';
     nmt.script = ''
-      assertFileContains home-files/.ssh/config 'IdentityFile ~/.ssh/you'
+      assertFileContains home-files/.ssh/config 'IdentityFile ~/.ssh/test'
       assertFileContains home-files/.config/git/config '[user]'
       assertFileContains home-files/.zshrc 'secrets/env'
     '';

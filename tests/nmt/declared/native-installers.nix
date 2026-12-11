@@ -1,8 +1,6 @@
-# Activation and shell output driven by options a Config declares itself
-# (atelier.nativeInstallers, rust, tmux.sshSessions). The harness's default
-# fixture sets none of them, so this runs against its own nmt instance, which
-# layers fixtures/declared-options.nix over the Config the way a Config's own
-# module does.
+# atelier.nativeInstallers entries a Config declares, and the GitHub host key the installers' ssh steps rely on.
+# Runs in the nmt instance that layers fixtures/declared-options.nix over the
+# Config, which sets the options the default fixture leaves empty.
 {
   generic-native-installer-renders-for-declared-binary = {
     nmt.description = ''
@@ -53,34 +51,6 @@
     nmt.script = ''
       assertFileContains activate 'Activating %s" "nativeInstaller-claude"'
       assertFileContains activate '"$HOME/.local/bin/claude" ]'
-    '';
-  };
-
-  rustup-toolchains-follow-declared-channels = {
-    nmt.description = ''
-      atelier.features.lang-rust as a consumer sets it: every declared
-      channel is installed when missing, and `rustup default` follows
-      defaultToolchain rather than stable.
-    '';
-    nmt.script = ''
-      assertFileContains activate 'for _tc in "stable" "beta" "nightly"; do'
-      assertFileContains activate '_rustup default "nightly" >/dev/null'
-    '';
-  };
-
-  ssh-sessions-get-connection-multiplexing = {
-    nmt.description = ''
-      atelier.features.tmux.sshSessions: every pane of an ssh session is
-      its own connection (the sessionizer sets the session's default-command),
-      so the same hosts get one multiplexed ssh_config block rather than a
-      login per pane. The sessionizer entries themselves are asserted in
-      tmux.nix's tests against the fixture.
-    '';
-    nmt.script = ''
-      assertFileContains home-files/.ssh/config 'Host hosta hostb'
-      assertFileContains home-files/.ssh/config 'ControlMaster auto'
-      assertFileContains home-files/.ssh/config 'ControlPath ~/.ssh/cm-%C'
-      assertFileContains home-files/.ssh/config 'ControlPersist 10m'
     '';
   };
 }

@@ -63,9 +63,33 @@ identical to, full CI coverage.
 Eval-level checks live one file per area under `tests/`, each returning an
 attrset of check name to derivation. `tests/default.nix` lists the files
 explicitly; a check name defined twice fails evaluation. A new feature needs
-no check of its own: `tests/feature-contract.nix` covers every declaration.
+no check of its own: `tests/features.nix` covers every declaration.
 
 1. Pick the area file (or add a new one and list it in `tests/default.nix`).
+   One file per area, each an attrset of checks:
+
+   - `schema.nix`: `flakeModules.default` (schema, dispatch, identity,
+     option descriptions)
+   - `features.nix`: the feature contract for every declaration, and each
+     feature's own behaviour
+   - `gui.nix`: the desktop, default browser and darwin apps
+   - `secrets.nix`: the sops translation
+   - `doctor.nix`: the runtime doctor, run against stubs
+   - `template.nix`: the consumer template and its eval script
+   - `nmt/`: rendered-output checks; `nmt/default.nix` is the one place
+     instances are registered
+
+   Exceptions, each with its own file: `style.nix` (repo prose rules; its
+   path is exempt from its own scan), `hygiene.nix` (repo-structure rules that
+   belong to no feature: the tool reference and the Home Manager lookup
+   owner) and `tmux-sessionizer.nix` (runs a packaged script against a real
+   tmux server). `identity.nix`, `fixtures.nix` and `mk-eval-check.nix` are
+   shared helpers, not checks. An area with both system-independent and
+   per-system checks returns `{ lint; perSystem; }` and is listed under
+   `splitFiles` in `tests/default.nix`.
+
+   An attribute name is its derivation name; `tests/default.nix` rejects a
+   check that disagrees.
 
 2. Add an entry built with `mkEvalCheck`, one named boolean per fact:
 

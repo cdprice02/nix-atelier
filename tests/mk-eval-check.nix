@@ -22,9 +22,9 @@ let
   report = lib.concatMapStrings (condition: "  - ${condition} (${verdict condition})\n") failing;
 in
 if failing == [ ] then
-  pkgs.runCommand "check-${name}" { } "touch $out"
+  pkgs.runCommand "${name}" { } "touch $out"
 else
-  pkgs.runCommand "check-${name}" { } ''
+  pkgs.runCommand "${name}" { } ''
     printf '%s' ${lib.escapeShellArg "check ${name}: ${toString (builtins.length failing)} failing condition(s):\n${report}"} >&2
     exit 1
   ''
