@@ -97,10 +97,37 @@ ______________________________________________________________________
 **Fix:** After the switch, verify the symlink is in place:
 
 ```sh
-ls -la ~/.claude   # should point into the Nix store, or at your local clone
+ls -la ~/.claude   # a real directory whose entries point into the Nix store
 ```
 
-If you have config in `~/.claude.bk` you want to keep, merge it into your claude-config clone before deleting the backup.
+If you have config in `~/.claude.bk` you want to keep, merge it into the repository your `atelier.dotfiles` source points at before deleting the backup.
+
+______________________________________________________________________
+
+## Home Manager "would be clobbered" errors under `~/.claude/skills` after a v5 to v6 switch
+
+**Symptom:** the switch builds, then activation fails with `Existing file '~/.claude/skills/<name>' would be clobbered` for every skill, plus `Is a directory` from `cmp`.
+
+**Cause:** under v5, `~/.claude` was one symlink to a live checkout (`~/.nix-atelier/config/claude`). v6 links `~/.claude` entry by entry from a pinned input, so Home Manager follows the old symlink into the checkout and finds every skill there already. Skills are directory symlinks, which `backupFileExtension` cannot move aside. `~/.config/nvim` has the same shape when it links to the old checkout, which is why the switch also reports each nvim file as "in the way" (it skips them when the contents match).
+
+Claude Code's own state (`projects/`, `history.jsonl`, `plugins/`, `sessions/`) is git-ignored inside that checkout, so replacing the symlink naively would leave the new `~/.claude` without it.
+
+**Fix:** quit Claude Code, then make `~/.claude` a real directory seeded with that state, and remove the nvim link. The commands only copy out of the old checkout:
+
+```sh
+set -e
+src="$HOME/.nix-atelier/config/claude"
+rm "$HOME/.claude"   # removes the symlink only; the checkout stays
+mkdir "$HOME/.claude"
+cd "$src"
+git ls-files --others --ignored --exclude-standard --directory | while read -r p; do
+  mkdir -p "$HOME/.claude/$(dirname "$p")"
+  cp -Rp "$src/${p%/}" "$HOME/.claude/${p%/}"
+done
+if [ -L "$HOME/.config/nvim" ]; then rm "$HOME/.config/nvim"; fi
+```
+
+Then run `just switch` again. Switching with the old links still in place can write through them into the old checkout and leave `.bk` copies there. If that happened, `git -C ~/.nix-atelier/config/nvim checkout -- .` restores the tracked files, and the `.bk` files are safe to delete once they compare equal to them.
 
 ______________________________________________________________________
 
