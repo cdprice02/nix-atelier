@@ -111,6 +111,15 @@
             ];
           };
 
+          # A headless Mac, such as a build host: no default browser, no
+          # desktop app casks, no copied apps.
+          # darwin.builder = {
+          #   system = "aarch64-darwin";
+          #   gui.enable = false;
+          #   modules = [ { home.stateVersion = "26.11"; } ];
+          #   systemModules = [ { system.stateVersion = 6; } ];
+          # };
+
           # NixOS plus Home Manager.
           # nixos.desktop = {
           #   system = "x86_64-linux";

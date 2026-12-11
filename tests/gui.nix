@@ -1,4 +1,5 @@
-# The desktop: default browser selection and the copied darwin apps.
+# The desktop: default browser selection, the copied darwin apps, and what a
+# headless darwin Config leaves out.
 {
   inputs,
   lib,
@@ -13,7 +14,7 @@
   # system adapter installs the choice's cask plus Chrome and sets
   # `defaultbrowser`'s guard from it; Linux GUI falls back per arch
   # (google-chrome is x86_64-linux only). Values an OS cannot install fail an
-  # assertion; so does a darwin Config without a GUI.
+  # assertion.
   let
     browsers = import ../modules/lib/browsers.nix { inherit lib; };
     darwinNames = map (b: b.name) browsers.tables.darwin;
@@ -67,8 +68,10 @@
           (browser "chrome")
         ];
       };
-      configs.darwin.headless.system = "aarch64-darwin";
-      configs.darwin.headless.gui.enable = false;
+      configs.darwin.headless = {
+        system = "aarch64-darwin";
+        gui.enable = false;
+      };
       configs.home.browser-headless = {
         system = "x86_64-linux";
         modules = [ (tier "minimal") ];
@@ -101,6 +104,7 @@
     darwin = name: configs.darwinConfigurations.${name}.config;
     linux = name: configs.homeConfigurations.${name}.config;
     caskNames = name: map (c: c.name) (darwin name).homebrew.casks;
+    brewNames = name: map (b: b.name) (darwin name).homebrew.brews;
     pkgNames = name: map (p: p.pname or p.name) (linux name).home.packages;
     handler = name: (linux name).xdg.mimeApps.defaultApplications."x-scheme-handler/https";
     pairAssertions = cfg: lib.filter (a: !a.assertion) cfg.assertions;
@@ -162,12 +166,24 @@
         darwin-firefox-default-installs-firefox = builtins.elem "firefox" (caskNames "browser-firefox");
         darwin-default-system-builds = builds (darwin "browser-default").system.build.toplevel;
         darwin-unavailable-browser-fails = !(builds (darwin "browser-bad").system.build.toplevel);
-        # A headless Mac is unsupported: it must fail with a message that says so,
-        # not with a missing-attribute error from the browser module.
-        darwin-headless-fails-assertion = lib.any (lib.hasInfix "atelier.gui.enable") (
-          failedAssertions "headless"
+        # A headless Mac evaluates and builds, and carries nothing that needs a
+        # desktop: no browser, no desktop app casks, no default-handler step.
+        darwin-headless-has-no-assertion-failures = failedAssertions "headless" == [ ];
+        darwin-headless-builds = builds (darwin "headless").system.build.toplevel;
+        darwin-headless-has-no-casks = caskNames "headless" == [ ];
+        darwin-headless-has-no-defaultbrowser-tool =
+          !(builtins.elem "defaultbrowser" (brewNames "headless"));
+        darwin-headless-keeps-cli-brews = builtins.elem "coreutils" (brewNames "headless");
+        darwin-headless-skips-default-handler = !(lib.hasInfix "defaultbrowser" (activation "headless"));
+        darwin-headless-has-no-browser-doctor-check =
+          !((darwinHm "headless").atelier.doctor.checks ? default-browser);
+        darwin-headless-keeps-cli-features = builtins.elem "bitwarden-cli" (
+          map (p: p.pname or p.name) (darwinHm "headless").home.packages
         );
-        darwin-gui-passes-headless-assertion = failedAssertions "browser-default" == [ ];
+        darwin-gui-keeps-desktop-casks = lib.all (c: builtins.elem c (caskNames "browser-default")) [
+          "bitwarden"
+          "tailscale-app"
+        ];
         linux-x86-activation-builds = builds (linux "browser-x86").home.activationPackage;
         linux-arm-chrome-fails = !(builds (linux "browser-arm-chrome").home.activationPackage);
         linux-x86-chromium-handler = handler "browser-x86-chromium" == [ "chromium-browser.desktop" ];
@@ -200,6 +216,11 @@
         system = "aarch64-darwin";
         modules = [ (stateVersion "26.11") ];
       };
+      configs.darwin.apps-headless = {
+        system = "aarch64-darwin";
+        gui.enable = false;
+        modules = [ (stateVersion "24.05") ];
+      };
       configs.darwin.apps-linked = {
         system = "aarch64-darwin";
         modules = [
@@ -225,6 +246,7 @@
       old-state-version-does-not-link = !(linked "apps-old");
       new-state-version-copies = copied "apps-new";
       new-state-version-does-not-link = !(linked "apps-new");
+      headless-copies-no-apps = !(copied "apps-headless");
       config-can-override-copy = !(copied "apps-linked");
       config-can-override-link = linked "apps-linked";
       no-trampoline-input = !(inputs ? mac-app-util);

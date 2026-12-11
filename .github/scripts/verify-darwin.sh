@@ -34,4 +34,7 @@ check "Alacritty app (atelier.gui.enable)" "$(flag gui.enable)" "$present"
 
 present=false
 /opt/homebrew/bin/brew list --cask | grep -qx bitwarden && present=true
-check "bitwarden cask (atelier.features.bitwarden.enable)" "$(flag features.bitwarden.enable)" "$present"
+# A desktop app cask installs only when the Config has a GUI.
+expected=false
+[ "$(flag features.bitwarden.enable)" = true ] && [ "$(flag gui.enable)" = true ] && expected=true
+check "bitwarden cask (bitwarden feature and GUI enabled)" "$expected" "$present"

@@ -100,7 +100,7 @@ let
         ../modules/atelier-lib.nix
         ../system/home-manager.nix
         ../system/darwin.nix
-        ../system/darwin-browser.nix
+        ../system/darwin-gui.nix
         nixHomebrewModule
       ]
       ++ featuresLib.systemModules "darwin"
@@ -116,15 +116,6 @@ let
             extraSpecialArgs = {
               inherit user;
             };
-            # Real `.app` bundles with their own icons, whatever the
-            # stateVersion: Home Manager's default below 25.11 is a symlinked
-            # apps directory, which Spotlight and the Dock handle poorly.
-            sharedModules = [
-              {
-                targets.darwin.copyApps.enable = lib.mkDefault true;
-                targets.darwin.linkApps.enable = lib.mkDefault false;
-              }
-            ];
             users.${user.username}.imports = baseModules { inherit system gui; } ++ modules;
           };
         }

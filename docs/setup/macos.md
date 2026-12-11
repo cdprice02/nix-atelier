@@ -5,6 +5,12 @@ Apple Silicon only (`aarch64-darwin`); Intel Macs are not supported (see
 nix-darwin plus Home Manager, from a Config under `atelier.configs.darwin`.
 Placeholders are defined in the [setup index](README.md).
 
+A headless Mac, such as a build or CI host, is a darwin Config with
+`gui.enable = false`. Every step below applies unchanged; the switch leaves out
+the default browser, the desktop app casks and the copied app bundles, and the
+Approval popups in step 9 mostly do not appear. Homebrew and the command-line
+tools stay.
+
 ## 1. Xcode Command Line Tools
 
 They provide `git` and `ssh`.

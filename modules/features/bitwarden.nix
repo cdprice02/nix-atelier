@@ -25,5 +25,5 @@ mkFeature {
       ) pkgs.bitwarden-desktop;
     };
   # The cask pairs with the `bw` CLI above; it needs macOS 12 or newer.
-  darwin.homebrew.casks = [ "bitwarden" ];
+  darwin.atelier.gui.casks = [ "bitwarden" ];
 }

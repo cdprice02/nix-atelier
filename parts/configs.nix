@@ -1,7 +1,7 @@
 # What this flake exports as its entry points (the flake-parts module,
 # the consumer template) and the Configs it builds for itself
-# to prove them: the home matrix (tier x gui x arch), one darwin and the
-# NixOS pair, declared through the flake-parts module a consumer imports.
+# to prove them: the home matrix (tier x gui x arch), a darwin Config with a
+# desktop and one without, and the NixOS pair, declared through the flake-parts module a consumer imports.
 {
   inputs,
   framework,
@@ -56,7 +56,13 @@ in
     };
     configs = {
       home = homeConfigsAttrs;
-      darwin."full-darwin".system = "aarch64-darwin";
+      darwin = {
+        "full-darwin".system = "aarch64-darwin";
+        "headless-darwin" = {
+          system = "aarch64-darwin";
+          gui.enable = false;
+        };
+      };
       nixos = {
         "full-nixos" = {
           system = "x86_64-linux";
