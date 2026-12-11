@@ -135,6 +135,9 @@ For framework bugs or feature ideas, open an issue using the appropriate templat
 A release marks a meaningful milestone, not a schedule: there's no fixed
 cadence, and not every merged PR needs one. When a tag goes out, the GitHub
 Release carries the substance and `CHANGELOG.md` gets one line linking it.
+Pushing a `v*` tag runs `.github/workflows/release.yml`, which creates the
+Release with generated notes and opens a PR adding that line; an annotated
+tag's message subject becomes the release name.
 Before tagging, `nix run .#demo` re-records the README's `docs/assets/nh-switch.gif`
 from the release commit; commit it if the diff it shows has changed.
 
@@ -152,18 +155,16 @@ since that contract is the thing consumers actually depend on:
 
 ### Repository secrets
 
-Only one, and only for the weekly `flake.lock` automation:
+Only one, for the weekly `flake.lock` automation and the release CHANGELOG PR:
 
-| Secret               | Why                                                                                                                                            |
-| -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| `FLAKE_UPDATE_TOKEN` | Fine-grained PAT, this repo only, **Contents: read/write** + **Pull requests: read/write**. Used by `.github/workflows/update-flake-lock.yml`. |
+| Secret               | Why                                                                                                                                                              |
+| -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `FLAKE_UPDATE_TOKEN` | Fine-grained PAT, this repo only, **Contents: read/write** + **Pull requests: read/write**. Used by `.github/workflows/update-flake-lock.yml` and `release.yml`. |
 
 GitHub does not raise workflow-triggering events for actions taken with the
-default `GITHUB_TOKEN`, so a PR opened with it receives **no CI at all**. Without
-this secret the weekly lock-update PR would look reviewable while having been
-tested by nothing. The workflow falls back to `GITHUB_TOKEN` when the secret is
-absent (so forks still work) and says so in the PR body; if you see a lock PR
-with no checks, that is why, and it needs a push or a close/reopen before it is
-safe to merge.
+default `GITHUB_TOKEN`, so a PR opened with it receives **no CI at all**. The
+lock-update workflow therefore fails when the secret is absent, rather than
+opening a PR that looks reviewable but was tested by nothing. The release
+workflow uses the same secret for its CHANGELOG PR.
 
 Nothing else in CI needs a secret; `GITHUB_TOKEN` covers the rest.
