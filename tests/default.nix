@@ -25,6 +25,7 @@ let
     ./schema.nix
     ./gui.nix
     ./hygiene.nix
+    ./formatter.nix
     ./style.nix
   ];
   perSystemFiles = [
