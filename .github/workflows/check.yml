@@ -28,6 +28,11 @@ permissions:
 # prefix of another, so one job's purge never deletes another's cache. Matrix
 # legs of one job share its key by design: their closures overlap heavily.
 #
+# Cachix: setup-nix reads the nix-atelier binary cache in every job. Only the
+# build jobs pass cachix-auth-token (to push), and only on push, dispatch or a
+# same-repo PR, so fork PRs read but never hold the write token. The eval, lint
+# and check jobs never push.
+#
 # Build jobs run on push, dispatch and the lock-update PR only. A relock is the
 # one PR that can break a build with no .nix change (an input pulling in a
 # package Hydra has not cached), so it faces the full matrix before merge.
@@ -129,6 +134,7 @@ jobs:
         with:
           cache-key: build-linux-x86_64
           max-store-size: "4294967296"
+          cachix-auth-token: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && secrets.CACHIX_AUTH_TOKEN || '' }}
       - run: nix shell nixpkgs#just -c just _build-linux ${{ matrix.config }}
 
   # Comments what a relock changes (versions, closure size) on its PR, so
@@ -191,6 +197,7 @@ jobs:
         with:
           cache-key: build-linux-aarch64
           max-store-size: "4294967296"
+          cachix-auth-token: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && secrets.CACHIX_AUTH_TOKEN || '' }}
       - run: nix shell nixpkgs#just -c just _build-linux ${{ matrix.config }}
 
   # Build-verified only: the NixOS Configs build against a synthetic hardware
@@ -210,6 +217,7 @@ jobs:
         with:
           cache-key: build-nixos-x86_64
           max-store-size: "4294967296"
+          cachix-auth-token: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && secrets.CACHIX_AUTH_TOKEN || '' }}
       - run: nix shell nixpkgs#just -c just _build-nixos ${{ matrix.config }}
 
   build-nixos-aarch64:
@@ -227,6 +235,7 @@ jobs:
         with:
           cache-key: build-nixos-aarch64
           max-store-size: "4294967296"
+          cachix-auth-token: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && secrets.CACHIX_AUTH_TOKEN || '' }}
       - run: nix shell nixpkgs#just -c just _build-nixos ${{ matrix.config }}
 
   build-darwin:
@@ -244,6 +253,7 @@ jobs:
         with:
           cache-key: build-darwin
           max-store-size: "4294967296"
+          cachix-auth-token: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && secrets.CACHIX_AUTH_TOKEN || '' }}
       - run: nix shell nixpkgs#just -c just _build-darwin ${{ matrix.config }}
 
   # Runs the first switch exactly as docs/setup/<page>.md documents it: the
