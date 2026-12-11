@@ -15,6 +15,8 @@ let
   capitalize = s: lib.toUpper (lib.substring 0 1 s) + lib.substring 1 (lib.stringLength s) s;
   identity = p: p.pname or p.name;
 
+  # Each Config is built once: a function call is not memoized, so the
+  # evaluations a section reads are bound to attributes below and shared.
   configOf =
     {
       system,
@@ -25,35 +27,34 @@ let
       inherit system user gui;
       modules = extraModules ++ modules;
     }).config;
-  packagesOf = args: (configOf args).home.packages;
-  installersOf = args: map (spec: spec.binary) (configOf args).atelier.nativeInstallers;
+  packagesOf = config: config.home.packages;
+  installersOf = config: map (spec: spec.binary) config.atelier.nativeInstallers;
 
-  across = pick: lib.concatMap pick systems;
-
-  # The minimal tier, with the desktop on or off.
-  baseFor =
-    gui:
-    across (
-      system:
-      packagesOf {
-        inherit system gui;
-        modules = [ { atelier.tier = "minimal"; } ];
+  # Packages and installers of the Configs built from `modules`, over every
+  # system and for the desktop on and off.
+  measureWith =
+    modules: systemsToBuild:
+    lib.genAttrs [ "off" "on" ] (
+      desktop:
+      let
+        configs = map (
+          system:
+          configOf {
+            inherit system modules;
+            gui = desktop == "on";
+          }
+        ) systemsToBuild;
+      in
+      {
+        packages = lib.concatMap packagesOf configs;
+        installers = lib.unique (lib.concatMap installersOf configs);
       }
     );
-  baseInstallers = across (
-    system:
-    installersOf {
-      inherit system;
-      gui = false;
-      modules = [ { atelier.tier = "minimal"; } ];
-    }
-  );
+
+  base = measureWith [ { atelier.tier = "minimal"; } ] systems;
+  baseNames = lib.mapAttrs (_: m: map identity m.packages) base;
   beyondBase =
-    gui: packages:
-    let
-      baseNames = map identity (baseFor gui);
-    in
-    lib.filter (p: !(lib.elem (identity p) baseNames)) packages;
+    desktop: packages: lib.filter (p: !(lib.elem (identity p) baseNames.${desktop})) packages;
 
   # A feature is measured with the desktop off and on, since some add
   # packages only alongside a GUI; each is compared with the base at the
@@ -62,37 +63,27 @@ let
     name:
     let
       d = declarations.${name};
-      measure =
-        read: gui:
-        across (
-          system:
-          lib.optionals (!(lib.elem system d.unsupported)) (read {
-            inherit system gui;
-            modules = [
-              { atelier.tier = "minimal"; }
-              { atelier.features.${name}.enable = true; }
-              d.exercise
-            ];
-          })
-        );
-      withFeature = measure packagesOf;
+      measured = measureWith [
+        { atelier.tier = "minimal"; }
+        { atelier.features.${name}.enable = true; }
+        d.exercise
+      ] (lib.filter (system: !(lib.elem system d.unsupported)) systems);
     in
     {
       title = "`${name}`";
       intro = "${capitalize d.description}.${lib.optionalString d.optIn " Opt-in: in no tier."}";
-      packages = lib.concatMap (gui: beyondBase gui (withFeature gui)) [
-        false
-        true
+      packages = lib.concatMap (desktop: beyondBase desktop measured.${desktop}.packages) [
+        "off"
+        "on"
       ];
-      installers = lib.subtractLists baseInstallers (lib.unique (measure installersOf false));
+      installers = lib.subtractLists base.off.installers measured.off.installers;
     };
 in
 [
   {
     title = "Always on";
     intro = "Installed by every Config, whatever its tier.";
-    packages = baseFor false;
-    installers = lib.unique baseInstallers;
+    inherit (base.off) packages installers;
   }
 ]
 ++ map featureSection (lib.attrNames declarations)
@@ -100,6 +91,6 @@ in
   {
     title = "Desktop";
     intro = "Installed when `atelier.gui.enable` is on.";
-    packages = beyondBase false (baseFor true);
+    packages = beyondBase "off" base.on.packages;
   }
 ]
