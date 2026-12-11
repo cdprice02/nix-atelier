@@ -12,7 +12,7 @@
   ...
 }:
 let
-  browsers = import ../lib/browsers.nix { inherit lib; };
+  browsers = import ../modules/lib/browsers.nix { inherit lib; };
   darwinNames = map (b: b.name) browsers.tables.darwin;
   # Linux names paired with a system that builds them, so every table entry
   # gets a Config; an entry for each of the Linux systems the fixtures use.

@@ -69,7 +69,7 @@ fmt:
     nix fmt
 
 # Every file here is generated: edit the option descriptions, package
-# metadata or lib/docs-configs.nix, never the output.
+# metadata or parts/docs/configs.nix, never the output.
 [group('generate')]
 [doc('Regenerate docs/configs.md, options.md and tools.md from Nix')]
 docs:

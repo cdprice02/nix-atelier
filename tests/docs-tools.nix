@@ -2,7 +2,7 @@
 # that cannot say where a package comes from. Pure eval over stand-in packages.
 { lib, mkEvalCheck, ... }:
 let
-  docsReference = import ../lib/docs-reference.nix { inherit lib; };
+  docsReference = import ../parts/docs/reference.nix { inherit lib; };
 
   pkg = pname: {
     inherit pname;

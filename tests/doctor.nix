@@ -47,8 +47,8 @@ let
     esac
     printf '200'
   '';
-  mkDoctor = pkgs.callPackage ../lib/mkDoctor.nix { curl = stubCurl; };
-  doctorChecks = import ../lib/doctorChecks.nix { inherit (pkgs) lib; };
+  mkDoctor = pkgs.callPackage ../modules/lib/mk-doctor.nix { curl = stubCurl; };
+  doctorChecks = import ../modules/lib/doctor-checks.nix { inherit (pkgs) lib; };
   withCheck =
     name: body:
     doctorFor {

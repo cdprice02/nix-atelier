@@ -139,7 +139,7 @@ in
       stale = lib.subtractLists attributed (lib.attrNames why);
     in
     lib.throwIf (stale != [ ])
-      "lib/tool-why.nix names packages no feature or core installs: ${toString stale}"
+      "parts/docs/tool-why.nix names packages no feature or core installs: ${toString stale}"
       (
         lib.throwIf (orphaned != [ ])
           "packages installed by a Config but reachable from no feature or core: ${toString orphaned}"

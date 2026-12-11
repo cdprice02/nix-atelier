@@ -10,7 +10,7 @@ let
   inherit (inputs.nixpkgs) lib;
   inherit (framework) pkgsFor systemsLib installedPackages;
 
-  docsReference = import ../lib/docs-reference.nix { inherit lib; };
+  docsReference = import ./docs/reference.nix { inherit lib; };
 
   # The flake-parts module's own options, evaluated the way a consumer's
   # flake sees them.
@@ -21,7 +21,7 @@ let
     }).options;
 
   docsGenerated =
-    (import ../lib/docs-configs.nix {
+    (import ./docs/configs.nix {
       inherit lib;
       inherit (systemsLib) mkHomeConfigName;
       linuxArches = systemsLib.linuxSystems;
@@ -57,7 +57,7 @@ let
   ];
 
   toolsMd = docsReference.toolsMd {
-    sections = import ../lib/tool-sections.nix {
+    sections = import ./docs/tool-sections.nix {
       inherit lib;
       inherit (framework.builders) mkHomeConfig;
       inherit (framework) user declarations;
@@ -65,7 +65,7 @@ let
       extraModules = [ ../tests/fixtures/state-version-home.nix ];
     };
     installed = installedPackages;
-    why = import ../lib/tool-why.nix;
+    why = import ./docs/tool-why.nix;
   };
 
   generated = {
