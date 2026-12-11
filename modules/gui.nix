@@ -4,22 +4,19 @@
 {
   pkgs,
   lib,
+  atelierLib,
   ...
 }:
+let
+  inherit (atelierLib) browsers;
+in
 {
   options.atelier.gui.defaultBrowser = lib.mkOption {
-    type = lib.types.enum [
-      "chrome"
-      "chromium"
-      "duckduckgo"
-      "firefox"
-      "safari"
-    ];
+    type = lib.types.enum browsers.allNames;
     description = ''
       Browser that opens http and https links. The OS file sets the default and
-      allows a subset: on darwin `duckduckgo` (default), `chrome`, `firefox`,
-      `safari`; on Linux `chrome` (x86_64 only, the default there) and
-      `chromium` (the default elsewhere). A value the OS cannot install fails
+      allows a subset: ${browsers.description}. The first listed that the
+      system can install is the default. A value the OS cannot install fails
       evaluation. Chrome, or chromium where Chrome is not built, is installed
       whichever is chosen.
     '';

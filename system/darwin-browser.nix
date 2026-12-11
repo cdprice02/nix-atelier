@@ -1,6 +1,7 @@
 {
   config,
   lib,
+  pkgs,
   user,
   atelierLib,
   hmConfig,
@@ -11,39 +12,22 @@ let
   # modules/gui.nix); the system side only applies it, so one setting reaches
   # both halves.
   chosen = hmConfig.atelier.gui.defaultBrowser;
-  inherit (atelierLib) failures asUser doctorChecks;
-
-  # The cask that installs each browser (null for Safari, which ships with
-  # macOS).
-  casks = {
-    duckduckgo = "duckduckgo";
-    chrome = "google-chrome";
-    firefox = "firefox";
-    safari = null;
-  };
-
-  # The name `defaultbrowser` lists each browser under. DuckDuckGo's bundle id
-  # ends in `.browser`, so the tool calls it `browser`, not `duckduckgo`.
-  handlers = {
-    duckduckgo = "browser";
-    chrome = "chrome";
-    firefox = "firefox";
-    safari = "safari";
-  };
+  inherit (atelierLib)
+    failures
+    asUser
+    doctorChecks
+    browsers
+    ;
+  system = pkgs.stdenv.hostPlatform.system;
 
   # A value darwin cannot install is rejected by an assertion in
-  # modules/gui-darwin.nix; falling back keeps the lookups below from failing
-  # first with a less helpful error.
-  browser = if casks ? ${chosen} then chosen else "duckduckgo";
-
-  handler = handlers.${browser};
-
-  apps = {
-    duckduckgo = "/Applications/DuckDuckGo.app";
-    chrome = "/Applications/Google Chrome.app";
-    firefox = "/Applications/Firefox.app";
-    safari = "/Applications/Safari.app";
-  };
+  # modules/gui-darwin.nix; falling back to the default keeps the lookups
+  # below from failing first with a less helpful error.
+  entry = browsers.entryFor "darwin" system chosen;
+  browser = entry.name;
+  inherit (entry) handler app;
+  # Chrome is installed whichever browser is chosen.
+  chromeCask = (browsers.entry "darwin" "chrome").cask;
 
   lsregister = "/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister";
   db = "${config.homebrew.prefix}/bin/defaultbrowser";
@@ -60,9 +44,7 @@ in
 
     homebrew = {
       brews = [ "defaultbrowser" ];
-      casks = lib.unique (
-        lib.optional (casks.${browser} != null) casks.${browser} ++ [ "google-chrome" ]
-      );
+      casks = lib.unique (lib.optional (entry.cask != null) entry.cask ++ [ chromeCask ]);
     };
 
     # macOS shows a confirmation dialog on every change of default browser,
@@ -79,8 +61,8 @@ in
         current="$(${asUser.name} ${db} | /usr/bin/sed -n 's/^\* //p')"
         if [ "$current" != "${handler}" ]; then
           echo "setting default browser to ${browser}..." >&2
-          if [ -d "${apps.${browser}}" ]; then
-            if ! ${asUser.name} ${lsregister} -f "${apps.${browser}}"; then
+          if [ -d "${app}" ]; then
+            if ! ${asUser.name} ${lsregister} -f "${app}"; then
               echo "note: could not register ${browser} with LaunchServices; setting it may fail" >&2
             fi
           fi
