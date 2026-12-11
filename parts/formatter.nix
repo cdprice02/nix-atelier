@@ -2,7 +2,7 @@
 # evaluation so editor, hook and CI agree.
 { framework, ... }:
 let
-  inherit (framework) pkgsFor treefmtEval preCommitFor;
+  inherit (framework) pkgsFor formatterFor preCommitFor;
 in
 {
   perSystem =
@@ -11,13 +11,13 @@ in
       hooks = preCommitFor system true;
     in
     {
-      formatter = treefmtEval.${system}.config.build.wrapper;
+      formatter = formatterFor system;
 
       # The tools come from this flake's nixpkgs, so there is no separately
       # pinned version to drift.
       devShells.default = (pkgsFor system).mkShell {
         inherit (hooks) shellHook;
-        packages = [ treefmtEval.${system}.config.build.wrapper ] ++ hooks.enabledPackages;
+        packages = [ (formatterFor system) ] ++ hooks.enabledPackages;
       };
     };
 }
