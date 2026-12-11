@@ -38,8 +38,29 @@ let
         }
       ];
     }).options;
+
+  # atelier.nix takes the tier names as a module argument, so evaluating it
+  # alone with made-up names accepts exactly those.
+  tierWith =
+    tier:
+    (builtins.tryEval
+      (lib.evalModules {
+        modules = [
+          ../modules/atelier.nix
+          {
+            _module.args.tierNames = [ "alpha" ];
+            atelier.tier = tier;
+          }
+        ];
+      }).config.atelier.tier
+    ).success;
 in
 {
+  tier-names-come-from-the-module-argument = mkEvalCheck "tier-names-come-from-the-module-argument" {
+    argument-names-are-accepted = tierWith "alpha";
+    other-names-are-rejected = !(tierWith "full");
+  };
+
   option-descriptions = mkEvalCheck "option-descriptions" {
     detector-flags-an-undescribed-option = undescribed probe == [ "atelier.bare" ];
     every-atelier-option-has-a-description =

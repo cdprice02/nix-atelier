@@ -42,6 +42,7 @@ let
     [
       ../modules/atelier-lib.nix
       ../modules/atelier.nix
+      { _module.args.tierNames = builtins.attrNames tiers; }
       { atelier.gui.enable = lib.mkDefault gui; }
       ../modules/core/home.nix
       ../modules/core/shell.nix
@@ -97,6 +98,7 @@ let
       };
       modules = [
         ../modules/atelier-lib.nix
+        ../system/home-manager.nix
         ../system/darwin.nix
         ../system/darwin-browser.nix
         nixHomebrewModule
@@ -145,6 +147,7 @@ let
       };
       modules = [
         ../modules/atelier-lib.nix
+        ../system/home-manager.nix
         ../system/nixos.nix
         hardwareModule
       ]

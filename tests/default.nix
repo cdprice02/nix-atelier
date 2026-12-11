@@ -39,6 +39,7 @@ let
     ./git-identity.nix
     ./template.nix
     ./docs-tools.nix
+    ./hm-lookup.nix
     ./style.nix
   ];
   perSystemFiles = [

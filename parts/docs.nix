@@ -32,7 +32,7 @@ let
         darwinConfigs = lib.mapAttrsToList (
           name: cfg:
           let
-            hm = cfg.config.home-manager.users.${framework.user.username}.atelier;
+            hm = cfg._module.args.hmConfig.atelier;
           in
           {
             inherit name;

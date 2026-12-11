@@ -115,11 +115,9 @@ let
       # halves and a per-config override reaches the system half too.
       systemHalf =
         half:
-        args@{ config, user, ... }:
+        args@{ hmConfig, ... }:
         {
-          config = lib.mkIf config.home-manager.users.${user.username}.atelier.features.${name}.enable (
-            resolve half args
-          );
+          config = lib.mkIf hmConfig.atelier.features.${name}.enable (resolve half args);
         };
     in
     {

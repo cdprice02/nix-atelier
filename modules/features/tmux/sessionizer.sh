@@ -133,7 +133,13 @@ if [[ ${1:-} == --list ]]; then
 fi
 if [[ ${1:-} == --kill ]]; then
   name="$(entry_session "$(strip_marker "$2")")"
-  if [[ "$name" != "$(tmux display-message -p '#S' 2>/dev/null || true)" ]]; then
+  # Outside tmux, display-message names the newest session instead of
+  # failing, so only ask when there is a current one.
+  current=""
+  if [[ -n "${TMUX:-}" ]]; then
+    current="$(tmux display-message -p '#S' 2>/dev/null || true)"
+  fi
+  if [[ "$name" != "$current" ]]; then
     tmux kill-session -t "=$name" 2>/dev/null || true
   fi
   exit 0
