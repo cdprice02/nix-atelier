@@ -25,10 +25,22 @@ let
       inherit lib;
       inherit (systemsLib) mkHomeConfigName;
       linuxArches = systemsLib.linuxSystems;
+      allArches = systemsLib.allSystems;
     })
       {
-        inherit (framework) tiers;
-        darwinConfigNames = builtins.attrNames self.darwinConfigurations;
+        inherit (framework) tiers declarations;
+        darwinConfigs = lib.mapAttrsToList (
+          name: cfg:
+          let
+            hm = cfg._module.args.hmConfig.atelier;
+          in
+          {
+            inherit name;
+            inherit (hm) tier;
+            gui = hm.gui.enable;
+            system = cfg.pkgs.stdenv.hostPlatform.system;
+          }
+        ) self.darwinConfigurations;
       };
 
   optionsMd = docsReference.optionsMd [

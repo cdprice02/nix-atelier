@@ -646,7 +646,8 @@ Browser that opens http and https links. The OS file sets the default and
 allows a subset: on darwin `duckduckgo`, `chrome`, `firefox`, `safari`; on Linux `chrome` (x86_64-linux only), `chromium`. The first listed that the
 system can install is the default. A value the OS cannot install fails
 evaluation. Chrome, or chromium where Chrome is not built, is installed
-whichever is chosen.
+whichever is chosen. On darwin the choice is applied at activation, and
+macOS shows a confirmation dialog only when the default actually changes.
 
 
 - Type: one of "duckduckgo", "chrome", "firefox", "safari", "chromium"
