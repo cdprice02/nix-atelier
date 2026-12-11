@@ -119,7 +119,7 @@ A feature is one file in `modules/features/` calling `mkFeature` (see
 picks it up automatically, and `minimal` never includes it unless a consumer
 enables it. A feature that doesn't build on some system declares
 `unsupported = [ system ... ]`: tier defaults skip it there and enabling it
-fails an assertion. `tests/feature-contract.nix` checks every declaration
+fails an assertion. `tests/features.nix` checks every declaration
 from one table, so a new feature is covered without an edit.
 
 ### Adding a new config
