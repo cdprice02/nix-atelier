@@ -125,8 +125,9 @@ only half the pair).
 
 **Generated docs drift.** `docs/options.md`, `docs/configs.md` and
 `docs/tools.md` are generated; the `docs-drift` check fails when a committed
-copy is stale. A `lib/tool-why.nix` key naming an uninstalled package fails
-evaluation.
+copy is stale. A tool installed by a Config but reachable from no feature or
+the always-on base fails generation, as does a `lib/tool-why.nix` key naming a
+package none of them installs.
 
 **Unknown feature names.** `atelier.features.<name>` is an option set derived
 from the declarations in `modules/features/`, so a typo is an "option does

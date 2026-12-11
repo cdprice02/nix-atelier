@@ -78,13 +78,26 @@ let
   # One entry per package identity. A package with neither a description nor
   # a `why` is Home Manager or Nix plumbing (session variables, mime stubs),
   # not a tool.
+  isTool = why: p: p ? meta.description || why ? ${p.pname or p.name};
+  identity = p: p.pname or p.name;
   toolList =
     why: packages:
-    let
-      described = lib.filter (p: p ? meta.description || why ? ${p.pname or p.name}) packages;
-      byName = lib.groupBy (p: p.pname or p.name) described;
-    in
-    map lib.head (lib.attrValues byName);
+    map lib.head (lib.attrValues (lib.groupBy identity (lib.filter (isTool why) packages)));
+
+  toolSection =
+    why:
+    {
+      title,
+      intro ? null,
+      packages,
+      installers ? [ ],
+    }:
+    "## ${title}\n\n${lib.optionalString (intro != null) "${intro}\n\n"}"
+    + lib.optionalString (installers != [ ]) ''
+      Installed by its native installer: ${lib.concatMapStringsSep ", " (b: "`${b}`") installers}
+
+    ''
+    + lib.concatMapStrings (p: "${toolEntry why p}\n") (toolList why packages);
 
   # Collapse trailing blank lines down to exactly one final newline.
   normalize =
@@ -107,21 +120,38 @@ in
       ${lib.concatStringsSep "\n" (map optionSection sets)}
     '';
 
-  # packages: realized package derivations; why: package name -> one line.
+  # sections: [ { title, intro?, packages, installers? } ], one `##` section each, where
+  # `packages` are the realized derivations that section is responsible for and
+  # `installers` the binaries its native installers provide.
+  # installed: every package the dogfooding Configs install; why: package
+  # name -> one line. A tool in `installed` that no section lists, or a `why`
+  # key no section lists, fails generation, so every entry is attributed.
   toolsMd =
-    { packages, why }:
+    {
+      sections,
+      installed,
+      why,
+    }:
     let
-      installed = map (p: p.pname or p.name) packages;
-      stale = lib.subtractLists installed (lib.attrNames why);
+      attributed = lib.unique (lib.concatMap (s: map identity s.packages) sections);
+      installedTools = lib.unique (map identity (lib.filter (isTool why) installed));
+      orphaned = lib.subtractLists attributed installedTools;
+      stale = lib.subtractLists attributed (lib.attrNames why);
     in
-    lib.throwIf (stale != [ ]) "lib/tool-why.nix names packages no Config installs: ${toString stale}"
-      (normalize ''
-        # Tool reference
+    lib.throwIf (stale != [ ])
+      "lib/tool-why.nix names packages no feature or core installs: ${toString stale}"
+      (
+        lib.throwIf (orphaned != [ ])
+          "packages installed by a Config but reachable from no feature or core: ${toString orphaned}"
+          (normalize ''
+            # Tool reference
 
-        Generated from each installed package's `meta.description` and
-        `meta.homepage`, across every Config this repo builds. Some tools are
-        only installed on some tiers, platforms or features.
+            Generated from each installed package's `meta.description` and
+            `meta.homepage`, grouped by what installs it: the always-on base,
+            each feature, and the desktop. A package a feature shares with the
+            base is listed under the base only.
 
-        ${lib.concatStringsSep "\n" (map (toolEntry why) (toolList why packages))}
-      '');
+            ${lib.concatMapStrings (toolSection why) sections}
+          '')
+      );
 }
