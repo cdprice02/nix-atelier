@@ -26,12 +26,17 @@ let
     allowUnfree = true;
   };
 
-  pkgsFor =
+  # One instance per system, bound to an attribute: calling `import nixpkgs`
+  # again would evaluate a fresh package set for every Config and check, and
+  # one flake check would hold dozens of them in memory.
+  pkgsBySystem = lib.genAttrs allSystems (
     system:
     import nixpkgs {
       inherit system;
       config = pkgsConfig;
-    };
+    }
+  );
+  pkgsFor = system: pkgsBySystem.${system};
   # Home Manager's module code is coupled to its nixpkgs release: a mismatched
   # pair evaluates but emits deprecation warnings and can silently generate
   # wrong config (HM itself only warns, via home.enableNixpkgsReleaseCheck).
