@@ -6,42 +6,13 @@ default:
 # after its host needs no argument; pass a name to apply another one. Extra
 # arguments go to nh: `just switch laptop -n` shows the diff and stops,
 # `just switch laptop -a` asks before activating. A first argument starting
-# with `-` is an nh flag, and the hostname is used.
+# with `-` is an nh flag, and the hostname is used. `--offline` re-applies
+# what is already in the store: nix uses no network, and on macOS Homebrew
+# skips its update and upgrade for the run. It cannot add a package, a cask
+# or an input change.
 [doc('Apply a Config to this Host (default: the one named after its hostname)')]
 switch CONFIG="" *NH_ARGS:
-    #!/usr/bin/env bash
-    set -euo pipefail
-    config="{{ CONFIG }}"
-    args=({{ NH_ARGS }})
-    case "$config" in
-        -*) args=("$config" "${args[@]}"); config="" ;;
-    esac
-
-    if [ "$(uname)" = "Darwin" ]; then
-        kind=darwinConfigurations
-    elif [ -e /etc/NIXOS ]; then
-        kind=nixosConfigurations
-    else
-        kind=homeConfigurations
-    fi
-
-    [ -n "$config" ] || config="$(hostname -s)"
-    names="$(nix eval --raw ".#$kind" --apply 'c: builtins.concatStringsSep " " (builtins.attrNames c)')"
-    case " $names " in
-        *" $config "*) ;;
-        *)
-            echo "error: no $kind.$config in this flake." >&2
-            echo "  Configs for this Host: ${names:-none}" >&2
-            echo "  Pass one: just switch <name>" >&2
-            exit 1 ;;
-    esac
-
-    case "$kind" in
-        darwinConfigurations) nh darwin switch "${args[@]}" -H "$config" . ;;
-        nixosConfigurations) nh os switch "${args[@]}" -H "$config" . ;;
-        # -b bk renames a file that is in the way instead of failing.
-        homeConfigurations) nh home switch "${args[@]}" -c "$config" -b bk . ;;
-    esac
+    @./scripts/switch.sh "{{ CONFIG }}" {{ NH_ARGS }}
 
 # Evaluates only: nothing is built or activated. On darwin and NixOS the
 # values are read from the Config's Home Manager user.

@@ -43,6 +43,8 @@ After the first switch: [Secrets](secrets.md), then the optional
 
 - **Network access** for the switch itself: it downloads from the Nix cache
   and, on macOS, Homebrew updates its own repositories and casks.
+  `just switch <name> --offline` re-applies what is already in the store
+  without it.
 
 ## Placeholders
 

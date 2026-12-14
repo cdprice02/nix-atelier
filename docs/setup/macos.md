@@ -128,6 +128,15 @@ just switch <name>
 `just switch <name> -n` shows the diff and stops; `-a` asks before
 activating. The network is needed for Homebrew's updates.
 
+To re-apply what is already built without the network, add `--offline`:
+`just switch <name> --offline`. Nix then uses only the local store, and
+Homebrew skips its update and upgrade for that run through a temporary
+`~/.homebrew/brew.env` that the recipe removes when it ends. A leftover from
+a killed run is removed at the next start; a `brew.env` of your own makes
+`--offline` stop instead of overwriting it. Anything not yet in the store
+(the first switch, a new cask or package, a changed input) fails with a hint
+to rerun without `--offline`.
+
 ## 9. Approval popups
 
 macOS asks you to approve some of what the switch installed. Accept each
