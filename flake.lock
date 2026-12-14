@@ -40,11 +40,11 @@
     "claude-config": {
       "flake": false,
       "locked": {
-        "lastModified": 1796837736,
-        "narHash": "sha256-Jp/d6cHsOzmqUkYcGyh50d19P6IhWGIuQ5nNMuxAJNs=",
+        "lastModified": 1797279647,
+        "narHash": "sha256-70e4QodZJ4p67SomTw0c5ZdjOowlWSwn6gUpSJGPMwo=",
         "owner": "cdprice02",
         "repo": "claude-config",
-        "rev": "c9bc0e56398ac01db1a183ca263968f73efef762",
+        "rev": "a26f4729284fb4e10199dd28b096b55ad5f85cfa",
         "type": "github"
       },
       "original": {

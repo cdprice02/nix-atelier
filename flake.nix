@@ -70,8 +70,8 @@
       url = "github:GitAlias/gitalias";
       flake = false;
     };
-    # The skills claude-config's skills/ links point into: see
-    # modules/features/claude.nix for where it is placed.
+    # The skills linked into ~/.claude/skills: see modules/features/claude.nix
+    # for how they combine with the ones claude-config provides itself.
     skills = {
       url = "github:cdprice02/skills/43803b2b41657b3540160cb72004ae435e25711f";
       flake = false;
