@@ -7,6 +7,7 @@ says what makes a release.
 
 ## Releases
 
+- [v6.0.1](https://github.com/cdprice02/nix-atelier/releases/tag/v6.0.1) (2026-12-14), firstpath.
 - [v6.0.0](https://github.com/cdprice02/nix-atelier/releases/tag/v6.0.0) (2026-12-11), cutover: `flakeModules.default` replaces `mkConfigs`, features are `atelier.features.<name>`, dotfiles are pinned inputs, and setup is per platform.
 - [v5.1.0](https://github.com/cdprice02/nix-atelier/releases/tag/v5.1.0) (2026-12-09), checkup: a partly failed switch says so, and `atelier-doctor` reports drift in installers, secrets, default browser and token expiry.
 - [v5.0.0](https://github.com/cdprice02/nix-atelier/releases/tag/v5.0.0) (2026-12-02), silicon: macOS is Apple Silicon only; Homebrew comes from Nix and removing a cask uninstalls it.
