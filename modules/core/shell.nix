@@ -13,23 +13,40 @@ let
   #
   # The default profile holds the installer's Nix, which is newer than the
   # one nix-darwin (and NixOS) puts in the system profile and runs in the
-  # daemon and GC jobs. Once the system profile has a nix it supplies the
-  # client, so the default profile is skipped: a client newer than its
-  # daemon is a version clash. Before the first switch it is still the only
-  # Nix there is.
+  # daemon and GC jobs. A client newer than its daemon is a version clash, so
+  # once the system profile has a nix it supplies the client: the default
+  # profile is stripped from PATH, not merely left unadded, because the
+  # vendor nix-daemon.sh prepends it itself. That script is still sourced
+  # for the variables it exports (certificates, XDG_DATA_DIRS), and its own
+  # once-per-shell guard keeps a later /etc rc file from re-adding the
+  # profile. Before the first switch the default profile is the only Nix.
   nixProfilePath = ''
-    for _p in /nix/var/nix/profiles/default/bin "${config.home.profileDirectory}/bin"; do
-      if [ "$_p" = /nix/var/nix/profiles/default/bin ] && [ -e /run/current-system/sw/bin/nix ]; then
-        continue
-      fi
+    _nix_first=/nix/var/nix/profiles/default/bin
+    if [ -e /run/current-system/sw/bin/nix ]; then
+      _nix_first=/run/current-system/sw/bin
+      _nix_new=
+      _nix_sep=
+      _nix_old="$PATH:"
+      while [ -n "$_nix_old" ]; do
+        _p=''${_nix_old%%:*}
+        _nix_old=''${_nix_old#*:}
+        if [ "$_p" != /nix/var/nix/profiles/default/bin ]; then
+          _nix_new="$_nix_new$_nix_sep$_p"
+          _nix_sep=:
+        fi
+      done
+      PATH=$_nix_new
+      unset _nix_new _nix_sep _nix_old
+    fi
+    for _p in "$_nix_first" "${config.home.profileDirectory}/bin"; do
       if [ -d "$_p" ]; then
         case ":$PATH:" in
         *":$_p:"*) ;;
-        *) PATH="$_p:$PATH" ;;
+        *) PATH="$_p''${PATH:+:$PATH}" ;;
         esac
       fi
     done
-    unset _p
+    unset _p _nix_first
     export PATH
   '';
 
