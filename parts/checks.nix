@@ -10,6 +10,7 @@
   ...
 }:
 let
+  inherit (inputs.nixpkgs) lib;
   testIdentity = import ../tests/identity.nix;
   inherit (framework)
     pkgsFor
@@ -68,6 +69,13 @@ in
       # lint job (`nix build .#lint`) instead of by each system's flake check.
       # It sits in `legacyPackages` because flake check evaluates every
       # `packages` entry on every system, which would repeat all of it per job.
+      legacyPackages.nixos-boot-full-nixos = lib.mkIf (system == "x86_64-linux") (
+        import ../tests/nixos-boot.nix {
+          inherit pkgs;
+          nixosConfig = self.nixosConfigurations.full-nixos;
+        }
+      );
+
       legacyPackages.lint = pkgs.linkFarm "lint" (
         tests.lint
         // {
