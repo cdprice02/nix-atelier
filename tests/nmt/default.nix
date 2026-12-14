@@ -42,6 +42,18 @@ instance "nmt" { tests = import ./base.nix { inherit system; }; }
     // import ./declared/tmux.nix;
 }
 # A dotfile pointed at a local clone, and one a Config declares itself.
+// instance "nmt-claude-flat" {
+  modules = [ ./fixtures/claude-flat.nix ];
+  tests = {
+    inherit (import ./claude-skills.nix) claude-skills-flat-config-gets-every-bucket-skill;
+  };
+}
+// instance "nmt-claude-own-skill" {
+  modules = [ ./fixtures/claude-own-skill.nix ];
+  tests = {
+    inherit (import ./claude-skills.nix) claude-skills-config-entry-wins-over-the-input;
+  };
+}
 // instance "nmt-dotfiles" {
   modules = [ ./fixtures/dotfiles-local.nix ];
   tests = import ./dotfiles-local.nix;
