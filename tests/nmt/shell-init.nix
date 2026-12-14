@@ -50,16 +50,83 @@
     '';
     nmt.script = ''
       for f in .zshenv .profile .bashrc; do
-        assertFileContains home-files/$f 'for _p in /nix/var/nix/profiles/default/bin'
-        assertFileContains home-files/$f '*) PATH="$_p:$PATH" ;;'
+        assertFileContains home-files/$f '_nix_first=/nix/var/nix/profiles/default/bin'
+        assertFileContains home-files/$f '*) PATH="$_p''${PATH:+:$PATH}" ;;'
       done
-      prepend=$(grep -n 'for _p in /nix/var/nix/profiles/default/bin' "$TESTED/home-files/.bashrc" | head -1 | cut -d: -f1)
+      prepend=$(grep -n '_nix_first=/nix/var/nix/profiles/default/bin' "$TESTED/home-files/.bashrc" | head -1 | cut -d: -f1)
       guard=$(grep -n 'interactive shells' "$TESTED/home-files/.bashrc" | head -1 | cut -d: -f1)
       if [ -z "$prepend" ] || [ -z "$guard" ] || [ "$prepend" -ge "$guard" ]; then
         fail ".bashrc: PATH prepend (line $prepend) must precede the interactive guard (line $guard)"
       fi
     '';
   };
+
+  nix-default-profile-dropped-once-system-nix-exists =
+    { pkgs, ... }:
+    let
+      # nmt's pkgs is scrubbed; the shells and Nix's vendor script need to be
+      # real, and the script is the one Nix itself ships.
+      real = import pkgs.path { inherit (pkgs.stdenv.hostPlatform) system; };
+    in
+    {
+      nmt.description = ''
+        The installer's default profile (newer Nix than the one the daemon
+        runs once nix-darwin or NixOS has a system profile) must not outrank
+        the system profile: the vendor nix-daemon.sh prepends it itself, so
+        the rendered snippet has to strip it afterwards. Runs the snippet
+        after Nix's real nix-daemon.sh under sh, bash and zsh, with and
+        without a system nix, and asserts the exact resulting PATH; then
+        every position the stripped entry can take.
+      '';
+      nmt.script = ''
+        for f in .zshenv .profile .bashrc; do
+          assertFileContains home-files/$f '[ -e /run/current-system/sw/bin/nix ]'
+        done
+
+        sandbox=$(mktemp -d)
+        mkdir -p "$sandbox/sys" "$sandbox/default" "$sandbox/home"
+        def=$sandbox/default
+        sys=$sandbox/sys
+        sed -e "s#/nix/var/nix/profiles/default/bin#$def#g" \
+          ${real.nix}/etc/profile.d/nix-daemon.sh > "$sandbox/daemon.sh"
+        sed -n '/^_nix_first=/,/^export PATH/p' "$TESTED/home-files/.bashrc" \
+          | sed -e "s#/run/current-system/sw/bin#$sys#g" \
+                -e "s#/nix/var/nix/profiles/default/bin#$def#g" \
+          > "$sandbox/snippet.sh"
+        [ -s "$sandbox/snippet.sh" ] || fail "could not extract the PATH snippet from .bashrc"
+
+        expect() {
+          if [ "$2" != "$3" ]; then
+            fail "$1: expected PATH '$3', got '$2'"
+          fi
+        }
+
+        for sh in "${real.dash}/bin/dash" "${real.bash}/bin/bash" "${real.zsh}/bin/zsh -f"; do
+          rm -f "$sys/nix"
+          got=$(env -i HOME="$sandbox/home" PATH=/usr/bin:/bin $sh -c \
+            ". $sandbox/daemon.sh; . $sandbox/snippet.sh; echo \"\$PATH\"")
+          expect "$sh without system nix" "$got" "$sandbox/home/.nix-profile/bin:$def:/usr/bin:/bin"
+
+          touch "$sys/nix"
+          got=$(env -i HOME="$sandbox/home" PATH=/usr/bin:/bin $sh -c \
+            ". $sandbox/daemon.sh; . $sandbox/snippet.sh; echo \"\$PATH\"")
+          expect "$sh with system nix" "$got" "$sys:$sandbox/home/.nix-profile/bin:/usr/bin:/bin"
+
+          while IFS='|' read -r label input want; do
+            got=$(env -i HOME="$sandbox/home" PATH="$input" $sh -c ". $sandbox/snippet.sh; echo \"\$PATH\"")
+            expect "$sh strip ($label)" "$got" "$want"
+          done <<CASES
+        only|$def|$sys
+        first|$def:/a:/b|$sys:/a:/b
+        middle|/a:$def:/b|$sys:/a:/b
+        last|/a:/b:$def|$sys:/a:/b
+        repeated|$def:/a:$def:/b:$def|$sys:/a:/b
+        empty entry kept|/a::/b:$def|$sys:/a::/b
+        system bin already present|/a:$sys:$def|/a:$sys
+        CASES
+        done
+      '';
+    };
 
   zsh-compinit-cache-fires = {
     nmt.description = ''
