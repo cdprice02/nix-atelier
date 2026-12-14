@@ -1,0 +1,52 @@
+name: NixOS boot
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  # The setup-nix action's cache purge deletes old cache generations.
+  actions: write
+
+# Boots the x86_64 NixOS Config under QEMU with KVM and waits for
+# multi-user.target (tests/nixos-boot.nix). Separate from CI because it is
+# the one job that needs /dev/kvm, and because booting adds minutes to a
+# check whose build-only counterpart already runs on every push to main.
+# aarch64 is not booted: KVM only accelerates the host's own architecture,
+# and TCG emulation of aarch64 on x86_64 is too slow for a CI job.
+#
+# Runs on main, on the lock-update PR (the one PR that can break a boot with
+# no .nix change) and on demand. Not part of ci-ok.
+
+jobs:
+  boot-x86_64:
+    if: github.event_name != 'pull_request' || github.head_ref == 'update-flake-lock'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # Hosted runners expose /dev/kvm root-only; the Nix build users need to
+      # open it for the test's QEMU, and the daemon only advertises the `kvm`
+      # system feature when the device exists.
+      - name: Let the Nix build users use /dev/kvm
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
+            | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          ls -l /dev/kvm
+      - uses: ./.github/actions/setup-nix
+        with:
+          cache-key: nixos-boot
+          max-store-size: "4294967296"
+      - name: Show the Nix system features
+        run: nix show-config | grep -E "^system-features"
+      - name: Boot full-nixos
+        run: nix build -L .#legacyPackages.x86_64-linux.nixos-boot-full-nixos
