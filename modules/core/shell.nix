@@ -10,8 +10,18 @@ let
   # (Debian) gets nothing back, and after a switch the user profile need not
   # contain Nix's own etc/profile.d at all. So the profile bins are added
   # directly, idempotently, with the user profile ahead of the default one.
+  #
+  # The default profile holds the installer's Nix, which is newer than the
+  # one nix-darwin (and NixOS) puts in the system profile and runs in the
+  # daemon and GC jobs. Once the system profile has a nix it supplies the
+  # client, so the default profile is skipped: a client newer than its
+  # daemon is a version clash. Before the first switch it is still the only
+  # Nix there is.
   nixProfilePath = ''
     for _p in /nix/var/nix/profiles/default/bin "${config.home.profileDirectory}/bin"; do
+      if [ "$_p" = /nix/var/nix/profiles/default/bin ] && [ -e /run/current-system/sw/bin/nix ]; then
+        continue
+      fi
       if [ -d "$_p" ]; then
         case ":$PATH:" in
         *":$_p:"*) ;;

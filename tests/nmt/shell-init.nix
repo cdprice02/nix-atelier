@@ -61,6 +61,44 @@
     '';
   };
 
+  nix-default-profile-skipped-once-system-nix-exists = {
+    nmt.description = ''
+      The installer's default profile is added to PATH only while the system
+      profile has no nix, so its newer client never outranks the one the
+      daemon runs. Pins the guard text in every init that carries the
+      prepend, then runs the rendered snippet in a sandbox (both absolute
+      paths rewritten into a temp dir) with and without a system nix.
+    '';
+    nmt.script = ''
+      for f in .zshenv .profile .bashrc; do
+        assertFileContains home-files/$f '[ -e /run/current-system/sw/bin/nix ]'
+      done
+
+      sandbox=$(mktemp -d)
+      mkdir -p "$sandbox/sys" "$sandbox/default-bin"
+      sed -n '/^for _p in \/nix\/var/,/^export PATH/p' "$TESTED/home-files/.bashrc" \
+        | sed -e "s#/run/current-system/sw/bin/nix#$sandbox/sys/nix#g" \
+              -e "s#/nix/var/nix/profiles/default/bin#$sandbox/default-bin#g" \
+        > "$sandbox/snippet.sh"
+      [ -s "$sandbox/snippet.sh" ] || fail "could not extract the PATH snippet from .bashrc"
+
+      for shell in sh bash; do
+        rm -f "$sandbox/sys/nix"
+        absent=$(env -i PATH=/usr/bin:/bin "$shell" -c ". $sandbox/snippet.sh; echo \"\$PATH\"")
+        case ":$absent:" in
+          *":$sandbox/default-bin:"*) ;;
+          *) fail "$shell: default profile must be added while no system nix exists" ;;
+        esac
+
+        touch "$sandbox/sys/nix"
+        present=$(env -i PATH=/usr/bin:/bin "$shell" -c ". $sandbox/snippet.sh; echo \"\$PATH\"")
+        case ":$present:" in
+          *":$sandbox/default-bin:"*) fail "$shell: default profile must be skipped once a system nix exists" ;;
+        esac
+      done
+    '';
+  };
+
   zsh-compinit-cache-fires = {
     nmt.description = ''
       Regression guard: this cache was once committed in a state where it
