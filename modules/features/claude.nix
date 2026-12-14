@@ -8,7 +8,7 @@ mkFeature {
         type = lib.types.pathWith { absolute = true; };
         default = dotfileInputs.claude;
         defaultText = lib.literalMD "the pinned `claude-config` flake input";
-        description = "The claude-config tree linked at `~/.claude`, with the pinned skills input composed beside it so its relative `skills/` links resolve. Swap it for your own repo and keep the skills; set `atelier.dotfiles.claude.source` instead to link a live clone with no composition.";
+        description = "The claude-config tree linked at `~/.claude`, with the pinned skills input linked into its `skills/` directory by name (the engineering, productivity and atelier buckets, flat). A `skills/<name>` the tree provides itself wins over the input's, and its relative links into a sibling skills checkout are resolved into the store. Swap it for your own repo and keep the skills; set `atelier.dotfiles.claude.source` instead to link a live clone with no composition.";
       };
       obsidianVault = lib.mkOption {
         type = lib.types.nullOr lib.types.str;
@@ -39,12 +39,15 @@ mkFeature {
       ...
     }:
     let
-      # claude-config's skills/ entries are relative links into
-      # ../../skills/skills/<bucket>/<name>, written for a checkout where the
-      # skills repo sits beside it. Copying (not linking) both under one root
-      # keeps that geometry in the store. The links are then made absolute:
-      # Home Manager re-creates each file under ~/.claude as its own link, and a
-      # relative one would resolve from there instead.
+      # The pinned skills input is linked directly, never copied. claude-config
+      # may still carry skills/<name> entries written as relative links into a
+      # sibling checkout (../../skills/skills/<bucket>/<name>): a stand-in
+      # sibling link beside the copy lets realpath resolve each one into the
+      # store, and the result is made absolute because Home Manager re-creates
+      # each file under ~/.claude as its own link, which would resolve a
+      # relative one from there instead. Every skill of the buckets below that
+      # claude-config does not already provide is then linked flat by name;
+      # visibility stays in claude-config's skillOverrides.
       claudeWithSkills =
         pkgs.runCommand "claude-config"
           {
@@ -54,13 +57,23 @@ mkFeature {
           ''
             mkdir -p $out
             cp -rP --no-preserve=mode "$claude" $out/claude
-            cp -rP --no-preserve=mode "$skills" $out/skills
+            ln -s "$skills" $out/skills
             find $out/claude -type l | while read -r link; do
               target=$(readlink "$link")
               case $target in
                 /*) ;;
                 *) ln -sfn "$(realpath -m "$(dirname "$link")/$target")" "$link" ;;
               esac
+            done
+            rm $out/skills
+            for bucket in engineering productivity atelier; do
+              for dir in "$skills/skills/$bucket"/*/; do
+                [ -f "$dir/SKILL.md" ] || continue
+                name=$(basename "$dir")
+                mkdir -p $out/claude/skills
+                [ -e "$out/claude/skills/$name" ] || [ -L "$out/claude/skills/$name" ] ||
+                  ln -s "''${dir%/}" "$out/claude/skills/$name"
+              done
             done
           '';
     in

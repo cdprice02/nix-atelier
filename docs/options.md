@@ -414,7 +414,7 @@ Whether to enable the Bitwarden CLI and, with a GUI, the desktop app.
 
 ### `atelier.features.claude.configSource`
 
-The claude-config tree linked at `~/.claude`, with the pinned skills input composed beside it so its relative `skills/` links resolve. Swap it for your own repo and keep the skills; set `atelier.dotfiles.claude.source` instead to link a live clone with no composition.
+The claude-config tree linked at `~/.claude`, with the pinned skills input linked into its `skills/` directory by name (the engineering, productivity and atelier buckets, flat). A `skills/<name>` the tree provides itself wins over the input's, and its relative links into a sibling skills checkout are resolved into the store. Swap it for your own repo and keep the skills; set `atelier.dotfiles.claude.source` instead to link a live clone with no composition.
 
 - Type: absolute path
 - Default: the pinned `claude-config` flake input

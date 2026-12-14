@@ -29,9 +29,9 @@
 
   dotfile-claude-skills-all-resolve = {
     nmt.description = ''
-      claude-config's skills/ entries are relative links into a sibling
-      skills tree. With the default source none dangles, and each skill
-      resolves to a directory holding a SKILL.md.
+      With the default source, claude-config's relative skills/ links are
+      resolved into the store. None dangles, and each skill resolves to a
+      directory holding a SKILL.md.
     '';
     nmt.script = ''
       skills="$(_abs home-files/.claude/skills)"

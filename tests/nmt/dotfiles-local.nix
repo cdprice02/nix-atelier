@@ -33,7 +33,7 @@
   claude-config-source-swap-keeps-skills = {
     nmt.description = ''
       Setting atelier.features.claude.configSource replaces the claude-config files
-      and keeps the composed skills: the fixture's own file lands at
+      and keeps the pinned skills: the fixture's own file lands at
       ~/.claude and its relative skill link resolves.
     '';
     nmt.script = ''
