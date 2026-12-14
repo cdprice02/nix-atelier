@@ -8,10 +8,10 @@
   fetchzip,
 }:
 let
-  version = "2026.8.0";
+  version = "2026.11.2";
   asset = {
     name = "bw-oss-macos-arm64";
-    hash = "sha256-QVkZqT+St5Bms5MPtywPbK4nn1QT7RRf3IPYCch+q2I=";
+    hash = "sha256-L9/nXIomcppfgcQdqI0RvdaLB78Fnpm2fO80JFIBbQg=";
   };
 in
 stdenvNoCC.mkDerivation {
