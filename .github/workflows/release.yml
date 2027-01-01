@@ -81,7 +81,7 @@ jobs:
             echo "::error::AUTOMATION_PR_TOKEN is not set; the release exists but its CHANGELOG PR cannot get checks"
             exit 1
           fi
-      - uses: peter-evans/create-pull-request@3ffccacd46053766916f087ce41d627c0b8cf2d1 # v8.1.3
+      - uses: peter-evans/create-pull-request@e5b5aa8e18f676760a46ca8f5678522165749f77 # v8.1.5
         with:
           token: ${{ secrets.AUTOMATION_PR_TOKEN }}
           base: main
